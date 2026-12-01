@@ -23,6 +23,51 @@ export const WATER: Shot[] = [
  { file: 'agua-tarde-cascada-epica', place: ['Cascada', 'Waterfall'], cam: ['cámara baja', 'low camera'], hour: LATE, alt: ['El lago y la cascada desde la orilla, con el personaje y una antorcha en primer plano', 'The lake and the waterfall from the shore, with the character and a torch up front'] },
  { file: 'agua-dia-templo-hombro', place: ['Templo', 'Temple'], cam: ['sobre el hombro', 'over the shoulder'], hour: DAY, alt: ['El personaje en el muelle del templo, con el agua clara en primer plano', 'The character on the temple pier, with clear water up front'] },
 ];
+// La cámara con la que se juega: ortográfica, desde arriba y en diagonal.
+const C1: T = ['cámara 1', 'camera 1'];
+const NIGHT: T = ['noche', 'night'];
+// De lejos a cerca dentro de cada lugar: sólo cambia el tamaño de la caja de la 1.
+export const TOP: Shot[] = [
+ { file: 'c1-pueblo-noche-general', place: ['Pueblo', 'Village'], cam: C1, hour: NIGHT, alt: ['El pueblo de noche desde arriba: casas con las ventanas encendidas, farolas, una fogata y los puestos del mercado en el cruce', 'The village at night from above: houses with lit windows, street lamps, a campfire and market stalls at the crossroads'] },
+ { file: 'c1-pueblo-tarde-general', place: ['Pueblo', 'Village'], cam: C1, hour: LATE, alt: ['El mismo cruce del pueblo al atardecer, con tejados rojos, árboles y banderines', 'The same village crossroads at sunset, with red roofs, trees and bunting'] },
+ { file: 'c1-pueblo-tarde-cerca', place: ['Pueblo', 'Village'], cam: C1, hour: LATE, alt: ['De cerca: Null en la plaza empedrada junto a la fogata, bancos y un puesto de rayas', 'Close up: Null on the cobbled square by the campfire, benches and a striped stall'] },
+ { file: 'c1-templo-tarde-general', place: ['Templo', 'Temple'], cam: C1, hour: LATE, alt: ['El templo al atardecer: la escalinata, la estatua y el muelle de piedra con antorchas sobre el agua', 'The temple at sunset: the steps, the statue and the stone pier with torches over the water'] },
+ { file: 'c1-templo-tarde-muelle', place: ['Templo', 'Temple'], cam: C1, hour: LATE, alt: ['El muelle del templo más de cerca, con antorchas encendidas, franjas de musgo y el agua alrededor', 'The temple pier closer in, with lit torches, strips of moss and water all around'] },
+ { file: 'c1-costa-tarde-acantilado', place: ['Costa', 'Coast'], cam: C1, hour: LATE, alt: ['Un camino de arena entre la hierba que bordea un acantilado de roca sobre el mar', 'A sand path through the grass running along a rock cliff above the sea'] },
+ { file: 'c1-portal-tarde-medio', place: ['Portal', 'Portal'], cam: C1, hour: LATE, alt: ['El arco del portal con su cortina de píxeles, antorchas y Null delante, sobre la arena', 'The portal arch with its curtain of pixels, torches and Null in front, on the sand'] },
+ { file: 'c1-lago-tarde-portal', place: ['Bosque del lago', 'Lake woods'], cam: C1, hour: LATE, alt: ['Un portal de piedra entre árboles altos, con Null en el camino de tierra', 'A stone portal among tall trees, with Null on the dirt path'] },
+ { file: 'c1-excalibur-tarde-medio', place: ['Excalibur', 'Excalibur'], cam: C1, hour: LATE, alt: ['La espada clavada en una roca en medio del agua, un círculo de piedras y Null flotando entre cubos de luz', 'The sword stuck in a rock in the middle of the water, a ring of stones and Null floating among glowing cubes'] },
+ { file: 'c1-pilares-general', place: ['Ocho pilares', 'Eight pillars'], cam: C1, hour: DAY, alt: ['Pilares de piedra alrededor de una fuente octogonal con hierba, y Null en el centro', 'Stone pillars around an octagonal fountain with grass, and Null in the middle'] },
+ { file: 'c1-pilares-cerca', place: ['Ocho pilares', 'Eight pillars'], cam: C1, hour: DAY, alt: ['De cerca: Null y su cubo acompañante junto a la columna de la fuente', 'Close up: Null and its companion cube by the fountain column'] },
+];
+export const BODY: Shot[] = [
+ { file: 'bodycam-cabezas', place: ['La apertura', 'The opening'], cam: ['bodycam', 'bodycam'], hour: ['acto I', 'act I'], alt: ['La fila de robots de la cinta gira la cabeza hacia Null; un rótulo dice 50 UNIDADES TE MIRAN', 'The line of robots on the belt turn their heads towards Null; a label reads 50 UNITS ARE WATCHING'] },
+ { file: 'bodycam-pantalla', place: ['Su ficha', 'His record'], cam: ['bodycam', 'bodycam'], hour: ['acto I', 'act I'], alt: ['La pantalla de alta con NULL 0217, el letrero MIEDO y un error de registro', 'The intake screen with NULL 0217, the FEAR sign and a registry error'] },
+];
+
+// Vídeos grabados con el Movie Maker de Godot: imagen y sonido del juego, sin montaje encima.
+type Clip = { file: string; title: T; cam: T; alt: T };
+export const CLIPS: Clip[] = [
+ { file: 'cementerio-noche', title: ['El cementerio de noche', 'The graveyard at night'], cam: ['cámara 1 y horizonte', 'camera 1 and horizon'], alt: ['El cementerio del pueblo de noche, con niebla baja entre las tumbas, una farola y casas encendidas; la cámara sube hasta la luna', 'The village graveyard at night, low fog between the graves, a street lamp and lit houses; the camera rises to the moon'] },
+ { file: 'apertura-cabezas', title: ['La apertura', 'The opening'], cam: ['bodycam', 'bodycam'], alt: ['La fila de robots iguales a Null gira la cabeza hacia él, todos con un solo ojo', 'The line of robots that look like Null turn their heads towards him, each with a single eye'] },
+ { file: 'apertura-pantalla', title: ['Su ficha', 'His record'], cam: ['bodycam', 'bodycam'], alt: ['La pantalla de alta muestra NULL, el miedo vacío y los errores de registro', 'The intake screen shows NULL, an empty fear reading and the registry errors'] },
+];
+
+// Empieza en silencio; el botón activa el sonido sin tener que buscarlo en los controles.
+function ClipVideo({ c, lang }: { c: Clip; lang: Lang }) {
+ const es = lang === 'es', L = es ? 0 : 1;
+ const ref = useRef<HTMLVideoElement>(null);
+ const [muted, setMuted] = useState(true);
+ const toggle = () => { const v = ref.current; if (!v) return; v.muted = !muted; setMuted(!muted); if (muted && v.paused) v.play().catch(() => {}); };
+ return <figure className="rg-fig rg-clip">
+  <video ref={ref} controls playsInline muted preload="none" poster={`/media/rogue/${c.file}.jpg`} width={1920} height={1080} aria-label={c.alt[L]}>
+   <source src={`/media/rogue/${c.file}.webm`} type="video/webm"/>
+   <source src={`/media/rogue/${c.file}.mp4`} type="video/mp4"/>
+  </video>
+  <button type="button" className="rg-sound" aria-pressed={!muted} onClick={toggle}>{muted ? (es ? 'Activar sonido' : 'Turn sound on') : (es ? 'Silenciar' : 'Mute')}</button>
+  <figcaption className="rg-cap"><span>{c.title[L]}</span><span>{c.cam[L]}</span><span>{es ? 'con sonido del juego' : 'with in-game sound'}</span></figcaption>
+ </figure>;
+}
 
 export function ShotImg({ s, lang, sizes, eager }: { s: Shot; lang: Lang; sizes: string; eager?: boolean }) {
  const set = (ext: string) => `/media/rogue/${s.file}-800.${ext} 800w, /media/rogue/${s.file}-1600.${ext} 1600w`;
@@ -83,6 +128,15 @@ export function RoguePage({ lang, next }: { lang: Lang; next: { slug: string; ti
    <section id="agua" className="rg-section" aria-labelledby="rg-agua">
     <div className="rg-section-head"><h2 id="rg-agua">{es ? 'La misma agua, tres cámaras' : 'The same water, three cameras'}</h2><p>{es ? 'La cascada y el templo comparten lago. Son tres de las cámaras del juego sobre esa misma agua.' : 'The waterfall and the temple share a lake. These are three of the game’s cameras on that same water.'}</p></div>
     <div className="rg-grid rg-three" tabIndex={0} role="group" aria-label={es ? 'Tres cámaras sobre la misma agua, desliza para verlas' : 'Three cameras on the same water, swipe to see them'}>{WATER.map(s => fig(s, third))}</div>
+   </section>
+   <section id="camara-1" className="rg-section" aria-labelledby="rg-c1">
+    <div className="rg-section-head"><h2 id="rg-c1">{es ? 'Desde la cámara 1' : 'From camera 1'}</h2><p>{es ? 'La cámara con la que se juega: alta, en diagonal y sin perspectiva.' : 'The camera you play with: high, diagonal and without perspective.'}</p></div>
+    <div className="rg-grid">{TOP.map(s => fig(s, half))}</div>
+   </section>
+   <section id="video"className="rg-section" aria-labelledby="rg-video">
+    <div className="rg-section-head"><h2 id="rg-video">{es ? 'En movimiento' : 'In motion'}</h2><p>{es ? 'El cementerio de noche y el principio del juego desde la bodycam de Null. Grabado del juego con su sonido; empieza en silencio.' : 'The graveyard at night and the start of the game through Null’s bodycam. Recorded from the game with its sound; it starts muted.'}</p></div>
+    <div className="rg-grid rg-videos">{CLIPS.map(c => <ClipVideo key={c.file} c={c} lang={lang}/>)}</div>
+    <div className="rg-grid rg-stills">{BODY.map(s => fig(s, half))}</div>
    </section>
    <p className="rg-more"><a className="inline-link" href="/#graphics" data-title="Game dev">{es ? 'El personaje en tres estilos, en la portada' : 'The character in three styles, on the home page'}<ArrowRight size={18}/></a></p>
   </div>
