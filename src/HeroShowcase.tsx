@@ -63,9 +63,9 @@ export function NfcTap({ lang }: { lang: 'es' | 'en' }) {
 // Pasar el ratón o enfocar una fila cambia la vista grande; nada rota solo.
 type Access = { id: string; slug: string; title: [string, string]; line: [string, string]; href: string; external?: boolean; hold: number; view: (lang: 'es' | 'en') => ReactNode };
 const ACCESS: Access[] = [
- { id: 'planta', slug: 'planta', title: ['Planta y OEE', 'Plant & OEE'], line: ['Tres reportes, un OEE, cero copiar y pegar.', 'Three reports, one OEE, zero copy-paste.'], href: '/proyectos/planta/app', hold: 3000, view: l => <PlantaPreview lang={l}/> },
- { id: 'turno', slug: 'entrega-de-turno', title: ['Entrega de turno', 'Shift handover'], line: ['Nada se pierde entre turnos.', 'Nothing gets lost between shifts.'], href: '/proyectos/entrega-de-turno/app', hold: 4500, view: l => <TurnoPreview lang={l}/> },
- { id: 'casa', slug: 'la-casa-del-angel', title: ['La Casa del Ángel', 'La Casa del Ángel'], line: ['Página y portal para una residencia real.', 'Website and portal for a real residence.'], href: 'https://la-casa-del-angel.vercel.app', external: true, hold: 0, view: l => <CasaPreview lang={l}/> },
+ { id: 'planta', slug: 'planta', title: ['Línea', 'Línea'], line: ['Reportes de turno y OEE por línea.', 'Shift reports and OEE per line.'], href: '/proyectos/planta/app', hold: 3000, view: l => <PlantaPreview lang={l}/> },
+ { id: 'turno', slug: 'entrega-de-turno', title: ['Relevo', 'Relevo'], line: ['Incidencias de calidad entre turnos.', 'Quality incidents across shifts.'], href: '/proyectos/entrega-de-turno/app', hold: 4500, view: l => <TurnoPreview lang={l}/> },
+ { id: 'casa', slug: 'la-casa-del-angel', title: ['La Casa del Ángel', 'La Casa del Ángel'], line: ['Página y portal de una residencia en Celaya.', 'Website and portal for a care home in Celaya.'], href: 'https://la-casa-del-angel.vercel.app', external: true, hold: 0, view: l => <CasaPreview lang={l}/> },
 ];
 
 export default function HeroAccess({ lang }: { lang: 'es' | 'en' }) {
@@ -73,19 +73,20 @@ export default function HeroAccess({ lang }: { lang: 'es' | 'en' }) {
  const [on, setOn] = useState(0);
  const a = ACCESS[on];
  return <div className="hx">
-  <a className={`hx-view media-${a.id}`} href={a.href} tabIndex={-1} aria-hidden="true" {...(a.external ? { target: '_blank', rel: 'noopener noreferrer' } : { 'data-title': a.title[L] })}>
+  <a className={`hx-view media-${a.id}`} href={a.href} tabIndex={-1} aria-hidden="true" target="_blank" rel={a.external ? 'noopener noreferrer' : 'noopener'}>
    <Hold key={a.id + lang} ms={a.hold} instant className="hx-frame">{a.view(lang)}</Hold>
+   <span className="sr-only">{es ? '(se abre en otra pestaña)' : '(opens in a new tab)'}</span>
   </a>
   {/* Rótulo de la lista: sólo se ve en móvil, donde la vista grande no está */}
   <p className="hx-label" aria-hidden="true">{es ? 'Pruébalas' : 'Try them'}</p>
   <ul className="hx-list" aria-label={es ? 'Apps para probar' : 'Apps to try'}>
    {ACCESS.map((x, i) => <li key={x.id} className={i === on ? 'on' : undefined} onMouseEnter={() => setOn(i)} onFocus={() => setOn(i)}>
-    <a className="hx-open" href={x.href} {...(x.external ? { target: '_blank', rel: 'noopener noreferrer' } : { 'data-title': x.title[L] })}>
+    <a className="hx-open" href={x.href} target="_blank" rel={x.external ? 'noopener noreferrer' : 'noopener'}>
      {/* Miniatura de la vista previa: sólo en móvil, donde no hay vista grande */}
      <span className="hx-thumb" aria-hidden="true"><Hold ms={x.hold} instant className="hold">{x.view(lang)}</Hold></span>
      <span className="hx-name">{x.title[L]}</span>
      <span className="hx-line">{x.line[L]}</span>
-     <span className="hx-go">{x.external ? (es ? 'Abrir la página' : 'Open the website') : (es ? 'Abrir la app' : 'Open the app')}{x.external ? <><ArrowUpRight size={16} aria-hidden="true"/><span className="sr-only">{es ? '(se abre en otra pestaña)' : '(opens in a new tab)'}</span></> : <ArrowRight size={16} aria-hidden="true"/>}</span>
+     <span className="hx-go">{x.external ? (es ? 'Abrir la página' : 'Open the website') : (es ? 'Abrir la app' : 'Open the app')}<ArrowUpRight size={16} aria-hidden="true"/><span className="sr-only">{es ? '(se abre en otra pestaña)' : '(opens in a new tab)'}</span></span>
     </a>
     <a className="hx-page" href={`/proyectos/${x.slug}`} data-title={x.title[L]} aria-label={`${x.title[L]}: ${es ? 'ficha del proyecto' : 'project page'}`}><span aria-hidden="true">{es ? 'Ficha' : 'Page'}</span><ArrowRight size={16} aria-hidden="true"/></a>
    </li>)}

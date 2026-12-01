@@ -56,6 +56,11 @@ a.native-note:hover span{color:var(--accent)}
 .case-demo-head p,.demo-punto-copy p{font-size:17px;max-width:640px;margin-top:12px;color:var(--muted)}
 .case-launch{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px 30px;margin-top:clamp(24px,4vw,48px);padding:24px 0;border-block:1px solid var(--line-strong)}
 .case-launch p{max-width:620px;margin-top:8px;color:var(--muted)}
+/* En las fichas con app, el marco de la vista previa y el «Pruébalo» toman la paleta y la letra de esa app (tokens en app-shell.css):
+   se nota que es otro producto aunque la ficha siga siendo del portafolio. */
+:is(.case-planta,.case-csv,.case-turno,.case-spc,.case-inventario,.case-agente,.case-club) .case-visual{color:var(--text);font-family:var(--font);background:var(--bg)}
+.case .case-launch{color:var(--text);font-family:var(--font);background:var(--bg);padding:24px clamp(18px,3vw,32px);border:1px solid var(--line-strong);border-radius:var(--radius)}
+.case-launch-brand{display:block;margin-bottom:6px;font:600 13px var(--mono);letter-spacing:.04em;color:var(--muted)}
 .case-cta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;margin-top:clamp(24px,4vw,48px);padding:20px 24px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
 .case-cta div{display:grid;gap:4px}
 .case-cta strong{font:600 19px/1.3 var(--display)}
