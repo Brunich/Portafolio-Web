@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowRight, ArrowUpRight, WhatsappLogo } from '@phosphor-icons/react';
+import { BRANDS, loadFonts } from './AppShell';
 import PlantaPreview from './PlantaPreview';
 import TurnoPreview from './TurnoPreview';
 import CasaPreview from './CasaPreview';
@@ -59,31 +60,57 @@ export function NfcTap({ lang }: { lang: 'es' | 'en' }) {
  </div>;
 }
 
+// Con movimiento reducido las vistas se quedan en su cuadro final; si no, corren en bucle (la pausa global la respeta cada vista).
+function Live({ ms, children }: { ms: number; children: ReactNode }) {
+ const ref = useRef<HTMLDivElement>(null);
+ useEffect(() => {
+  const el = ref.current;
+  if (el?.getAnimations && matchMedia('(prefers-reduced-motion: reduce)').matches) el.getAnimations({ subtree: true }).forEach(a => { a.currentTime = ms; a.pause(); });
+ }, [ms]);
+ return <div ref={ref} className="hx-frame">{children}</div>;
+}
+
 // Tres accesos del hero: cada fila abre la app y la flecha de al lado, su ficha.
-// Pasar el ratón o enfocar una fila cambia la vista grande; nada rota solo.
-type Access = { id: string; slug: string; title: [string, string]; line: [string, string]; href: string; external?: boolean; hold: number; view: (lang: 'es' | 'en') => ReactNode };
+// Pasar el ratón, enfocar una fila o tocar su nombre (en el celular) cambia la vista grande; nada rota solo.
+// `brand`: la paleta de la app, para que la vista se vea como ella y no como el portafolio.
+type Access = { id: string; slug: string; title: [string, string]; line: [string, string]; href: string; external?: boolean; hold: number; brand?: string; view: (lang: 'es' | 'en') => ReactNode };
 const ACCESS: Access[] = [
- { id: 'planta', slug: 'planta', title: ['Línea', 'Línea'], line: ['Reportes de turno y OEE por línea.', 'Shift reports and OEE per line.'], href: '/proyectos/planta/app', hold: 3000, view: l => <PlantaPreview lang={l}/> },
- { id: 'turno', slug: 'entrega-de-turno', title: ['Relevo', 'Relevo'], line: ['Incidencias de calidad entre turnos.', 'Quality incidents across shifts.'], href: '/proyectos/entrega-de-turno/app', hold: 4500, view: l => <TurnoPreview lang={l}/> },
- { id: 'casa', slug: 'la-casa-del-angel', title: ['La Casa del Ángel', 'La Casa del Ángel'], line: ['Página y portal de una residencia en Celaya.', 'Website and portal for a care home in Celaya.'], href: 'https://la-casa-del-angel.vercel.app', external: true, hold: 0, view: l => <CasaPreview lang={l}/> },
+ { id: 'planta', slug: 'planta', title: ['Línea', 'Línea'], line: ['Reportes de turno y OEE por línea.', 'Shift reports and OEE per line.'], href: '/proyectos/planta/app', hold: 3000, brand: 'planta', view: l => <PlantaPreview lang={l}/> },
+ { id: 'turno', slug: 'entrega-de-turno', title: ['Relevo', 'Relevo'], line: ['Incidencias de calidad entre turnos.', 'Quality incidents across shifts.'], href: '/proyectos/entrega-de-turno/app', hold: 4500, brand: 'turno', view: l => <TurnoPreview lang={l}/> },
+ { id: 'casa', slug: 'la-casa-del-angel', title: ['La Casa del Ángel', 'La Casa del Ángel'], line: ['Página y portal de una residencia en Celaya.', 'Website and portal for a care home in Celaya.'], href: 'https://la-casa-del-angel.vercel.app', external: true, hold: 0, view: l => <CasaPreview lang={l} live/> },
 ];
 
 export default function HeroAccess({ lang }: { lang: 'es' | 'en' }) {
  const es = lang === 'es', L = es ? 0 : 1;
  const [on, setOn] = useState(0);
  const a = ACCESS[on];
+ useEffect(() => { if (a.brand) loadFonts(a.brand); }, [a.brand]);
+ const rel = (x: Access) => x.external ? 'noopener noreferrer' : 'noopener';
  return <div className="hx">
-  <a className={`hx-view media-${a.id}`} href={a.href} tabIndex={-1} aria-hidden="true" target="_blank" rel={a.external ? 'noopener noreferrer' : 'noopener'}>
-   <Hold key={a.id + lang} ms={a.hold} instant className="hx-frame">{a.view(lang)}</Hold>
+  {/* Las tres vistas están montadas a la vez: al cambiar de ficha se cruzan (opacidad y un corrimiento corto) en vez de saltar */}
+  <a className={`hx-view media-${a.id}`} href={a.href} tabIndex={-1} aria-hidden="true" target="_blank" rel={rel(a)}>
+   {ACCESS.map((x, i) => {
+    const b = x.brand ? BRANDS[x.brand] : null;
+    return <div key={x.id + lang} className={`hx-slide${b ? ` ax-${x.brand}` : ''}${i === on ? ' on' : ''}`}>
+     {b && <div className="hx-chrome" style={{ background: b.bar, color: b.ink }}><b.icon size={16} weight="bold"/><strong>{b.name}</strong><span>{es ? b.es : b.en}</span></div>}
+     <div className={b ? 'hx-body' : 'hx-body flush'}><Live ms={x.hold}>{x.view(lang)}</Live></div>
+    </div>;
+   })}
    <span className="sr-only">{es ? '(se abre en otra pestaña)' : '(opens in a new tab)'}</span>
   </a>
-  {/* Rótulo de la lista: sólo se ve en móvil, donde la vista grande no está */}
+  {/* Móvil: no hay lista con ratón; tres botones eligen la vista y debajo van sus dos accesos */}
   <p className="hx-label" aria-hidden="true">{es ? 'Pruébalas' : 'Try them'}</p>
+  <div className="hx-tabs" role="group" aria-label={es ? 'Elegir app' : 'Choose an app'}>
+   {ACCESS.map((x, i) => <button key={x.id} type="button" aria-pressed={i === on} onClick={() => setOn(i)}>{x.title[L]}</button>)}
+  </div>
+  <div className="hx-sel">
+   <p>{a.line[L]}</p>
+   <div><a className="button primary" href={a.href} target="_blank" rel={rel(a)}>{a.external ? (es ? 'Abrir la página' : 'Open the website') : (es ? 'Abrir la app' : 'Open the app')}<ArrowUpRight size={16} aria-hidden="true"/><span className="sr-only">{es ? '(se abre en otra pestaña)' : '(opens in a new tab)'}</span></a>
+    <a className="button" href={`/proyectos/${a.slug}`} data-title={a.title[L]}>{es ? 'Ficha' : 'Page'}<ArrowRight size={16} aria-hidden="true"/></a></div>
+  </div>
   <ul className="hx-list" aria-label={es ? 'Apps para probar' : 'Apps to try'}>
    {ACCESS.map((x, i) => <li key={x.id} className={i === on ? 'on' : undefined} onMouseEnter={() => setOn(i)} onFocus={() => setOn(i)}>
-    <a className="hx-open" href={x.href} target="_blank" rel={x.external ? 'noopener noreferrer' : 'noopener'}>
-     {/* Miniatura de la vista previa: sólo en móvil, donde no hay vista grande */}
-     <span className="hx-thumb" aria-hidden="true"><Hold ms={x.hold} instant className="hold">{x.view(lang)}</Hold></span>
+    <a className="hx-open" href={x.href} target="_blank" rel={rel(x)}>
      <span className="hx-name">{x.title[L]}</span>
      <span className="hx-line">{x.line[L]}</span>
      <span className="hx-go">{x.external ? (es ? 'Abrir la página' : 'Open the website') : (es ? 'Abrir la app' : 'Open the app')}<ArrowUpRight size={16} aria-hidden="true"/><span className="sr-only">{es ? '(se abre en otra pestaña)' : '(opens in a new tab)'}</span></span>

@@ -1,23 +1,34 @@
 /* La compu y el celular lado a lado: el celular apenas pisa la orilla, no tapa la página */
 .cap{position:relative;display:flex;align-items:flex-end}
-.cap-web{position:relative;flex:1;min-width:0;aspect-ratio:16/10.6;border-radius:var(--radius);overflow:hidden;background:#f9f7f1;border:1px solid var(--line-strong)}
-.cap-dots{position:absolute;inset:0 0 auto;z-index:1;display:flex;align-items:center;gap:5px;height:26px;padding:0 10px;background:#eceae3;border-bottom:1px solid #00000014}
+.cap-web{position:relative;flex:1;min-width:0;aspect-ratio:16/10.6;border-radius:var(--radius);overflow:hidden;background:#19251e;border:1px solid var(--line-strong)}
+.cap-dots{position:absolute;inset:0 0 auto;z-index:1;display:flex;align-items:center;gap:5px;height:26px;padding:0 10px;background:#223127;border-bottom:1px solid #ffffff14}
 .cap-dots i{display:none}
-.cap-dots b{font:500 10.5px var(--mono);color:#6b6a63;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cap-dots b{font:500 10.5px var(--mono);color:#b7c5ba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cap img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0}
 .cap-web img{position:absolute;inset:26px 0 0;height:calc(100% - 26px);animation:cap-scroll 22s cubic-bezier(.65,0,.35,1) infinite}
-.cap-phone{position:relative;z-index:1;flex:none;width:25%;margin:0 0 -14px -6%;aspect-ratio:9/19;border-radius:22px;overflow:hidden;border:4px solid var(--line);background:#f9f7f1}
+.cap-phone{position:relative;z-index:1;flex:none;width:25%;margin:0 0 -14px -6%;aspect-ratio:9/19;border-radius:22px;overflow:hidden;border:4px solid var(--line);background:#19251e}
 .cap-phone img{animation:cap-scroll 22s cubic-bezier(.65,0,.35,1) -4s infinite}
 /* Se detiene en cada sección, como alguien que la está leyendo, y regresa arriba. */
 @keyframes cap-scroll{0%,12%{object-position:50% 0}26%,38%{object-position:50% 30%}52%,64%{object-position:50% 62%}78%,88%{object-position:50% 100%}100%{object-position:50% 0}}
 /* En la portada la ventana llena el marco con la portada real de la página (cabecera, título y terraza), todo en crema.
    El celular se quita de aquí: encima de la foto competía con ella. */
-.project-media .cap,.hx .cap{display:block;height:100%}
-.project-media .cap-web,.hx .cap-web{position:absolute;inset:0;aspect-ratio:auto;border:0;border-radius:0}
-.project-media .cap-phone,.hx .cap-phone{display:none}
-.project-media .cap img,.hx .cap img{animation:none}
+.project-media .cap{display:block;height:100%}
+.project-media .cap-web{position:absolute;inset:0;aspect-ratio:auto;border:0;border-radius:0}
+.project-media .cap-phone{display:none}
+.project-media .cap img{animation:none}
 html[data-motion=paused] .cap img{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.cap img{animation:none}}
 
 /* Móvil: la barra de la dirección a 12 px */
 @media(max-width:760px){.cap-dots b{font-size:12px}}
+
+/* Inicio: la ventana y el celular se asoman por abajo del marco (como pestañas) y la página corre sola.
+   Sobre el verde oscuro de la propia página; nada de sombras ni reflejos. */
+.hx .cap-live{position:absolute;inset:0;display:block;height:100%;background:#141d18}
+.hx .cap-live .cap-web{position:absolute;left:4%;top:7%;right:4%;bottom:0;aspect-ratio:auto;border-radius:6px 6px 0 0;border-bottom:0}
+.hx .cap-live .cap-web img{animation-duration:16s}
+.hx .cap-live .cap-phone{display:block;position:absolute;right:5%;bottom:0;width:24%;margin:0;aspect-ratio:auto;height:58%;border:3px solid #3b5145;border-bottom:0;border-radius:18px 18px 0 0}
+.hx .cap-live .cap-phone img{animation-duration:16s;animation-delay:-5s}
+@media(max-width:760px){.hx .cap-live .cap-phone{width:28%;height:56%}}
+html[data-motion=paused] .hx .cap img{animation:none}
+
