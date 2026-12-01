@@ -41,11 +41,10 @@
 @media(min-height:860px){.paged .gd-thumbs{grid-template-columns:repeat(2,minmax(0,1fr))}.paged .gd-thumbs a:first-child{grid-column:1/-1}}
 .paged .gd-block{height:var(--zone)}
 .paged .gd-block .ml-stage{height:calc(var(--zone) - 2 * clamp(40px,6vh,64px) - 176px)}
-/* Pixel art: texto angosto a un lado y la toma con el alto entero de la parada (lo que se recorta, a los lados, es agua y columnas) */
-.paged .gd-block-pixel{grid-template-columns:minmax(240px,300px) minmax(0,1fr);align-items:stretch}
-.paged .gd-block-pixel .gd-side{align-self:center}
-.paged .gd-pixel{height:100%;display:flex;flex-direction:column}
-.paged .gd-pixel img{flex:1;min-height:0;width:100%;aspect-ratio:auto;object-fit:cover}
+/* Pixel art: la toma entera, sin recortar los lados, para que las dos versiones se comparen cuadro por cuadro */
+.paged .gd-block-pixel{grid-template-columns:minmax(240px,300px) minmax(0,1fr);align-items:center}
+.paged .gd-pixel{justify-self:center;width:min(100%,calc((var(--zone) - 2 * clamp(40px,6vh,64px) - 56px) * 16 / 9))}
+.paged .gd-pixel img{width:100%;height:auto;aspect-ratio:16/9}
 
 @media(max-width:980px){.gd-block{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.original-toolbar{align-items:flex-start;flex-direction:column;padding:14px;gap:10px}.original-toolbar>div{justify-content:flex-start}.original-caption{padding:12px 14px}.original-side-labels{inset:8px 8px auto}.original-side-labels span{font-size:11px;padding:4px 6px}}
