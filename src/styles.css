@@ -4,27 +4,28 @@
 /* Papel y tinta con un acento petróleo: sólo en botones, enlaces y cifras, nunca en superficies grandes.
    Las demos leen estos mismos nombres. */
 :root{
- --bg:#efece4;--surface:#f6f4ee;--surface-2:#e6e2d7;--line:#cdc8bb;--line-strong:#1c1d1a;
- --text:#1c1d1a;--muted:#5d5f58;--accent:#1d5a6e;--accent-ink:#ffffff;
- --ok:#357044;--warn:#856010;--bad:#a8322a;
+ --bg:#ece3cf;--surface:#f4eee0;--surface-2:#e0d6bf;--surface-3:#d6caaf;--line:#c8bb9f;--line-strong:#211d15;--frame:var(--line-strong);
+ --text:#211d15;--muted:#5b5443;--accent:#1d5a6e;--accent-ink:#ffffff;
+ --ok:#2c6339;--warn:#765409;--bad:#a8322a;
  --font:'DM Sans Variable',system-ui,sans-serif;--display:'Bricolage Grotesque Variable','DM Sans Variable',system-ui,sans-serif;
  --mono:'JetBrains Mono Variable',ui-monospace,monospace;--radius:3px;
  /* Las demos aún piden estos nombres viejos; apuntan a los de arriba mientras se migran */
  --k-ok:var(--ok);--k-warn:var(--warn);--k-bad:var(--bad);--serif:var(--font);
  color-scheme:light;font-synthesis:none
 }
-/* Oscuro: por preferencia del sistema o por la elección del botón (data-theme en <html>, fijada antes de pintar desde index.html) */
+/* Oscuro: tinta de cacao, no negro ni gris azulado. Tres niveles de superficie (fondo, tarjeta, hueco de imagen),
+   marcos apagados en --frame y --line-strong sólo para lo que se toca. Por preferencia del sistema o por el botón
+   (data-theme en <html>, fijado antes de pintar desde index.html). */
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){
- --bg:#171815;--surface:#1f201c;--surface-2:#282a25;--line:#3a3c35;--line-strong:#ece9df;
- --text:#ece9df;--muted:#a4a69c;--accent:#7dbccb;--accent-ink:#171815;
- --ok:#7fb58c;--warn:#d3a53c;--bad:#e07a6f;color-scheme:dark
+ --bg:#1b1713;--surface:#241f19;--surface-2:#2e2820;--surface-3:#382f25;--line:#3a3226;--line-strong:#8c7f68;--frame:#4a4033;
+ --text:#ece4d3;--muted:#b3a994;--accent:#74b4bf;--accent-ink:#14100c;
+ --ok:#7cbf8c;--warn:#dba94a;--bad:#e8897a;color-scheme:dark
 }}
 :root[data-theme=dark]{
- --bg:#171815;--surface:#1f201c;--surface-2:#282a25;--line:#3a3c35;--line-strong:#ece9df;
- --text:#ece9df;--muted:#a4a69c;--accent:#7dbccb;--accent-ink:#171815;
- --ok:#7fb58c;--warn:#d3a53c;--bad:#e07a6f;color-scheme:dark
-}
-.theme-toggle[aria-pressed=true]{color:var(--text)}
+ --bg:#1b1713;--surface:#241f19;--surface-2:#2e2820;--surface-3:#382f25;--line:#3a3226;--line-strong:#8c7f68;--frame:#4a4033;
+ --text:#ece4d3;--muted:#b3a994;--accent:#74b4bf;--accent-ink:#14100c;
+ --ok:#7cbf8c;--warn:#dba94a;--bad:#e8897a;color-scheme:dark
+}.theme-toggle[aria-pressed=true]{color:var(--text)}
 /* Las demos que esperan el color de su proyecto reciben el acento */
 [data-c]{--c:var(--accent)}
 
