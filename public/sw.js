@@ -1,4 +1,4 @@
-// Estante sin señal: primero la red y, si falla, lo último que se bajó.
+// Anaquel sin señal: primero la red y, si falla, lo último que se bajó.
 // Sólo las páginas de /proyectos/inventario se guardan y se sirven de respaldo; el resto del sitio navega normal.
 // No hay servidor de datos: esto sólo deja abrir la app; los movimientos viven en el teléfono.
 const CACHE = 'estante-v1';

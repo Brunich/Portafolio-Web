@@ -117,7 +117,7 @@ html:root[data-app=spc],.ax-spc,.case-spc .case-visual,.case-spc .case-launch{co
 .ax-spc .ax-foot{border-top:1.5px solid var(--line-strong);font-family:var(--mono);font-size:12px}
 @media (max-width:760px){.ax-block dl{grid-template-columns:1fr auto}.ax-cell:nth-child(2),.ax-cell:nth-child(3){display:none}.ax-cell-lang{border-left:1px solid var(--line-strong)}.ax-cell-name strong{font-size:19px}}
 
-/* Estante: app de celular para el almacén. Alto contraste y controles grandes; botones en tinta negra y el naranja sólo en la marca,
+/* Anaquel: app de celular para el almacén. Alto contraste y controles grandes; botones en tinta negra y el naranja sólo en la marca,
    así no se confunde con el rojo de las salidas y los faltantes. La barra de abajo es de la app, no de la cáscara. */
 html:root[data-app=inventario],.ax-inventario,.case-inventario .case-visual,.case-inventario .case-launch{color-scheme:light;
  --bg:#e9ecee;--surface:#ffffff;--surface-2:#dfe3e6;--line:#9aa4ac;--line-strong:#0e1215;
