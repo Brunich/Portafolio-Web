@@ -1,5 +1,5 @@
 import { parseCsv } from './csv';
-import { consolidate, SAMPLE_PROD, SAMPLE_QUAL, SAMPLE_STOPS } from './planta-logic';
+import { consolidate, exShow, SAMPLE_PROD, SAMPLE_QUAL, SAMPLE_STOPS } from './planta-logic';
 import './planta.css';
 
 // Portada de Planta: los tres reportes entran, se cruzan y salen el OEE de cada línea, en qué se pierde y lo que no cuadró.
@@ -20,7 +20,7 @@ export default function PlantaPreview({ lang }: { lang: 'es' | 'en' }) {
   </div>)}</div>
   <div className="plp-ex">
    <p>{es ? `${RESULT.exceptions.length} cosas no cuadran` : `${RESULT.exceptions.length} things don’t add up`}</p>
-   <ul>{RESULT.exceptions.slice(0, 5).map(x => <li key={x.text[0] + x.where}><b>{es ? x.text[0] : x.text[1]}</b><span>{x.where}</span></li>)}</ul>
+   <ul>{RESULT.exceptions.slice(0, 5).map(x => { const s = exShow(x, es); return <li key={x.text[0] + x.where}><b>{s.text}</b><span>{s.where}</span></li>; })}</ul>
   </div>
  </div>;
 }

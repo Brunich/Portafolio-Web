@@ -7,7 +7,7 @@ import type { Chart, Rule } from './spc-logic';
 import { esc, printDoc } from './print-doc';
 import './spc.css';
 
-// Tolerancia: mediciones de una característica, gráfica X̄-R o I-MR, 4 reglas de Western Electric
+// Cota: mediciones de una característica, gráfica X̄-R o I-MR, 4 reglas de Western Electric
 // y tendencia de 6 puntos (Nelson), y capacidad contra la tolerancia (Cp, Cpk) con desempeño del periodo (Pp, Ppk).
 type Grid = { headers: string[]; rows: string[][] };
 type Spec = { lsl: string; usl: string };

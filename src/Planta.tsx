@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FileXls, FileCsv, CheckCircle, WarningCircle, DownloadSimple, WhatsappLogo, Copy, Printer, ClockCounterClockwise, Trash, ArrowSquareOut } from '@phosphor-icons/react';
 import { parseCsv } from './csv';
 import { readTable, TABLE_ACCEPT } from './read-file';
-import { addDays, consolidate, defectPareto, demoOnly, dropTurn, exId, exToFolio, fieldsOf, fitGrid, mapColumns, oeeOf, readStore, recallMap, rememberMap, saveTurns, stopPareto, summaryText, toHistory, trend, unsavedDays, vitalFew, NO_CAUSE, OLD_KEY, SAMPLE_PROD, SAMPLE_QUAL, SAMPLE_STOPS, STORE_KEY } from './planta-logic';
+import { addDays, consolidate, defectPareto, demoOnly, dropTurn, exId, exShow, exToFolio, fieldsOf, fitGrid, mapColumns, oeeOf, readStore, recallMap, rememberMap, saveTurns, stopPareto, summaryText, toHistory, trend, unsavedDays, vitalFew, NO_CAUSE, OLD_KEY, SAMPLE_PROD, SAMPLE_QUAL, SAMPLE_STOPS, STORE_KEY } from './planta-logic';
 import type { Act, ColumnMap, Exception, Field, FileKind, Grid, History, LineOee, ParetoRow, Result, Store, TrendPoint } from './planta-logic';
 import { INBOX_KEY, TURNO_KEY, proposeFolio, sample as relevoSample } from './turno-logic';
 import type { InboxItem } from './turno-logic';
@@ -320,7 +320,7 @@ ${done.length ? `<h2>${t('Resueltas', 'Resolved')} (${done.length})</h2><table><
      <p className="pl-progress"><span><i style={{ width: `${res.exceptions.length ? resolved / res.exceptions.length * 100 : 100}%` }}/></span>{t(`${resolved} de ${res.exceptions.length} resueltas`, `${resolved} of ${res.exceptions.length} resolved`)}<button className="pl-link" onClick={exportExceptions}>{t('Exportar CSV', 'Export CSV')}</button></p>
      <ol>{shown.map((e, i) => { const id = exId(e), a = acts[id], f = folioOf(e); return <li key={id} className={`sev-${e.severity}${a?.ok ? ' is-done' : ''}`} style={{ ['--i' as string]: i }}>
       <span>{e.severity === 'alta' ? t('Alta', 'High') : t('Media', 'Medium')}</span>
-      <div className="pl-ex-body"><strong>{e.text[L]}</strong><small>{e.where}</small>
+      <div className="pl-ex-body"><strong>{exShow(e, es).text}</strong><small>{exShow(e, es).where}</small>
        {f && <p className="pl-sent">{t('Folio', 'Ticket')} <b>{f.folio}</b>{f.taken ? t(' registrado en Relevo', ' logged in Relevo') : t(' pendiente en Relevo', ' pending in Relevo')} · <a href={RELEVO}>{t('Abrir Relevo', 'Open Relevo')}<ArrowSquareOut size={13} aria-hidden="true"/></a></p>}
        {a?.ok && <label className="pl-exnote"><span>{t('Nota', 'Note')}</span><input value={a.note ?? ''} maxLength={160} placeholder={t('Acción tomada', 'Action taken')} onChange={ev => setAct(id, { note: ev.target.value })}/></label>}
       </div>
