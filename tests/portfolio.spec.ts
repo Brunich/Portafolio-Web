@@ -133,9 +133,9 @@ test('game block: cover, three thumbnails, pixel toggle and the IA Rogue page', 
  await expect(block.locator('.gd-thumbs a')).toHaveCount(3);
  const pixel=block.locator('.gd-pixel img');
  await pixel.scrollIntoViewIfNeeded();
- await expect(pixel).toHaveAttribute('src','/media/escenas/pilares-pixel.webp');
+ await expect(pixel).toHaveAttribute('src',/\/media\/escenas\/pilares-pixel(-1280)?\.webp$/);
  await block.getByRole('button',{name:'Pixel art',exact:true}).click();
- await expect(pixel).toHaveAttribute('src','/media/escenas/pilares-suave.webp');
+ await expect(pixel).toHaveAttribute('src',/\/media\/escenas\/pilares-suave(-1280)?\.webp$/);
  await block.getByRole('link',{name:'Ver la ficha de IA Rogue'}).click();
  await expect(page).toHaveURL(/\/proyectos\/ia-rogue$/);
  await expect(page.getByRole('heading',{level:1})).toHaveText('IA Rogue');
@@ -144,8 +144,8 @@ test('game block: cover, three thumbnails, pixel toggle and the IA Rogue page', 
  // Fotos 16:9 con tamaño, alt real y carga diferida; el pie dice lugar / cámara / hora.
  for (const img of await page.locator('#lugares img, #agua img').all()) {
   await expect(img).toHaveAttribute('loading','lazy');
-  await expect(img).toHaveAttribute('width','1600');
-  await expect(img).toHaveAttribute('height','900');
+  const w=Number(await img.getAttribute('width')), h=Number(await img.getAttribute('height'));
+  expect(w*9).toBe(h*16);
   expect((await img.getAttribute('alt'))!.length).toBeGreaterThan(20);
  }
  await expect(page.locator('#agua .rg-cap').first().locator('span')).toHaveCount(3);
@@ -256,8 +256,8 @@ test('on desktop each wheel step moves one zone, and the index jumps to a projec
  await page.mouse.wheel(0,120);
  await expect(page.locator('main [data-zone].zone-in')).toHaveAttribute('data-zone','Relevo');
  await page.locator('.topnav').getByRole('link',{name:'Proyectos',exact:true}).click();
- await page.locator('.project-index button',{hasText:'Estante'}).click();
- await expect(page.locator('main [data-zone].zone-in')).toHaveAttribute('data-zone','Estante');
+ await page.locator('.project-index button',{hasText:'Anaquel'}).click();
+ await expect(page.locator('main [data-zone].zone-in')).toHaveAttribute('data-zone','Anaquel');
  // Los enlaces de la barra siguen llevando a secciones que existen tras el reordenamiento.
  for (const id of ['projects','about','graphics','motion','contact']) await expect(page.locator(`#${id}`)).toHaveCount(1);
 });

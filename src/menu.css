@@ -31,7 +31,8 @@ body:has(.mn-page){background:#1b1210}
 .mn-send{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border-radius:3px;background:#9cc59a;color:#120b09;font:700 15px var(--font);text-decoration:none}
 .mn-send.off{background:transparent;border:1px solid #3d2a24;color:#c4ab98;font-weight:600;font-size:13px}
 .mn-page button:focus-visible,.mn-page a:focus-visible{outline:2px solid #f6ebdd;outline-offset:2px}
-.mn-page .st-foot{padding:30px 0 0}
+.mn-page .st-foot{padding:18px 0 0}
+.st-foot a{display:inline-flex;align-items:center;min-height:44px;padding-inline:8px}
 /* Armador */
 .mb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:clamp(20px,4vw,48px);align-items:start}
 .mb-form{display:grid;gap:14px}

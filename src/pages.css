@@ -5,7 +5,7 @@
 .case{padding-bottom:40px}
 .case-back{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-top:20px;font:500 14px var(--font);color:var(--muted)}
 .case-back:hover{color:var(--text)}
-.case-head{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:stretch;margin-top:12px;padding:28px 0 48px;border-top:1px solid var(--line-strong)}
+.case-head{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:stretch;margin-top:12px;padding:28px 0 48px;border-top:1px solid var(--frame)}
 .case-head>div:first-child{align-self:center}
 .case-head .project-kind{font:500 13px/1.5 var(--font);letter-spacing:0;text-transform:none}
 .case-head h1{margin-top:12px;font:600 clamp(36px,4vw,56px)/1.04 var(--display);letter-spacing:-.01em;text-wrap:balance}
@@ -16,10 +16,10 @@
 .case-head .facts span:first-child{display:none}
 .case-head .facts{gap:4px 18px}.case-head .facts span+span::before{content:none}
 .case-head .tags{gap:8px;margin-top:14px}
-.case-head .tags span{padding:3px 9px;border:1px solid var(--line-strong);border-radius:var(--radius);font:500 13px/1.5 var(--font);color:var(--text)}
+.case-head .tags span{padding:3px 9px;border:1px solid var(--frame);border-radius:var(--radius);font:500 13px/1.5 var(--font);color:var(--text)}
 .case-head .tags span+span::before{content:none}
 .case-action{margin-top:24px}
-.case-visual{position:relative;min-height:340px;overflow:hidden;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface-2)}
+.case-visual{position:relative;min-height:340px;overflow:hidden;border:1px solid var(--frame);border-radius:var(--radius);background:var(--surface-2)}
 .case-visual>*{height:100%}
 .case-visual .vibe-shot{display:block;width:100%;height:auto;padding:clamp(16px,3vw,32px);object-fit:contain}
 .case-visual.media-vibe{align-self:center;min-height:0;aspect-ratio:auto;max-height:none}
@@ -43,30 +43,39 @@ a.native-note:hover span{color:var(--accent)}
 .how{padding:8px 0 clamp(40px,5vw,64px)}
 .how h2{font:600 13px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .how ol{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,3vw,40px)}
-.how li{padding-top:14px;border-top:1px solid var(--line-strong)}
+.how li{padding-top:14px;border-top:1px solid var(--frame)}
 .how li span{font:500 13px var(--mono);color:var(--muted)}
 .how li strong{display:block;margin-top:10px;font:600 22px/1.2 var(--display)}
 .how li p{margin-top:8px;font-size:16px;line-height:1.6;color:var(--muted)}
 @media(min-width:861px){.how ol{grid-template-columns:repeat(var(--n,3),minmax(0,1fr))}}
+/* Decisiones: mismo trazo que «Cómo funciona», en dos columnas porque cada una lleva tres líneas de texto */
+.decisions{padding:8px 0 clamp(40px,5vw,64px)}
+.decisions h2{font:600 13px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.decisions ul{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,3vw,40px) clamp(28px,4vw,56px)}
+.decisions li{padding-top:14px;border-top:1px solid var(--frame)}
+.decisions li strong{display:block;font:600 20px/1.25 var(--display)}
+.decisions li p{margin-top:8px;font-size:16px;line-height:1.6;color:var(--muted)}
+.decisions .dec-cost span{display:block;font:500 13px var(--mono);color:var(--text)}
+@media(max-width:860px){.decisions ul{grid-template-columns:1fr}}
 
 /* Demo y lanzador */
-.case-demo{padding:44px 0 64px;background:var(--surface);border-block:1px solid var(--line-strong)}
+.case-demo{padding:44px 0 64px;background:var(--surface);border-block:1px solid var(--frame)}
 .case-demo-head{margin-bottom:24px}
 .case-demo-head h2,.demo-punto-copy h2,.case-launch h2{font:600 clamp(26px,3vw,36px)/1.1 var(--display)}
 .case-demo-head p,.demo-punto-copy p{font-size:17px;max-width:640px;margin-top:12px;color:var(--muted)}
-.case-launch{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px 30px;margin-top:clamp(24px,4vw,48px);padding:24px 0;border-block:1px solid var(--line-strong)}
+.case-launch{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px 30px;margin-top:clamp(24px,4vw,48px);padding:24px 0;border-block:1px solid var(--frame)}
 .case-launch p{max-width:620px;margin-top:8px;color:var(--muted)}
 /* En las fichas con app, el marco de la vista previa y el «Pruébalo» toman la paleta y la letra de esa app (tokens en app-shell.css):
    se nota que es otro producto aunque la ficha siga siendo del portafolio. */
 :is(.case-planta,.case-csv,.case-turno,.case-spc,.case-inventario,.case-agente,.case-club) .case-visual{color:var(--text);font-family:var(--font);background:var(--bg)}
-.case .case-launch{color:var(--text);font-family:var(--font);background:var(--bg);padding:24px clamp(18px,3vw,32px);border:1px solid var(--line-strong);border-radius:var(--radius)}
+.case .case-launch{color:var(--text);font-family:var(--font);background:var(--bg);padding:24px clamp(18px,3vw,32px);border:1px solid var(--frame);border-radius:var(--radius)}
 .case-launch-brand{display:block;margin-bottom:6px;font:600 13px var(--mono);letter-spacing:.04em;color:var(--muted)}
 .case-cta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;margin-top:clamp(24px,4vw,48px);padding:20px 24px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
 .case-cta div{display:grid;gap:4px}
 .case-cta strong{font:600 19px/1.3 var(--display)}
 .case-cta span{color:var(--muted)}
 .case-next{padding-block:40px 30px}
-.case-next a{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 20px;padding:20px 0;border-block:1px solid var(--line-strong)}
+.case-next a{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 20px;padding:20px 0;border-block:1px solid var(--frame)}
 .case-next span{font:600 13px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .case-next strong{grid-row:2;font:600 clamp(26px,3.4vw,44px)/1.1 var(--display)}
 .case-next svg{grid-row:1/3;grid-column:2}
@@ -77,8 +86,8 @@ a.native-note:hover span{color:var(--accent)}
 .case-phone{aspect-ratio:9/18.5;overflow:hidden;border:8px solid #1c1d1a;border-radius:28px;background:#1c1d1a}
 .case-phone iframe{display:block;width:100%;height:100%;border:0}
 .demo-vibe{max-width:1180px;margin-inline:auto}
-.case-browser{overflow:hidden;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface)}
-.case-browser-bar{display:flex;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line-strong)}
+.case-browser{overflow:hidden;border:1px solid var(--frame);border-radius:var(--radius);background:var(--surface)}
+.case-browser-bar{display:flex;align-items:center;padding:8px 12px;border-bottom:1px solid var(--frame)}
 .case-browser-bar i{display:none}
 .case-browser-bar b{font:500 13px var(--mono);color:var(--muted)}
 .case-browser iframe{display:block;width:100%;height:min(820px,80vh);border:0;background:#fff}
@@ -87,28 +96,28 @@ a.native-note:hover span{color:var(--accent)}
 .live-note{margin:0;padding:10px 14px;border-left:2px solid var(--warn);background:var(--surface-2);font-size:15px}
 .live-shots{display:flex;justify-content:center;align-items:flex-start;gap:16px}
 .live-shots figure{margin:0;display:grid;justify-items:center;gap:8px}
-.live-shots img{border:1px solid var(--line-strong);border-radius:var(--radius)}
+.live-shots img{border:1px solid var(--frame);border-radius:var(--radius)}
 .live-shots.n2 img{width:auto;max-width:100%;max-height:520px}
 .live-shots.n1 img{width:100%;height:auto}
 .live-shots figcaption{font:500 13px var(--font);color:var(--muted)}
 .monitor-live{margin-top:clamp(40px,6vw,72px)}
 .monitor-shots{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;align-items:start}
-.monitor-shots img{display:block;width:100%;height:auto;border:1px solid var(--line-strong);border-radius:var(--radius)}
+.monitor-shots img{display:block;width:100%;height:auto;border:1px solid var(--frame);border-radius:var(--radius)}
 .monitor-shots img+img{aspect-ratio:1/1.1;object-fit:cover;object-position:54% 50%}
 .loop-video{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
 
 /* NFC real: el QR del proyecto y la página para armar la tarjeta */
-.club-real{display:grid;grid-template-columns:170px 1fr;gap:clamp(20px,4vw,44px);align-items:center;margin-top:32px;padding:clamp(18px,3vw,28px);border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--bg)}
+.club-real{display:grid;grid-template-columns:170px 1fr;gap:clamp(20px,4vw,44px);align-items:center;margin-top:32px;padding:clamp(18px,3vw,28px);border:1px solid var(--frame);border-radius:var(--radius);background:var(--bg)}
 .club-real+.club-real{margin-top:16px}
 .club-real .st-qr{width:170px}
 .club-real h3{font:600 clamp(22px,2.3vw,30px)/1.15 var(--display)}
 .club-real p{max-width:560px;margin-top:10px;color:var(--muted)}
 .club-real-links{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;margin-top:18px}
-.nfc-head{margin-top:16px;padding:24px 0 18px;border-top:1px solid var(--line-strong)}
+.nfc-head{margin-top:16px;padding:24px 0 18px;border-top:1px solid var(--frame)}
 .nfc-head h1{max-width:16ch;font:600 clamp(34px,5vw,64px)/1.04 var(--display);letter-spacing:-.01em}
 .nfc-head .pitch{margin-top:14px}
 .nfc-steps{list-style:none;margin:18px 0 56px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,4vw,44px)}
-.nfc-steps li{padding-top:14px;border-top:1px solid var(--line-strong)}
+.nfc-steps li{padding-top:14px;border-top:1px solid var(--frame)}
 .nfc-steps span{font:500 13px var(--mono);color:var(--muted)}
 .nfc-steps strong{display:block;margin-top:10px;font:600 22px/1.15 var(--display)}
 .nfc-steps p{margin-top:8px;font-size:16px;color:var(--muted)}
@@ -137,7 +146,7 @@ a.native-note:hover span{color:var(--accent)}
  .case-head h1{font-size:34px}
  .case-head .pitch{font-size:18px}
  .case-head p{font-size:16px}
- .case-visual.media-casa{aspect-ratio:4/3;max-height:none;overflow:hidden;border:1px solid var(--line-strong)}
+ .case-visual.media-casa{aspect-ratio:4/3;max-height:none;overflow:hidden;border:1px solid var(--frame)}
  .case-visual.media-casa .cap-phone{display:none}
  .case-action,.case-launch .button,.case-cta .button,.club-real-links .button{display:flex;width:100%;min-height:48px}
  .case-code{width:100%}

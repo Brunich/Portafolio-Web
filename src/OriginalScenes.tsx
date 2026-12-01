@@ -35,7 +35,7 @@ export default function OriginalScenes({ lang, paused }: { lang: 'es' | 'en'; pa
   <div className="gd-block gd-block-pixel" data-zone="Pixel art">
    <div className="gd-side"><h3>{es ? 'La misma toma, con y sin pixel art.' : 'The same shot, with and without pixel art.'}</h3><p>{es ? 'Los ocho pilares en el mismo cuadro; el botón cambia sólo el pixelado.' : 'The eight pillars in the same frame; the button only switches the pixelation.'}</p></div>
    <figure className="rg-fig gd-pixel">
-    <img src={`/media/escenas/pilares-${pixel ? 'pixel' : 'suave'}.webp`} width={1600} height={900} loading="lazy" decoding="async" alt={es ? `Los ocho pilares de piedra alrededor de una fuente octogonal, ${pixel ? 'con' : 'sin'} pixel art` : `The eight stone pillars around an octagonal fountain, ${pixel ? 'with' : 'without'} pixel art`}/>
+    <img src={`/media/escenas/pilares-${pixel ? 'pixel' : 'suave'}-1280.webp`} srcSet={`/media/escenas/pilares-${pixel ? 'pixel' : 'suave'}-1280.webp 1280w, /media/escenas/pilares-${pixel ? 'pixel' : 'suave'}.webp 2560w`} sizes="(min-width: 1352px) 868px, (min-width: 981px) calc((100vw - 112px) * 0.7), calc(100vw - 40px)" width={2560} height={1440} loading="lazy" decoding="async" alt={es ? `Los ocho pilares de piedra alrededor de una fuente octogonal, ${pixel ? 'con' : 'sin'} pixel art` : `The eight stone pillars around an octagonal fountain, ${pixel ? 'with' : 'without'} pixel art`}/>
     <button className="pano-pixel" aria-pressed={pixel} onClick={() => setPixel(!pixel)}><span className="pano-switch" aria-hidden="true"/>Pixel art</button>
     <figcaption className="rg-cap"><span>{es ? 'Ocho pilares' : 'Eight pillars'}</span><span>{es ? 'cámara 1' : 'camera 1'}</span><span>{es ? 'día' : 'day'}</span></figcaption>
    </figure>
