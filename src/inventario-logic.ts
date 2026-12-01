@@ -86,6 +86,11 @@ export const SAMPLE: Product[] = [
 );
 
 // El QR de cada etiqueta abre la app en ese producto: sirve la cámara normal del celular, sin instalar nada.
+
+// Nombre en inglés de los productos de ejemplo. Sólo es presentación: lo guardado sigue en español y, si el producto se renombró, se respeta.
+const NAME_EN: Record<string, string> = { 'Sellador de parabrisas 310 ml': 'Windshield sealant 310 ml', 'Guantes de nitrilo (caja)': 'Nitrile gloves (box)', 'Thinner para pistola 1 L': 'Spray-gun thinner 1 L', 'Lija P400 (paquete)': 'P400 sandpaper (pack)', 'Lentes de seguridad (caja)': 'Safety glasses (box)', 'Pasta de pulido 1 kg': 'Polishing compound 1 kg', 'Tapones auditivos (caja)': 'Ear plugs (box)', 'Aceite para llave de torque 1 L': 'Torque wrench oil 1 L', 'Punta de torque T40': 'Torx T40 bit', 'Trapo industrial (paquete)': 'Shop rags (pack)', 'Cinta masking 48 mm': 'Masking tape 48 mm', 'Cople de manguera 1/4 in': 'Hose coupler 1/4 in', 'Tornillo M8 x 25 (bolsa)': 'M8 x 25 screw (bag)', 'Arandela M8 (bolsa)': 'M8 washer (bag)', 'Clip de fascia (bolsa)': 'Fascia clip (bag)', 'Brocha de sellador': 'Sealant brush', 'Desengrasante 1 L': 'Degreaser 1 L', 'Aceite hidráulico 1 L': 'Hydraulic oil 1 L', 'Sello de puerta trasera': 'Rear door seal', 'Fusible 15 A (caja)': '15 A fuse (box)', 'Terminal de arnés (bolsa)': 'Harness terminal (bag)', 'Líquido lavaparabrisas 1 L': 'Windshield washer fluid 1 L', 'Pilas AA (4 pzas)': 'AA batteries (4 pcs)', 'Etiqueta de lote (rollo)': 'Batch label (roll)', 'Soldadura MIG (kg)': 'MIG wire (kg)', 'Grasa para rodamiento (kg)': 'Bearing grease (kg)', 'Remache pop (pieza)': 'Pop rivet (piece)' };
+export const pname = (p: { name: string }, es: boolean) => es ? p.name : NAME_EN[p.name] ?? p.name;
+
 export const scanUrl = (origin: string, code: string) => `${origin}/proyectos/inventario/app?c=${encodeURIComponent(code)}`;
 // Si la cámara de la app lee uno de esos QR, se queda con el código y no con el enlace completo.
 export function codeFromScan(raw: string) {
