@@ -1,7 +1,9 @@
 // Inventario: productos con código de barras (EAN-13, EAN-8, UPC-A o códigos internos), movimientos y lo que hay que resurtir.
-export type Product = { code: string; name: string; stock: number; min: number; counted?: number; price?: number };
-export type Move = { at: number; code: string; name: string; delta: number; mode: Mode };
+export type Product = { code: string; name: string; stock: number; min: number; counted?: number; price?: number; loc?: string; countedAt?: number };
 export type Mode = 'in' | 'out' | 'count';
+// Cada movimiento guarda el saldo que dejó (kardex), quién lo hizo y si aún no se exporta. `demo` marca el historial de ejemplo.
+export type Move = { id: string; at: number; code: string; name: string; delta: number; mode: Mode; balance: number; who: string; note?: string; pending?: boolean; demo?: boolean };
+export type Store = { v: 4; products: Product[]; moves: Move[]; who: string; lead: number };
 
 // Dígito verificador EAN-13: posiciones impares ×1 y pares ×3.
 export const eanCheck = (twelve: string) => String((10 - [...twelve].reduce((s, d, i) => s + Number(d) * (i % 2 ? 3 : 1), 0) % 10) % 10);
@@ -57,21 +59,30 @@ export function labelSvg(p: Product, module = 2) {
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h + 16 * module}" width="${w}" height="${h + 16 * module}"><rect width="100%" height="100%" fill="#fff"/><g fill="#000">${bars}</g><text x="${w / 2}" y="${62 * module}" font-family="monospace" font-size="${7 * module}" text-anchor="middle" letter-spacing="${module}">${p.code}</text><text x="${w / 2}" y="${75 * module}" font-family="Arial, sans-serif" font-size="${6.5 * module}" font-weight="700" text-anchor="middle">${esc(p.name.slice(0, 26))}</text></svg>`;
 }
 
+// Ubicaciones del almacén: pasillo y estante. Su QR abre el conteo de ese estante.
+export const LOCATIONS = [
+ { code: 'UB-A1', es: 'Pasillo A · Estante 1 · Químicos', en: 'Aisle A · Shelf 1 · Chemicals' },
+ { code: 'UB-A2', es: 'Pasillo A · Estante 2 · Protección personal', en: 'Aisle A · Shelf 2 · Protective gear' },
+ { code: 'UB-B1', es: 'Pasillo B · Estante 1 · Abrasivos y limpieza', en: 'Aisle B · Shelf 1 · Abrasives and cleaning' },
+ { code: 'UB-B2', es: 'Pasillo B · Estante 2 · Herrajes y herramienta', en: 'Aisle B · Shelf 2 · Hardware and tools' },
+ { code: 'UB-C1', es: 'Pasillo C · Estante 1 · Eléctrico y sellos', en: 'Aisle C · Shelf 1 · Electrical and seals' },
+];
+
 // Almacén de consumibles de la planta: con código de barras y, al final, lo que se surte suelto y no trae código.
 export const SAMPLE: Product[] = [
- ['750100000001', 'Sellador de parabrisas 310 ml', 34, 24, 14], ['750100000002', 'Guantes de nitrilo (caja)', 12, 24, 19], ['750100000003', 'Thinner para pistola 1 L', 18, 12, 29],
- ['750100000004', 'Lija P400 (paquete)', 6, 8, 52], ['750100000005', 'Lentes de seguridad (caja)', 9, 6, 48], ['750100000006', 'Pasta de pulido 1 kg', 15, 6, 38],
- ['750100000007', 'Tapones auditivos (caja)', 4, 6, 31], ['750100000008', 'Aceite para llave de torque 1 L', 11, 5, 45], ['750100000009', 'Punta de torque T40', 3, 4, 89],
- ['750100000010', 'Trapo industrial (paquete)', 20, 10, 42], ['750100000011', 'Cinta masking 48 mm', 10, 6, 32], ['750100000012', 'Cople de manguera 1/4 in', 8, 4, 14],
- ['750100000013', 'Tornillo M8 x 25 (bolsa)', 14, 10, 24], ['750100000014', 'Arandela M8 (bolsa)', 25, 12, 9], ['750100000015', 'Clip de fascia (bolsa)', 9, 8, 19],
- ['750100000016', 'Brocha de sellador', 7, 6, 15], ['750100000017', 'Desengrasante 1 L', 5, 6, 39], ['750100000018', 'Aceite hidráulico 1 L', 6, 6, 18],
- ['750100000019', 'Sello de puerta trasera', 22, 12, 18], ['750100000020', 'Fusible 15 A (caja)', 4, 5, 21], ['750100000021', 'Terminal de arnés (bolsa)', 3, 4, 46],
- ['750100000022', 'Líquido lavaparabrisas 1 L', 8, 6, 30], ['750100000023', 'Pilas AA (4 pzas)', 2, 3, 58],
-].map(([twelve, name, stock, min, price]) => ({ code: makeEan(twelve as string), name: name as string, stock: stock as number, min: min as number, price: price as number }) as Product).concat(
- { code: makeEan8('7501234'), name: 'Etiqueta de lote (rollo)', stock: 40, min: 20, price: 3 },
+ ['750100000001', 'Sellador de parabrisas 310 ml', 34, 24, 14, 'UB-A1'], ['750100000002', 'Guantes de nitrilo (caja)', 12, 24, 19, 'UB-A2'], ['750100000003', 'Thinner para pistola 1 L', 18, 12, 29, 'UB-A1'],
+ ['750100000004', 'Lija P400 (paquete)', 6, 8, 52, 'UB-B1'], ['750100000005', 'Lentes de seguridad (caja)', 9, 6, 48, 'UB-A2'], ['750100000006', 'Pasta de pulido 1 kg', 15, 6, 38, 'UB-A1'],
+ ['750100000007', 'Tapones auditivos (caja)', 4, 6, 31, 'UB-A2'], ['750100000008', 'Aceite para llave de torque 1 L', 11, 5, 45, 'UB-A1'], ['750100000009', 'Punta de torque T40', 3, 4, 89, 'UB-B2'],
+ ['750100000010', 'Trapo industrial (paquete)', 20, 10, 42, 'UB-B1'], ['750100000011', 'Cinta masking 48 mm', 10, 6, 32, 'UB-B1'], ['750100000012', 'Cople de manguera 1/4 in', 8, 4, 14, 'UB-B2'],
+ ['750100000013', 'Tornillo M8 x 25 (bolsa)', 14, 10, 24, 'UB-B2'], ['750100000014', 'Arandela M8 (bolsa)', 25, 12, 9, 'UB-B2'], ['750100000015', 'Clip de fascia (bolsa)', 9, 8, 19, 'UB-B2'],
+ ['750100000016', 'Brocha de sellador', 7, 6, 15, 'UB-B1'], ['750100000017', 'Desengrasante 1 L', 5, 6, 39, 'UB-A1'], ['750100000018', 'Aceite hidráulico 1 L', 6, 6, 18, 'UB-A1'],
+ ['750100000019', 'Sello de puerta trasera', 22, 12, 18, 'UB-C1'], ['750100000020', 'Fusible 15 A (caja)', 4, 5, 21, 'UB-C1'], ['750100000021', 'Terminal de arnés (bolsa)', 3, 4, 46, 'UB-C1'],
+ ['750100000022', 'Líquido lavaparabrisas 1 L', 8, 6, 30, 'UB-A1'], ['750100000023', 'Pilas AA (4 pzas)', 2, 3, 58, 'UB-C1'],
+].map(([twelve, name, stock, min, price, loc]) => ({ code: makeEan(twelve as string), name: name as string, stock: stock as number, min: min as number, price: price as number, loc: loc as string }) as Product).concat(
+ { code: makeEan8('7501234'), name: 'Etiqueta de lote (rollo)', stock: 40, min: 20, price: 3, loc: 'UB-B2' },
  // Surtido suelto: sin código de fábrica, se les pega una etiqueta con QR en el bote o en la repisa.
- { code: 'GR-SOLDADURA', name: 'Soldadura MIG (kg)', stock: 12, min: 10, price: 24 }, { code: 'GR-GRASA', name: 'Grasa para rodamiento (kg)', stock: 6, min: 5, price: 32 },
- { code: 'GR-REMACHE', name: 'Remache pop (pieza)', stock: 30, min: 24, price: 3 },
+ { code: 'GR-SOLDADURA', name: 'Soldadura MIG (kg)', stock: 12, min: 10, price: 24, loc: 'UB-B1' }, { code: 'GR-GRASA', name: 'Grasa para rodamiento (kg)', stock: 6, min: 5, price: 32, loc: 'UB-B1' },
+ { code: 'GR-REMACHE', name: 'Remache pop (pieza)', stock: 30, min: 24, price: 3, loc: 'UB-B2' },
 );
 
 // El QR de cada etiqueta abre la app en ese producto: sirve la cámara normal del celular, sin instalar nada.
@@ -90,24 +101,24 @@ const pick = (headers: string[], words: string[]) => headers.findIndex(h => word
 const num = (v: string | undefined) => { const n = Number((v ?? '').replace(/[$,\s]/g, '')); return Number.isFinite(n) ? n : NaN; };
 export function importCatalog(products: Product[], headers: string[], rows: string[][]) {
  const c = { code: pick(headers, ['codigo', 'code', 'ean', 'sku', 'barras', 'upc']), name: pick(headers, ['producto', 'nombre', 'descripcion', 'name', 'articulo']),
-  stock: pick(headers, ['existencia', 'stock', 'inventario', 'cantidad']), min: pick(headers, ['minimo', 'min']), price: pick(headers, ['precio', 'price', 'pvp']) };
+  loc: pick(headers, ['ubicacion', 'location', 'anaquel', 'estante']), stock: pick(headers, ['existencia', 'stock', 'inventario', 'cantidad']), min: pick(headers, ['minimo', 'min']), price: pick(headers, ['precio', 'price', 'pvp']) };
  if (c.code < 0 || c.name < 0) return { products, added: 0, updated: 0, skipped: rows.length, missing: [c.code < 0 ? 'código' : '', c.name < 0 ? 'producto' : ''].filter(Boolean) };
  const out = products.map(p => ({ ...p })), at = new Map(out.map((p, i) => [p.code, i]));
  let added = 0, updated = 0, skipped = 0;
  for (const r of rows) {
   const code = normalizeCode(r[c.code] ?? ''), name = (r[c.name] ?? '').trim();
   if (!code || !name) { skipped++; continue; }
-  const stock = c.stock >= 0 ? num(r[c.stock]) : NaN, min = c.min >= 0 ? num(r[c.min]) : NaN, price = c.price >= 0 ? num(r[c.price]) : NaN;
+  const loc = c.loc >= 0 ? normalizeLoc(r[c.loc] ?? '') : '', stock = c.stock >= 0 ? num(r[c.stock]) : NaN, min = c.min >= 0 ? num(r[c.min]) : NaN, price = c.price >= 0 ? num(r[c.price]) : NaN;
   const i = at.get(code);
-  if (i === undefined) { out.push({ code, name, stock: Number.isFinite(stock) ? stock : 0, min: Number.isFinite(min) ? min : 5, ...(Number.isFinite(price) ? { price } : {}) }); at.set(code, out.length - 1); added++; }
-  else { const p = out[i]; p.name = name; if (Number.isFinite(stock)) p.stock = stock; if (Number.isFinite(min)) p.min = min; if (Number.isFinite(price)) p.price = price; updated++; }
+  if (i === undefined) { out.push({ code, name, stock: Number.isFinite(stock) ? stock : 0, min: Number.isFinite(min) ? min : 5, ...(Number.isFinite(price) ? { price } : {}), ...(loc ? { loc } : {}) }); at.set(code, out.length - 1); added++; }
+  else { const p = out[i]; p.name = name; if (Number.isFinite(stock)) p.stock = stock; if (Number.isFinite(min)) p.min = min; if (Number.isFinite(price)) p.price = price; if (loc) p.loc = loc; updated++; }
  }
  return { products: out, added, updated, skipped, missing: [] as string[] };
 }
 
 // Valor del inventario (a costo) y lo que salió hoy.
 export const stockValue = (ps: Product[]) => ps.reduce((s, p) => s + p.stock * (p.price ?? 0), 0);
-export function soldToday(ps: Product[], moves: Move[], now = Date.now()) {
+export function soldToday(ps: Product[], moves: Pick<Move, 'at' | 'code' | 'delta' | 'mode'>[], now = Date.now()) {
  const start = new Date(now); start.setHours(0, 0, 0, 0);
  const price = new Map(ps.map(p => [p.code, p.price ?? 0]));
  return moves.filter(m => m.mode === 'out' && m.at >= start.getTime()).reduce((s, m) => s + -m.delta * (price.get(m.code) ?? 0), 0);
@@ -115,3 +126,126 @@ export function soldToday(ps: Product[], moves: Move[], now = Date.now()) {
 
 // Lo que hay que pedir: llevar cada producto bajo mínimo al doble del mínimo.
 export const shopping = (ps: Product[]) => ps.filter(p => p.stock < p.min).map(p => ({ ...p, order: p.min * 2 - p.stock }));
+
+// ── Ubicaciones ──────────────────────────────────────────────────────────────
+export const normalizeLoc = (raw: string) => raw.trim().toUpperCase().replace(/\s+/g, '-');
+// Las etiquetas de estante llevan el prefijo UB-; así el escáner distingue un estante de un producto.
+export const isLocationCode = (code: string) => /^UB-[A-Z0-9-]+$/.test(code);
+export function locationsOf(ps: Product[]) {
+ const seen = new Set(LOCATIONS.map(l => l.code)), extra = [...new Set(ps.map(p => p.loc ?? '').filter(l => l && !seen.has(l)))];
+ return [...LOCATIONS, ...extra.map(code => ({ code, es: code, en: code }))];
+}
+export const locName = (code: string, es: boolean, ps: Product[] = []) => { const l = locationsOf(ps).find(x => x.code === code); return l ? (es ? l.es : l.en) : code; };
+
+// ── Movimientos con saldo ────────────────────────────────────────────────────
+const DAY = 864e5, MAX_MOVES = 1500;
+const day0 = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+let seq = 0;
+const newId = (at: number) => `m${at.toString(36)}${(seq++).toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+
+// Entrada o salida de `qty` piezas. Una salida nunca deja el saldo en negativo: se registra lo que de verdad había.
+export function recordMove(s: Store, code: string, mode: 'in' | 'out', qty: number, now: number, note?: string) {
+ const p = s.products.find(x => x.code === code), n = Math.max(1, Math.floor(qty) || 1);
+ if (!p) return { store: s, move: null as Move | null };
+ const delta = mode === 'in' ? n : -Math.min(n, p.stock);
+ if (delta === 0) return { store: s, move: null as Move | null };
+ const balance = p.stock + delta;
+ const move: Move = { id: newId(now), at: now, code, name: p.name, delta, mode, balance, who: s.who, pending: true, ...(note ? { note } : {}) };
+ return { store: { ...s, products: s.products.map(x => x === p ? { ...x, stock: balance } : x), moves: [move, ...s.moves].slice(0, MAX_MOVES) }, move };
+}
+
+// ── Conteo cíclico por ubicación ─────────────────────────────────────────────
+export const inLoc = (ps: Product[], loc: string) => ps.filter(p => (p.loc ?? '') === loc);
+export function cycleRows(ps: Product[], loc: string) {
+ return inLoc(ps, loc).map(p => ({ p, counted: p.counted, diff: p.counted === undefined ? undefined : p.counted - p.stock }));
+}
+// Aplica lo contado en ese estante: cada diferencia queda como un movimiento «count» con su saldo.
+export function applyCycle(s: Store, loc: string, now: number, note?: string): { store: Store; adjusted: number; checked: number } {
+ let adjusted = 0, checked = 0;
+ const moves: Move[] = [];
+ const products = s.products.map(p => {
+  if ((p.loc ?? '') !== loc || p.counted === undefined) return p;
+  checked++;
+  const { counted, ...rest } = p, delta = counted - p.stock;
+  if (delta !== 0) { adjusted++; moves.push({ id: newId(now), at: now, code: p.code, name: p.name, delta, mode: 'count', balance: counted, who: s.who, pending: true, ...(note ? { note } : {}) }); }
+  return { ...rest, stock: counted, countedAt: now };
+ });
+ return { store: { ...s, products, moves: [...moves.reverse(), ...s.moves].slice(0, MAX_MOVES) }, adjusted, checked };
+}
+
+// ── Mínimo sugerido: consumo diario reciente × días de reposición ───────────
+// Con poco historial no se inventa nada: hacen falta al menos 3 salidas en la ventana.
+export function suggestedMin(moves: Pick<Move, 'at' | 'code' | 'delta' | 'mode'>[], code: string, lead: number, now: number, window = 30) {
+ const mine = moves.filter(m => m.code === code && now - m.at <= window * DAY && m.at <= now);
+ const outs = mine.filter(m => m.mode === 'out');
+ if (outs.length < 3) return null;
+ const first = Math.min(...mine.map(m => m.at)), span = Math.min(window, Math.max(7, Math.ceil((now - first) / DAY)));
+ const used = outs.reduce((s, m) => s - m.delta, 0), perDay = used / span;
+ return { perDay, min: Math.max(1, Math.ceil(perDay * lead)), used, span, outs: outs.length };
+}
+
+// ── Kardex ───────────────────────────────────────────────────────────────────
+export type KFilter = { code?: string; mode?: Mode | 'all'; days?: number; who?: string; loc?: string };
+export function kardexRows(moves: Move[], f: KFilter, ps: Product[] = [], now = Date.now()) {
+ const who = (f.who ?? '').trim().toLowerCase(), at = new Map(ps.map(p => [p.code, p.loc ?? '']));
+ return moves.filter(m => (!f.code || m.code === f.code) && (!f.mode || f.mode === 'all' || m.mode === f.mode) && (!f.days || now - m.at <= f.days * DAY)
+  && (!who || m.who.toLowerCase().includes(who)) && (!f.loc || at.get(m.code) === f.loc)).sort((a, b) => b.at - a.at);
+}
+// Texto que una hoja de cálculo no debe interpretar como fórmula.
+const safe = (v: string) => /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+const qt = (v: string) => `"${safe(v).replace(/"/g, '""')}"`;
+export function kardexCsv(rows: Move[]) {
+ const mode = { in: 'entrada', out: 'salida', count: 'ajuste por conteo' } as const;
+ return '﻿' + ['fecha,codigo,producto,tipo,cantidad,saldo,quien,nota', ...rows.map(m => [new Date(m.at).toISOString(), qt(m.code), qt(m.name), mode[m.mode], m.delta, m.balance, qt(m.who), qt(m.note ?? '')].join(','))].join('\r\n');
+}
+
+// ── Historial de ejemplo: 30 días de salidas y un surtido, con saldos que cuadran con la existencia actual ──
+const CREW = ['Marisol R.', 'Iván C.', 'Turno 2'];
+export function demoMoves(ps: Product[], now: number): Move[] {
+ const out: Move[] = [], base = day0(now);
+ ps.forEach((p, i) => {
+  const qty = 1 + (i % 3), n = Math.max(3, Math.round(p.min * (2 + (i % 4) * 1.2) / qty)), total = n * qty, entry = Math.ceil(total * 0.7);
+  let bal = p.stock + total;
+  out.push({ id: `d${i}-in`, at: base - 30 * DAY + 8 * 3600e3, code: p.code, name: p.name, delta: entry, mode: 'in', balance: bal, who: 'Recibo', demo: true });
+  const seen = new Map<number, number>();
+  for (let k = 0; k < n; k++) {
+   const d = 29 - Math.floor(k * 28 / n), j = seen.get(d) ?? 0; seen.set(d, j + 1);
+   const at = base - d * DAY + (7 * 60 + j * 90 + (i * 13) % 60) * 60e3; // varias salidas el mismo día: siempre en orden de saldo
+   bal -= qty;
+   out.push({ id: `d${i}-${k}`, at, code: p.code, name: p.name, delta: -qty, mode: 'out', balance: bal, who: CREW[(i + k) % 3], demo: true });
+  }
+ });
+ return out.sort((a, b) => b.at - a.at);
+}
+
+// ── Esquema guardado: v4 con migración desde lo que ya hay en los teléfonos ─
+export const STORE_KEY = 'bruno-inventario-v4', OLD_KEY = 'bruno-inventario-v3';
+export const freshStore = (now = Date.now()): Store => ({ v: 4, products: SAMPLE.map(p => ({ ...p })), moves: demoMoves(SAMPLE, now), who: '', lead: 7 });
+const okProduct = (p: unknown): p is Product => !!p && typeof (p as Product).code === 'string' && typeof (p as Product).name === 'string' && Number.isFinite((p as Product).stock) && Number.isFinite((p as Product).min);
+type RawMove = { at: number; code: string; delta: number; name?: string; mode?: string };
+// Acepta v4 y la forma anterior (sin versión, movimientos sin saldo). Devuelve null si no hay nada rescatable.
+export function migrate(raw: unknown, now = Date.now()): Store | null {
+ void now;
+ const r = raw as { v?: number; products?: unknown; moves?: unknown; who?: unknown; lead?: unknown } | null;
+ if (!r || !Array.isArray(r.products)) return null;
+ const known = new Map(SAMPLE.map(p => [p.code, p]));
+ const products = (r.products as unknown[]).filter(okProduct).map(p => { const k = known.get(p.code); return { ...p, ...(p.price === undefined && k?.price !== undefined ? { price: k.price } : {}), ...(p.loc === undefined && k?.loc ? { loc: k.loc } : {}) }; });
+ const rawMoves = (Array.isArray(r.moves) ? r.moves : []).filter((m): m is RawMove => !!m && typeof (m as RawMove).code === 'string' && Number.isFinite((m as RawMove).at) && Number.isFinite((m as RawMove).delta));
+ const lead = typeof r.lead === 'number' && r.lead >= 1 && r.lead <= 60 ? Math.round(r.lead) : 7, who = typeof r.who === 'string' ? r.who.slice(0, 30) : '';
+ if (r.v === 4) return { v: 4, products, moves: rawMoves as unknown as Move[], who, lead };
+ // Forma anterior: el saldo se reconstruye hacia atrás desde la existencia actual (el arreglo viene del más nuevo al más viejo).
+ const bal = new Map(products.map(p => [p.code, p.stock]));
+ const moves: Move[] = rawMoves.map((m, i) => {
+  const after = bal.get(m.code) ?? 0; bal.set(m.code, after - m.delta);
+  return { id: `v3-${m.at}-${i}`, at: m.at, code: m.code, name: String(m.name ?? m.code), delta: m.delta, mode: (m.mode === 'in' || m.mode === 'out' || m.mode === 'count' ? m.mode : 'count') as Mode, balance: after, who: '—' };
+ });
+ return { v: 4, products, moves, who, lead };
+}
+
+// Contar una pieza suelta: la existencia pasa a lo contado y la diferencia queda como ajuste.
+export function recordCount(s: Store, code: string, value: number, now: number, note?: string) {
+ const p = s.products.find(x => x.code === code), v = Math.max(0, Math.floor(value) || 0);
+ if (!p || v === p.stock) return { store: s, move: null as Move | null };
+ const move: Move = { id: newId(now), at: now, code, name: p.name, delta: v - p.stock, mode: 'count', balance: v, who: s.who, pending: true, ...(note ? { note } : {}) };
+ return { store: { ...s, products: s.products.map(x => x === p ? { ...x, stock: v, countedAt: now } : x), moves: [move, ...s.moves].slice(0, MAX_MOVES) }, move };
+}

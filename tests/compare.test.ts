@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCsv } from '../src/csv.ts';
-import { compareTables, guessKey, changesByColumn, diffRows } from '../src/compare.ts';
+import { compareTables, guessKey, changesByColumn, diffRows, diffSummary, changedIn, numericDelta } from '../src/compare.ts';
 
 const ayer = parseCsv('folio,estatus,piezas,inspector\nQ-1,Abierta,120,R. Garza\nQ-2,Abierta,98,L. Treviño\nQ-3,Cerrada,80,A. Cantú\nQ-4,Abierta,77,R. Garza');
 const hoy = parseCsv('Folio,Estatus,Piezas,Turno\nQ-2,Cerrada,98,Matutino\nQ-3,Cerrada,80,Nocturno\nQ-1,Cerrada,121,Matutino\nQ-5,Abierta,60,Vespertino');
@@ -49,4 +49,21 @@ test('un folio repetido no impide usarlo de llave: se compara una vez y se avisa
  assert.equal(d.key, 'folio');
  assert.equal(d.changed.length, 1);
  assert.equal(d.duplicates, 2);
+});
+
+test('resumen: cuántas entraron, salieron y cambiaron, y en qué columna se concentra', () => {
+ const d = compareTables(ayer, hoy);
+ const s = diffSummary(d, ayer.rows.length, hoy.rows.length);
+ assert.deepEqual([s.before, s.after, s.added, s.removed, s.changed, s.same, s.cells], [4, 4, 1, 1, 2, 1, 3]);
+ assert.equal(s.top!.column, 'estatus');
+ assert.ok(Math.abs(s.top!.share - 2 / 3) < 1e-9);
+ assert.deepEqual(changedIn(d, 'piezas').map(c => [c.key, c.changes[0].column]), [['Q-1', 'piezas']]);
+ assert.equal(changedIn(d, null).length, 2);
+});
+
+test('diferencia numérica de una celda, también con separador de miles', () => {
+ assert.equal(numericDelta('120', '121'), 1);
+ assert.equal(numericDelta('1,120', '1,100'), -20);
+ assert.equal(numericDelta('Abierta', 'Cerrada'), null);
+ assert.equal(numericDelta('', '3'), null);
 });

@@ -6,7 +6,7 @@ const pack = LZ.compressToEncodedURIComponent, unpack = LZ.decompressFromEncoded
 export type Item = [name: string, price: number, desc: string, flags: string];
 export type MenuData = { n: string; c: string; w: string; s: [string, Item[]][] };
 
-export const DEMO: MenuData = { n: 'El Cerro', c: '8f7cf0', w: '', s: [
+export const DEMO: MenuData = { n: 'El Cerro', c: '7a4a2a', w: '', s: [
  ['Entradas', [['Guacamole con totopos', 95, 'Aguacate, cebolla, cilantro y chile serrano.', 'vp'], ['Queso fundido con chorizo', 110, 'Con tortillas de harina recién hechas.', 'l'], ['Sopa de tortilla', 85, 'Caldo de jitomate, aguacate, crema y queso.', 'l']]],
  ['Tacos', [['Al pastor (4)', 89, 'Con piña, cebolla y cilantro.', 'p'], ['De bistec (4)', 95, 'En tortilla de maíz, con frijoles charros.', ''], ['De nopales (4)', 79, 'Nopal asado con queso fresco.', 'vl']]],
  ['Platos fuertes', [['Cabrito al pastor', 320, 'Estilo Monterrey, con guacamole y frijoles.', ''], ['Arrachera 300 g', 290, 'Con cebollitas asadas y papa al horno.', ''], ['Enchiladas verdes', 150, 'Rellenas de pollo, con crema y queso.', 'lp']]],

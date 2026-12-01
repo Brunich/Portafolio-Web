@@ -24,6 +24,14 @@
 /* Con cinco lugares, el pueblo abre la serie a todo el ancho */
 .rg-grid:not(.rg-three)>.rg-fig:first-child:nth-last-child(odd){grid-column:1/-1}
 .rg-more{margin:0 0 8px}
+/* Vídeos: el botón de sonido va fuera del cuadro, junto al pie, para no tapar la imagen */
+.rg-clip{position:relative;display:flex;flex-direction:column}
+.rg-clip video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#171815}
+.rg-sound{align-self:flex-start;min-height:44px;margin:8px 12px 0;padding:6px 12px;border:1px solid var(--line-strong);border-radius:3px;background:var(--bg);color:var(--text);font:500 13px var(--mono);cursor:pointer}
+.rg-sound[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.rg-sound:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rg-clip .rg-cap{margin-top:8px}
+.rg-stills{margin-top:16px}
 /* La foto es un botón: se toca para verla a pantalla completa */
 .rg-open{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;color:inherit}
 .rg-open:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
@@ -75,6 +83,7 @@
  .rg-grid.rg-three>.rg-fig{flex:0 0 85%;scroll-snap-align:start}
  .rg-grid.rg-three .rg-cap span:not(:first-child){display:inline}
  .rg-grid.rg-three:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+ .rg-grid.rg-videos{grid-template-columns:1fr;gap:16px}
  .rg-more .inline-link{min-height:48px}
  .rg-lightbox{width:100vw;max-width:100vw;max-height:100vh}
  .rg-lightbox .rg-fig{border-inline:0}

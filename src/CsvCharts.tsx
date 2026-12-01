@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { profileColumns } from './csv';
 import type { ColumnProfile } from './csv';
-import { toNumber } from './quality';
+import { readNumber } from './quality';
+import type { NumHint } from './quality';
 import './csv-charts.css';
 
 // Gráficas desde el CSV sin tocar Excel: sugerencias automáticas, ocho tipos, y exportar a imagen
 // o a los datos listos para pegar en Canva, Flourish o Datawrapper.
-export type Table = { headers: string[]; rows: string[][]; name: string };
+// `num`: convención de números del archivo abierto, para leer «2,5» igual que la revisión.
+export type Table = { headers: string[]; rows: string[][]; name: string; num?: NumHint };
 type Kind = 'bar' | 'hbar' | 'line' | 'area' | 'pie' | 'donut' | 'scatter' | 'hist';
 type Agg = 'sum' | 'avg' | 'count' | 'max' | 'min';
 type Config = { kind: Kind; x: number; y: number; agg: Agg; top: number; sort: 'value' | 'label'; title: string };
@@ -54,9 +56,10 @@ export function suggest(p: ColumnProfile[], es: boolean): Config[] {
 }
 
 function compute(t: Table, p: ColumnProfile[], c: Config): Point[] {
- if (c.kind === 'scatter') return t.rows.map(r => ({ label: '', x: toNumber(r[c.x] ?? ''), value: toNumber(r[c.y] ?? '') })).filter(d => !Number.isNaN(d.x!) && !Number.isNaN(d.value)).slice(0, 800);
+ const toNumber = (v: string, col: number) => readNumber(v, p[col]?.num?.style);
+ if (c.kind === 'scatter') return t.rows.map(r => ({ label: '', x: toNumber(r[c.x] ?? '', c.x), value: toNumber(r[c.y] ?? '', c.y) })).filter(d => !Number.isNaN(d.x!) && !Number.isNaN(d.value)).slice(0, 800);
  if (c.kind === 'hist') {
-  const vals = t.rows.map(r => toNumber(r[c.x] ?? '')).filter(n => !Number.isNaN(n));
+  const vals = t.rows.map(r => toNumber(r[c.x] ?? '', c.x)).filter(n => !Number.isNaN(n));
   if (!vals.length) return [];
   const lo = Math.min(...vals), hi = Math.max(...vals), bins = Math.min(12, Math.max(4, Math.round(Math.sqrt(vals.length)))), w = (hi - lo) / bins || 1;
   const counts = Array(bins).fill(0); vals.forEach(v => counts[Math.min(bins - 1, Math.floor((v - lo) / w))]++);
@@ -67,7 +70,7 @@ function compute(t: Table, p: ColumnProfile[], c: Config): Point[] {
  t.rows.forEach(r => {
   const raw = (r[c.x] ?? '').trim(); if (!raw) return;
   const k = isDate ? iso(raw) : raw;
-  const v = c.agg === 'count' || c.y < 0 ? 1 : toNumber(r[c.y] ?? '');
+  const v = c.agg === 'count' || c.y < 0 ? 1 : toNumber(r[c.y] ?? '', c.y);
   if (Number.isNaN(v)) return;
   groups.set(k, [...(groups.get(k) ?? []), v]);
  });
@@ -141,7 +144,7 @@ function useScheme() {
 
 export default function CsvCharts({ lang, table, onBack }: { lang: 'es' | 'en'; table: Table; onBack?: () => void }) {
  const es = lang === 'es', t = (a: string, b: string) => es ? a : b;
- const profile = useMemo(() => profileColumns(table.headers, table.rows), [table]);
+ const profile = useMemo(() => profileColumns(table.headers, table.rows, table.num), [table]);
  const ideas = useMemo(() => suggest(profile, es), [profile, es]);
  const [cfg, setCfg] = useState<Config>(() => ideas[0] ?? { kind: 'bar', x: 0, y: -1, agg: 'count', top: 10, sort: 'value', title: table.name });
  const [palette, setPalette] = useState('tinta');

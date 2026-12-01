@@ -1,6 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import qrcode from 'qrcode-generator';
 import { ArrowUpRight } from '@phosphor-icons/react';
+// La tarjeta va impresa con serifa: la misma que ya usa la app de Sellito
+import '@fontsource-variable/source-serif-4/opsz.css';
+import '@fontsource-variable/source-serif-4/opsz-italic.css';
 import './stamp.css';
 
 // Tarjeta de sellos real: un chip NFC (o un QR) abre /sello con los datos del negocio en el enlace.
@@ -11,6 +15,7 @@ export { COLORS, bizFrom, bizLink, pinHash } from './stamp-logic';
 export type { Biz } from './stamp-logic';
 import { bizLink } from './stamp-logic';
 import { chipFor, linkBytes, isLocalLink } from './chip';
+import { stampCols } from './sellos-logic';
 type Lang = 'es' | 'en';
 
 export function Qr({ text, label }: { text: string; label: string }) {
@@ -31,15 +36,111 @@ function visit(key: string, goal: number) {
  return visits.get(key)!;
 }
 
-export function CardFace({ biz, stamps, fresh, lang }: { biz: Biz; stamps: number; fresh?: number; lang: Lang }) {
+// Cada golpe del sello cae distinto: giro, corrimiento y cuánta tinta dejó.
+const HAND: [number, number, number, number][] = [[-7, 1, -1, .9], [5, -1, 1, .8], [-3, 2, 0, .86], [9, 0, 2, .78], [-10, -2, 1, .92], [4, 1, -2, .83], [-5, -1, 0, .88], [7, 2, 1, .8], [-8, 0, -1, .9], [3, -2, 2, .84], [-4, 1, 1, .87], [6, -1, -1, .81]];
+const PAPER = { marfil: 'f3ebdc', kraft: 'c9a377' };
+const lum = (h: string) => { const c = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+// El texto impreso usa el color de la marca, oscurecido hasta leerse bien sobre el papel; los sellos van con el color puro.
+export function printInk(hex: string, paper: string) {
+ let c = hex;
+ for (let k = 0; k < 12 && ratio(c, paper) < 4.8; k++) c = [0, 2, 4].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * .82).toString(16).padStart(2, '0')).join('');
+ return c;
+}
+type Art = 'cup' | 'cake';
+const artFor = (prize: string): Art => /postre|pastel|pan\b|galleta|pay\b|brownie|dessert|cake|cookie|pie\b/i.test(prize) ? 'cake' : 'cup';
+// Dibujos del premio a trazo, como los imprimiría la cafetería; nada de iconos de librería.
+function PrizeArt({ art }: { art: Art }) {
+ return art === 'cake'
+  ? <g><path d="M27 63 L71 49 L71 66 L27 76 Z"/><path d="M27 63 L71 49 C67 41 56 38 47 40 Z"/><path d="M27 69.5 L71 57.5"/><circle cx="52" cy="33.5" r="4.2"/><path d="M53.5 29.6 C55 25.5 58 24 60.5 23.5"/></g>
+  : <g><path d="M27 41 C27 41 28.3 62 33.5 67 C36.8 70.2 56.5 70.2 59.8 67 C64.8 62 65.6 41 65.6 41"/><path d="M26.2 41 C34 37.6 58.4 37.6 66.4 41 C58.6 44 34 44 26.2 41 Z"/><path d="M64.8 46.4 C74.6 44.8 75.6 58 62.4 59.6"/><path d="M20 74.6 C33 79.4 60 79.4 73 74.6"/><path d="M40.6 32.5 C37.4 28.4 43.4 25.6 40.4 20.4"/><path d="M51.6 32.6 C48.4 28 54.4 25.2 51.4 19.8"/></g>;
+}
+// Filtros de tinta de sello de goma: borde mordido y densidad pareja sólo a medias. Tres semillas para que no se repitan.
+function InkDefs({ id }: { id: string }) {
+ return <svg className="st-defs" aria-hidden="true" focusable="false"><defs>{[3, 11, 29].map((seed, k) => <filter key={seed} id={`${id}-${k}`} x="-15%" y="-15%" width="130%" height="130%">
+  <feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed={seed} result="edge"/>
+  <feDisplacementMap in="SourceGraphic" in2="edge" scale="1.3" xChannelSelector="R" yChannelSelector="G" result="bitten"/>
+  <feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="3" seed={seed + 5} result="blot"/>
+  <feColorMatrix in="blot" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.9 0 0 0 -.08" result="blotA"/>
+  <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed={seed + 9} result="dust"/>
+  <feColorMatrix in="dust" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -7 0 0 0 5.4" result="dustA"/>
+  <feComposite in="blotA" in2="dustA" operator="arithmetic" k1="1" result="mask"/>
+  <feComposite in="bitten" in2="mask" operator="in"/>
+ </filter>)}
+ {/* Las letras sólo llevan la densidad dispareja, sin desplazar: si se muerden, «CA» se lee «GA» */}
+ {[3, 11, 29].map((seed, k) => <filter key={`t${seed}`} id={`${id}-${k}t`} x="-15%" y="-15%" width="130%" height="130%">
+  <feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="3" seed={seed + 5} result="blot"/>
+  <feColorMatrix in="blot" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.9 0 0 0 .05" result="mask"/>
+  <feComposite in="SourceGraphic" in2="mask" operator="in"/>
+ </filter>)}</defs></svg>;
+}
+// Sello: doble aro con el nombre alrededor y la marca al centro.
+function InkMark({ name, mark, filter, n }: { name: string; mark: ReactNode; filter: string; n: number }) {
+ const pid = `${filter}-arc${n}`;
+ const ring = `${name.toUpperCase().slice(0, 16)} · ${name.toUpperCase().slice(0, 16)} · `;
+ return <g fill="currentColor">
+  <g filter={`url(#${filter})`}>
+   <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" strokeWidth="4"/>
+   <circle cx="50" cy="50" r="31" fill="none" stroke="currentColor" strokeWidth="1.8"/>
+  </g>
+  <path id={pid} d="M50 12 a38 38 0 1 1 -.1 0" fill="none"/>
+  <g filter={`url(#${filter}t)`}>
+   <text className="st-arc"><textPath href={`#${pid}`} textLength="232" lengthAdjust="spacingAndGlyphs">{ring}</textPath></text>
+   {mark}
+  </g>
+ </g>;
+}
+const Initials = ({ name }: { name: string }) => <text className="st-ini" x="50" y="50" textAnchor="middle" dominantBaseline="central">{initials(name)}</text>;
+
+export function CardFace({ biz, stamps, fresh, lang, paper = 'marfil', mark, logo }: { biz: Biz; stamps: number; fresh?: number; lang: Lang; paper?: keyof typeof PAPER; mark?: ReactNode; logo?: ReactNode }) {
  const es = lang === 'es';
- return <div className="st-card" style={{ ['--c' as string]: `#${biz.color}` }}>
-  <div className="st-card-top"><span className="st-logo">{initials(biz.name)}</span><div><strong>{biz.name}</strong><small>{es ? 'Tarjeta de sellos' : 'Stamp card'}</small></div><b className="st-count">{stamps}<span>/{biz.goal}</span></b></div>
-  <div className="st-stamps" role="img" aria-label={es ? `${stamps} de ${biz.goal} sellos` : `${stamps} of ${biz.goal} stamps`} style={{ ['--n' as string]: biz.goal > 8 ? 6 : Math.ceil(biz.goal / 2) }}>
-   {Array.from({ length: biz.goal }, (_, i) => <span key={i} className={`${i < stamps ? 'on' : ''}${i === fresh ? ' fresh' : ''}${i === biz.goal - 1 ? ' prize' : ''}`} style={{ ['--i' as string]: i, ['--r' as string]: `${(i * 47) % 26 - 13}deg` }}>{i < stamps ? <i>{initials(biz.name)}</i> : i === biz.goal - 1 ? '★' : ''}</span>)}
+ const fid = `ink${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+ const center = mark ?? <Initials name={biz.name}/>;
+ return <div className={`st-card ${paper}`} style={{ ['--brand' as string]: `#${biz.color}`, ['--print' as string]: `#${printInk(biz.color, PAPER[paper])}` }}>
+  <InkDefs id={fid}/>
+  <div className="st-card-top">
+   <span className="st-logo" aria-hidden="true">{logo ?? <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="3"/><circle cx="50" cy="50" r="39" fill="none" stroke="currentColor" strokeWidth="1.2"/><Initials name={biz.name}/></svg>}</span>
+   <div><strong>{biz.name}</strong><small>{es ? 'Tarjeta de sellos' : 'Stamp card'}</small></div>
+   <b className="st-count">{stamps}<span>/{biz.goal}</span></b>
   </div>
-  <p className="st-prize">{es ? 'Premio' : 'Reward'}: <b>{biz.prize}</b></p>
+  <div className="st-stamps" role="img" aria-label={es ? `${stamps} de ${biz.goal} sellos` : `${stamps} of ${biz.goal} stamps`} style={{ ['--n' as string]: stampCols(biz.goal) }}>
+   {Array.from({ length: biz.goal }, (_, i) => {
+    const [r, x, y, o] = HAND[i % HAND.length], prize = i === biz.goal - 1;
+    return <span key={i} className={`${i < stamps ? 'on' : ''}${i === fresh ? ' fresh' : ''}${prize ? ' prize' : ''}`} style={{ ['--i' as string]: i }}>
+     <svg className="st-slot" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="44"/>{prize ? <><circle cx="50" cy="50" r="39"/><PrizeArt art={artFor(biz.prize)}/></> : <text x="50" y="50" textAnchor="middle" dominantBaseline="central">{i + 1}</text>}
+     </svg>
+     {i < stamps && <svg className="st-ink" viewBox="0 0 100 100" aria-hidden="true" style={{ ['--r' as string]: `${r}deg`, ['--x' as string]: `${x}%`, ['--y' as string]: `${y}%`, ['--o' as string]: o }}><InkMark name={biz.name} mark={center} filter={`${fid}-${i % 3}`} n={i}/></svg>}
+    </span>;
+   })}
+  </div>
+  <p className="st-prize">{es ? 'Al llenarla' : 'When full'}: <b>{biz.prize}</b></p>
  </div>;
+}
+
+// Bobina del sticker NTAG213: espiral cuadrada con esquinas redondas que salta de vuelta en vuelta por el lado izquierdo.
+const COIL = (() => {
+ const L = 19, T = 19, R = 81, B = 81, p = 2.9, n = 8, yS = 44, g = 5;
+ let d = '';
+ for (let k = 0; k < n; k++) {
+  const x0 = L + k * p, y0 = T + k * p, x1 = R - k * p, y1 = B - k * p, r = Math.max(1.6, 7 - k * .7);
+  d += `${k ? 'L' : 'M'}${x0} ${yS}L${x0} ${y0 + r}Q${x0} ${y0} ${x0 + r} ${y0}L${x1 - r} ${y0}Q${x1} ${y0} ${x1} ${y0 + r}L${x1} ${y1 - r}Q${x1} ${y1} ${x1 - r} ${y1}L${x0 + r} ${y1}Q${x0} ${y1} ${x0} ${y1 - r}L${x0} ${yS + g}`;
+  if (k < n - 1) d += `L${x0 + p} ${yS}`;
+ }
+ return { d, inner: L + (n - 1) * p, yS, g };
+})();
+export function NfcSticker({ className }: { className?: string }) {
+ const { d, inner, yS, g } = COIL;
+ return <svg className={`nfc-sticker${className ? ` ${className}` : ''}`} viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+  <circle cx="50" cy="50" r="49" className="nfc-pet"/>
+  <path d={d} className="nfc-coil-under"/>
+  <path d={d} className="nfc-coil"/>
+  <path d={`M${inner} ${yS + g + 1.6}L13 ${yS + g + 1.6}`} className="nfc-bridge"/>
+  <path d={`M20 ${yS}L13.5 ${yS}`} className="nfc-coil"/>
+  <rect x="8.6" y={yS - 3.4} width="6.4" height="10.8" rx=".8" className="nfc-die"/>
+  <path d="M17 13 C30 5 52 3 68 9" className="nfc-sheen"/>
+  <circle cx="50" cy="50" r="48.6" className="nfc-edge"/>
+ </svg>;
 }
 
 export function StampPage({ lang }: { lang: Lang }) {
@@ -66,7 +167,6 @@ export function StampPage({ lang }: { lang: Lang }) {
  }
 
  return <main className="st-page" style={{ ['--c' as string]: `#${biz.color}` }}>
-  <div className="st-glow" aria-hidden="true"/>
   <CardFace biz={biz} stamps={card.stamps} fresh={status !== 'today' ? card.stamps - 1 : undefined} lang={lang} key={card.stamps}/>
   <section className="st-msg" aria-live="polite">
    {status === 'new' && <><h1>{card.visits === 1 ? (es ? `¡Bienvenido a ${biz.name}!` : `Welcome to ${biz.name}!`) : (es ? '¡Sello de hoy listo!' : 'Today’s stamp is in!')}</h1>{card.visits === 1 && <p>{es ? 'Tu primer sello ya está. Vuelve otro día y suma el siguiente.' : 'Your first stamp is in. Come back another day for the next one.'}</p>}<p>{es ? `Te ${left === 1 ? 'falta 1' : `faltan ${left}`} para: ${biz.prize}.` : `${left} more for: ${biz.prize}.`}</p></>}
@@ -83,6 +183,32 @@ export function StampPage({ lang }: { lang: Lang }) {
  </main>;
 }
 
+// Celular visto desde arriba: marco de metal, cámara perforada y la pantalla; el borde inferior lo corta la escena.
+export function Phone({ children, className }: { children: ReactNode; className?: string }) {
+ return <div className={`ph${className ? ` ${className}` : ''}`}><div className="ph-screen">{children}</div></div>;
+}
+
+// El gesto en pequeño sobre el armador: el celular toma vuelo, toca el sticker, vibra, salen las ondas de la bobina y cae el sello.
+// Anima una vez; sin movimiento (o en pausa) queda ya en su estado final.
+function Gesture({ biz, lang }: { biz: Biz; lang: Lang }) {
+ const done = Math.min(3, biz.goal);
+ // Al cambiar un campo (y dejar de teclear) el gesto se repite con la tarjeta ya actualizada; la primera vez corre sola.
+ const [run, setRun] = useState(0);
+ const first = useRef(true);
+ useEffect(() => {
+  if (first.current) { first.current = false; return; }
+  const id = setTimeout(() => setRun(r => r + 1), 700);
+  return () => clearTimeout(id);
+ }, [biz.name, biz.goal, biz.color, biz.prize]);
+ const es = lang === 'es', left = biz.goal - done;
+ return <div className="sg" key={run}>
+  <div className="sg-tag" aria-hidden="true"><i/><i/><i/><NfcSticker/></div>
+  <div className="sg-hand"><Phone>
+   <CardFace biz={biz} stamps={done} fresh={done - 1} lang={lang}/>
+   <p className="ph-note">{es ? `Sello de hoy listo. Faltan ${left} para el premio.` : `Today’s stamp is in. ${left} more for the reward.`}</p>
+  </Phone></div>
+ </div>;
+}
 export function NfcSetup({ lang }: { lang: Lang }) {
  const es = lang === 'es';
  const [biz, setBiz] = useState<Biz>({ name: 'Café Aurora', goal: 8, prize: es ? 'Un café de la casa' : 'A free coffee', color: COLORS[0], review: '', wa: '' });
@@ -134,13 +260,13 @@ export function NfcSetup({ lang }: { lang: Lang }) {
    <label>{es ? 'WhatsApp del negocio (opcional)' : 'Business WhatsApp (optional)'}<input value={biz.wa} inputMode="tel" placeholder="52 81 1234 5678" onChange={e => set({ wa: e.target.value })}/></label>
   </form>
   <div className="st-out">
-   <CardFace biz={biz} stamps={Math.min(3, biz.goal)} lang={lang}/>
+   <Gesture biz={biz} lang={lang}/>
    <div className="st-linkbox"><input readOnly value={link} aria-label={es ? 'Enlace del chip' : 'Chip link'} onFocus={e => e.target.select()}/><button className="st-btn" onClick={copy}>{copied ? (es ? 'Copiado' : 'Copied') : (es ? 'Copiar' : 'Copy')}</button></div>
-   <p className={`st-chip${chip ? '' : ' no'}`}>{chip ? (es ? `Cabe en un chip ${chip} (${bytes} de ${chip === 'NTAG213' ? 132 : chip === 'NTAG215' ? 492 : 868} bytes).` : `Fits an ${chip} chip (${bytes} of ${chip === 'NTAG213' ? 132 : chip === 'NTAG215' ? 492 : 868} bytes).`) : (es ? `El enlace mide ${bytes} bytes y no cabe en ningún chip común: acorta el nombre o el premio.` : `The link is ${bytes} bytes and fits no common chip: shorten the name or reward.`)}</p>
-   {isLocalLink(link) && <p className="st-chip no">{es ? 'Estás en una copia local: este enlace no abriría en otro celular. Arma la tarjeta desde la página publicada.' : 'This is a local copy: the link would not open on another phone. Build the card from the published site.'}</p>}
+   <p className={`st-chip${chip ? '' : ' no'}`}>{chip ? (es ? `Cabe en un chip ${chip} (${bytes} de ${chip === 'NTAG213' ? 132 : chip === 'NTAG215' ? 492 : 868} bytes).` : `Fits an ${chip} chip (${bytes} of ${chip === 'NTAG213' ? 132 : chip === 'NTAG215' ? 492 : 868} bytes).`) : (es ? `Mide ${bytes} bytes: no cabe en un chip. Acorta nombre o premio.` : `${bytes} bytes: too big for a chip. Shorten name or reward.`)}</p>
+   {isLocalLink(link) && <p className="st-chip no">{es ? 'Copia local: este enlace no abriría en otro celular.' : 'Local copy: this link would not open on another phone.'}</p>}
    <div className="st-actions">
     {canWrite ? <button className="st-btn" onClick={writeChip} disabled={nfc === 'wait' || !chip}>{nfc === 'wait' ? (es ? 'Acerca el chip al celular…' : 'Hold the chip to the phone…') : (es ? 'Grabar en el chip' : 'Write to the chip')}</button>
-     : <p className="st-hint">{es ? 'Para grabar desde aquí abre esta página en Chrome de Android. En iPhone usa la app gratuita NFC Tools: Escribir → Añadir registro → URL → pega el enlace.' : 'To write from here, open this page in Chrome on Android. On iPhone use the free NFC Tools app: Write → Add record → URL → paste the link.'}</p>}
+     : <p className="st-hint">{es ? 'Grabar: Chrome en Android, o NFC Tools en iPhone.' : 'To write: Chrome on Android, or NFC Tools on iPhone.'}</p>}
     {canWrite && <button className="st-btn ghost" onClick={checkChip} disabled={check === 'wait'}>{check === 'wait' ? (es ? 'Acerca el chip para leerlo…' : 'Hold the chip to read it…') : (es ? '¿Quedó bien grabado?' : 'Was it written right?')}</button>}
     {check === 'same' && <p className="st-ok">{es ? 'El chip tiene exactamente este enlace.' : 'The chip holds exactly this link.'}</p>}
     {check === 'other' && <p className="st-err">{es ? `El chip tiene otro enlace${found ? `: ${found.slice(0, 60)}…` : ' o está vacío'}. Vuelve a grabarlo.` : `The chip holds a different link${found ? `: ${found.slice(0, 60)}…` : ' or is empty'}. Write it again.`}</p>}

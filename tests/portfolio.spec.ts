@@ -16,7 +16,7 @@ test('portfolio has working bilingual navigation, project pages and CV', async (
   await expect(page.getByRole('heading',{name:'Cómo funciona'})).toBeVisible();
   await expect(page.locator('.how li')).toHaveCount(3);
   await page.locator('.case-next a').click();
-  await expect(page).toHaveURL(/\/proyectos\/asistente-ia-local$/);
+  await expect(page).toHaveURL(/\/proyectos\/entrega-de-turno$/); // el asistente no tiene ficha: se salta
   expect((await request.get('/cv/Bruno-Salas-ES.pdf')).status()).toBe(200);
   expect((await request.get('/og.png')).status()).toBe(200);
 });
@@ -27,7 +27,7 @@ test('mobile and desktop have no horizontal overflow or serious accessibility er
   await page.emulateMedia({reducedMotion:'reduce'});
   for (const width of [1440,390]) {
     await page.setViewportSize({width,height:900});
-    for (const path of ['/','/proyectos/club-nfc','/proyectos/club-nfc/app','/proyectos/analizador-csv','/proyectos/analizador-csv/app','/proyectos/entrega-de-turno','/proyectos/la-casa-del-angel','/proyectos/graficas-de-control','/proyectos/asistente-ia-local','/proyectos/vibemap','/proyectos/punto-u','/proyectos/ia-rogue','/sobre-mi','/proyectos/planta','/proyectos/inventario','/menu','/nfc']) {
+    for (const path of ['/','/proyectos/club-nfc','/proyectos/club-nfc/app','/proyectos/analizador-csv','/proyectos/analizador-csv/app','/proyectos/entrega-de-turno','/proyectos/la-casa-del-angel','/proyectos/graficas-de-control','/proyectos/vibemap','/proyectos/punto-u','/proyectos/ia-rogue','/sobre-mi','/proyectos/planta','/proyectos/inventario','/menu','/nfc']) {
       await page.goto(path,{waitUntil:'networkidle'});
       await expect(page.getByRole('heading',{level:1})).toBeVisible();
       expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), `${path} @${width}`).toBe(true);
@@ -46,7 +46,7 @@ test('landing stays a summary: heavy demos live on their own pages', async ({pag
  await expect(page.locator('.project-index li')).toHaveCount(11);
  const order = await page.locator('#projects .row').evaluateAll(rows=>rows.map(r=>r.id));
  expect(order).toEqual(['p-turno','p-planta','p-spc','p-inventario','p-csv','p-casa','p-club']);
- await expect(page.locator('#p-turno .group-line')).toContainText('misma planta');
+ await expect(page.locator('#p-turno .group-line')).toContainText('planta ficticia');
  await expect(page.locator('#p-turno .row-num')).toHaveText('01 / 07');
  await expect(page.locator('.others-grid li')).toHaveCount(3);
  // Sin lemas viejos de folleto.
@@ -66,27 +66,32 @@ test('landing stays a summary: heavy demos live on their own pages', async ({pag
  await expect(access.nth(1)).toHaveClass(/\bon\b/);
  await expect(access.nth(1).locator('.hx-page')).toHaveAttribute('href','/proyectos/entrega-de-turno');
  await expect(access.nth(2).locator('.hx-open')).toHaveAttribute('href',/la-casa-del-angel\.vercel\.app/);
- // Lo interno abre en la misma pestaña con el telón; la app trae su «volver» a la ficha.
- await access.nth(0).locator('.hx-open').click();
- await expect(page).toHaveURL(/\/proyectos\/planta\/app$/);
- await page.locator('.ax-back').click();
- await expect(page).toHaveURL(/\/proyectos\/planta$/);
- await expect(page.locator('html')).not.toHaveClass(/is-app/);
+ // La app abre en otra pestaña; su crédito del pie lleva a la ficha dentro de esa pestaña.
+ const [app] = await Promise.all([page.waitForEvent('popup'), access.nth(0).locator('.hx-open').click()]);
+ await expect(app).toHaveURL(/\/proyectos\/planta\/app$/);
+ await app.locator('.ax-credit').click();
+ await expect(app).toHaveURL(/\/proyectos\/planta$/);
+ await expect(app.locator('html')).not.toHaveClass(/is-app/);
+ await app.close();
 });
 
-test('internal links stay in the tab; external ones open a new one and say so', async ({page})=>{
+test('pages stay in the tab; apps and external sites open a new one and say so', async ({page})=>{
  await page.goto('/proyectos/planta');
- await page.locator('.case-action').click();
- await expect(page).toHaveURL(/\/proyectos\/planta\/app$/);
- await expect(page.locator('.ax-back')).toBeVisible();
- await page.locator('.ax-back').click();
+ const [app] = await Promise.all([page.waitForEvent('popup'), page.locator('.case-action').click()]);
+ await expect(app).toHaveURL(/\/proyectos\/planta\/app$/);
  await expect(page).toHaveURL(/\/proyectos\/planta$/);
- await expect(page.getByRole('heading',{level:1})).toBeVisible();
+ await expect(app.locator('.ax-credit')).toBeVisible();
+ await app.locator('.ax-credit').click();
+ await expect(app).toHaveURL(/\/proyectos\/planta$/);
+ await expect(app.getByRole('heading',{level:1})).toBeVisible();
+ await app.close();
  for (const path of ['/','/proyectos/planta','/proyectos/vibemap','/proyectos/club-nfc']) {
   await page.goto(path);
   const bad = await page.evaluate(()=>[...document.querySelectorAll<HTMLAnchorElement>('main a[href], footer a[href]')].filter(a=>{
    const out = new URL(a.href).origin !== location.origin && a.protocol.startsWith('http');
-   return out ? a.target !== '_blank' || !/noopener/.test(a.rel) || !/noreferrer/.test(a.rel) || !a.querySelector('.sr-only') : a.target === '_blank' && a.pathname.startsWith('/proyectos/');
+   if (out) return a.target !== '_blank' || !/noopener/.test(a.rel) || !/noreferrer/.test(a.rel) || !a.querySelector('.sr-only');
+   const app = /^\/proyectos\/[a-z0-9-]+\/app$/.test(a.pathname);
+   return app ? a.target !== '_blank' || !/noopener/.test(a.rel) || !a.querySelector('.sr-only') : a.target === '_blank' && a.pathname.startsWith('/proyectos/');
   }).map(a=>a.href));
   expect(bad, path).toEqual([]);
  }
@@ -128,9 +133,9 @@ test('game block: cover, three thumbnails, pixel toggle and the IA Rogue page', 
  await expect(block.locator('.gd-thumbs a')).toHaveCount(3);
  const pixel=block.locator('.gd-pixel img');
  await pixel.scrollIntoViewIfNeeded();
- await expect(pixel).toHaveAttribute('src','/media/escenas/templo-noche-pixel.webp');
+ await expect(pixel).toHaveAttribute('src','/media/escenas/pilares-pixel.webp');
  await block.getByRole('button',{name:'Pixel art',exact:true}).click();
- await expect(pixel).toHaveAttribute('src','/media/escenas/templo-noche-suave.webp');
+ await expect(pixel).toHaveAttribute('src','/media/escenas/pilares-suave.webp');
  await block.getByRole('link',{name:'Ver la ficha de IA Rogue'}).click();
  await expect(page).toHaveURL(/\/proyectos\/ia-rogue$/);
  await expect(page.getByRole('heading',{level:1})).toHaveText('IA Rogue');
@@ -180,27 +185,40 @@ test('csv analyzer page: mind map, automatic fixes and second sample',async({pag
  await expect(page.locator('.dw-tablewrap')).toContainText('FCU190711K21');
 });
 
-test('customer club demo joins, stamps once per day and sends each message',async({page})=>{
+test('Sellito: stamp needs the cashier code, a repeat is refused, the reward is redeemed and the dashboard shows it',async({page})=>{
  await page.goto('/proyectos/club-nfc/app');
  const club=page.locator('main');
- const chip=club.getByRole('button',{name:/Apoyar el celular en el chip/});
- await chip.click();
- await club.getByRole('button',{name:'Agregar a mi Wallet'}).click();
- await expect(club.locator('.ld-pass-count')).toHaveText('1/8');
- await chip.click(); // mismo día: no suma
- await expect(club.locator('.ld-pass-count')).toHaveText('1/8');
- await expect(club.locator('.ld-log')).toContainText('no suma sello');
- await club.getByRole('button',{name:/\+2 horas/}).click();
- await expect(club.locator('.ld-chat')).toContainText('una reseña nos ayuda');
- await club.getByRole('button',{name:'Dejar reseña en Google'}).click();
- await expect(club.locator('.ld-kpis div').nth(3).locator('dd')).toHaveText('19'); // 18 del mes + la de Mariana
- await club.getByRole('button',{name:/Su cumpleaños/}).click();
- await expect(club.locator('.ld-chat')).toContainText('cumpleaños');
- await club.getByRole('button',{name:/Enviar campaña/}).click();
- await club.getByRole('button',{name:'Reservar mesa'}).click();
- await expect(club.locator('.ld-chat')).toContainText('4 personas');
+ const tap=club.getByRole('button',{name:'Acercar el celular al chip'});
+ const count=club.locator('.sl-count').first();
+ await expect(count).toHaveText('6/8');
+ await tap.click();
+ await club.getByLabel('Código del cajero').fill('0000'); // el código bueno cambia cada 30 s: uno malo se rechaza
+ await club.getByRole('button',{name:'Sumar sello'}).click();
+ await expect(club.locator('.sl-msg')).toContainText(/no es|Demasiados/);
+ const code=(await club.locator('.sl-code').innerText()).trim();
+ await club.getByLabel('Código del cajero').fill(code);
+ await club.getByRole('button',{name:'Sumar sello'}).click();
+ await expect(count).toHaveText('7/8');
+ await tap.click(); // otro sello a los pocos minutos: la ventana lo rechaza
+ await expect(club.locator('.sl-msg')).toContainText('El siguiente puede ser en');
+ await expect(count).toHaveText('7/8');
+ await club.getByRole('button',{name:'+1 día'}).click();
+ await tap.click();
+ await club.getByLabel('Código del cajero').fill((await club.locator('.sl-code').innerText()).trim());
+ await club.getByRole('button',{name:'Sumar sello'}).click();
+ await expect(count).toHaveText('8/8');
+ await club.getByRole('button',{name:'Canjear premio'}).click();
+ await club.getByRole('button',{name:'Ya se lo di'}).click();
+ await expect(count).toHaveText('0/8');
+ await club.getByRole('tab',{name:'Panel del dueño'}).click();
+ await expect(club.locator('.sl-kpis')).toContainText('Tarjetas llenas');
+ await expect(club.locator('.sl-log').first()).toContainText('recibió');
+ await club.getByRole('tab',{name:'Mi negocio'}).click();
+ await club.getByLabel('Nombre del negocio').fill('Café Luz');
+ await club.getByRole('button',{name:'Guardar cambios'}).click();
+ await club.getByRole('tab',{name:'Cliente y caja'}).click();
+ await expect(club.locator('.sl-card-top strong').first()).toHaveText('Café Luz');
 });
-
 test('stamp card from the NFC chip: one stamp a day, and the reward resets it',async({page})=>{
  await page.goto('/sello?n=Cafe%20Prueba&m=5&p=Un%20cafe&c=5fcfa9');
  await expect(page.locator('.st-count')).toHaveText('1/5');
@@ -236,10 +254,10 @@ test('on desktop each wheel step moves one zone, and the index jumps to a projec
  await expect(page.locator('main [data-zone].zone-in')).toHaveAttribute('data-zone','Proyectos');
  await page.waitForTimeout(400);
  await page.mouse.wheel(0,120);
- await expect(page.locator('main [data-zone].zone-in')).toHaveAttribute('data-zone','Entrega de turno');
+ await expect(page.locator('main [data-zone].zone-in')).toHaveAttribute('data-zone','Relevo');
  await page.locator('.topnav').getByRole('link',{name:'Proyectos',exact:true}).click();
- await page.locator('.project-index button',{hasText:'Inventario con la cámara'}).click();
- await expect(page.locator('main [data-zone].zone-in')).toHaveAttribute('data-zone','Inventario con la cámara');
+ await page.locator('.project-index button',{hasText:'Estante'}).click();
+ await expect(page.locator('main [data-zone].zone-in')).toHaveAttribute('data-zone','Estante');
  // Los enlaces de la barra siguen llevando a secciones que existen tras el reordenamiento.
  for (const id of ['projects','about','graphics','motion','contact']) await expect(page.locator(`#${id}`)).toHaveCount(1);
 });

@@ -28,13 +28,13 @@ test('csv analyzer opens what Excel in Spanish saves: accents, broken rows and .
  await page.goto('/proyectos/analizador-csv/app');
  const input = page.locator('.dw-workbench input[type=file]').first();
  await input.setInputFiles({ name: 'excel.csv', mimeType: 'text/csv', buffer: Buffer.from('Línea;Estación;Piezas\r\nL1;Carrocería;120\r\nL2;Pintura\r\n\r\n', 'latin1') });
- await expect(page.locator('.dw-workbench th', { hasText: 'Estación' })).toBeVisible();
+ await expect(page.getByRole('columnheader', { name: 'Estación' })).toBeVisible();
  await expect(page.locator('.dw-note')).toContainText('1 fila corta completada');
  await expect(page.locator('.dw-error')).toHaveCount(0);
  const XLSX = await import('xlsx');
  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Fecha', 'Línea', 'Piezas'], ['2026-03-01', 'L1', 120]]), 'Hoja1');
  await input.setInputFiles({ name: 'reporte.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) });
- await expect(page.locator('.dw-workbench th', { hasText: 'Fecha' })).toBeVisible();
+ await expect(page.getByRole('columnheader', { name: 'Fecha' })).toBeVisible();
 });
 
 test('plant: three reports cross-check into exceptions and OEE per line', async ({ page }) => {
@@ -48,25 +48,28 @@ test('plant: three reports cross-check into exceptions and OEE per line', async 
  await expect(page.locator('.pl-ex li')).toHaveCount(2);
 });
 
-test('inventory: typed codes move stock, unknown codes get registered, and a label photo is read', async ({ page }) => {
+test('inventory: search by name moves stock, unknown codes get registered, and a label photo is read', async ({ page }) => {
  await page.goto('/proyectos/inventario/app');
- const agua = page.locator('.inv-products li', { hasText: 'Sellador de parabrisas' });
- await expect(agua.locator('.inv-stock b')).toHaveText('34');
- await page.getByLabel('Código de barras').fill('7501000000012');
- await page.getByRole('button', { name: 'Aplicar' }).click();
- await expect(agua.locator('.inv-stock b')).toHaveText('35');
- await page.getByRole('radio', { name: /Salida/ }).click();
- await page.getByLabel('Código de barras').fill('7501000000012');
- await page.getByRole('button', { name: 'Aplicar' }).click();
- await expect(agua.locator('.inv-stock b')).toHaveText('34');
- await page.getByLabel('Código de barras').fill('7509999999991');
- await page.getByRole('button', { name: 'Aplicar' }).click();
+ const search = page.getByLabel('Nombre o código');
+ await search.fill('sellador');
+ await page.locator('.inv-hits button', { hasText: 'Sellador de parabrisas' }).click();
+ const sheet = page.getByRole('dialog', { name: 'Sellador de parabrisas 310 ml' });
+ await expect(sheet.locator('.inv-onhand b')).toHaveText('34');
+ await sheet.getByRole('button', { name: 'Entra' }).click();
+ await expect(sheet.locator('.inv-onhand b')).toHaveText('35');
+ await sheet.getByRole('button', { name: 'Sale' }).click();
+ await expect(sheet.locator('.inv-onhand b')).toHaveText('34');
+ // El código de barras del producto, en la hoja: se fotografía y se lee.
+ await sheet.getByText('Más del producto').click();
+ const svg = await sheet.locator('.inv-bc').innerHTML();
+ await sheet.getByLabel('Cerrar').click();
+ // Un código que no existe pide el nombre y deja el producto dado de alta.
+ await search.fill('7509999999991');
+ await search.press('Enter');
  await page.getByPlaceholder('Nombre del producto').fill('Cinta de aluminio');
  await page.getByRole('button', { name: 'Guardar' }).click();
- await expect(page.locator('.inv-products')).toContainText('Cinta de aluminio');
- await page.getByRole('radio', { name: /Entrada/ }).click();
- await page.getByRole('button', { name: /Etiquetas con código/ }).click();
- const svg = await page.locator('.inv-sheet figure .inv-bc').first().innerHTML();
+ await expect(page.getByRole('dialog', { name: 'Cinta de aluminio' })).toBeVisible();
+ await page.getByRole('dialog').getByLabel('Cerrar').click();
  const png = await page.evaluate(async s => {
   const img = new Image(); img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(s))); await img.decode();
   const c = document.createElement('canvas'); c.width = img.width * 2; c.height = img.height * 2;
@@ -74,8 +77,10 @@ test('inventory: typed codes move stock, unknown codes get registered, and a lab
   return c.toDataURL('image/png').split(',')[1];
  }, svg);
  await page.locator('.inv-photo input').setInputFiles({ name: 'etiqueta.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
- await expect(agua.locator('.inv-stock b')).toHaveText('35', { timeout: 15000 });
+ await expect(page.getByRole('dialog', { name: 'Sellador de parabrisas 310 ml' }).locator('.inv-onhand b')).toHaveText('34', { timeout: 15000 });
 });
+
+
 
 test('menu: the customer builds an order, and the builder makes a link that fits a chip', async ({ page }) => {
  await page.goto('/menu?mesa=7');
@@ -107,7 +112,7 @@ test('stamp card with PIN: a wrong PIN does not redeem, the right one does', asy
 test('on a phone every project page is one column, the title fits and nothing overflows', async ({ page }) => {
  test.setTimeout(90000);
  await page.setViewportSize({ width: 390, height: 844 });
- for (const slug of ['club-nfc', 'analizador-csv', 'planta', 'graficas-de-control', 'inventario', 'entrega-de-turno', 'asistente-ia-local', 'vibemap', 'punto-u', 'la-casa-del-angel']) {
+ for (const slug of ['club-nfc', 'analizador-csv', 'planta', 'graficas-de-control', 'inventario', 'entrega-de-turno', 'vibemap', 'punto-u', 'la-casa-del-angel']) {
   await page.goto(`/proyectos/${slug}`);
   const head = await page.locator('.case-head').evaluate(e => ({ cols: getComputedStyle(e).gridTemplateColumns.split(' ').length, h1: e.querySelector('h1')!.getBoundingClientRect().right, doc: document.documentElement.scrollWidth }));
   expect(head.cols, slug).toBe(1);
@@ -142,72 +147,69 @@ test('plant: a report with odd column names gets mapped by hand, and exceptions 
  await box.locator('.pl-miss label', { hasText: 'lote' }).locator('select').selectOption({ label: 'No. de orden' });
  await box.locator('.pl-miss label', { hasText: 'producidas' }).locator('select').selectOption({ label: 'Piezas OK' });
  await expect(box.locator('.pl-mapped')).toContainText('asignadas a mano');
+ // Calidad de ejemplo ya no se mezcla con producción propia: se sube la suya.
+ await page.locator('.pl-file').nth(1).locator('input[type=file]').setInputFiles({ name: 'calidad.csv', mimeType: 'text/csv', buffer: Buffer.from('fecha,turno,linea,lote,revisadas,rechazadas\n2026-03-09,Matutino,L1,4411,392,20') });
  await expect(page.locator('.pl-total')).toBeVisible();
  await expect(page.locator('.pl-shifts tbody tr')).toHaveCount(1);
  const first = page.locator('.pl-ex li').first();
- await first.getByLabel('Revisada').check();
+ await first.getByLabel('Resuelta').check();
  await expect(first).toHaveClass(/is-done/);
  await expect(page.locator('.pl-progress')).toContainText('1 de');
 });
 
-test('inventory: a label QR opens the product ready to issue or restock, and every product shows its QR', async ({ page }) => {
+
+
+test('inventory: a QR from a label opens the product sheet, a shelf QR opens the count, and an unknown code asks for a name', async ({ page }) => {
  await page.goto('/proyectos/inventario/app?c=GR-SOLDADURA');
- const card = page.locator('.inv-picked');
- await expect(card).toContainText('Soldadura MIG (kg)');
- await expect(card).toContainText('Quedan 12');
+ const sheet = page.getByRole('dialog', { name: 'Soldadura MIG (kg)' });
+ await expect(sheet).toContainText('12');
  await expect(page).toHaveURL(/\/proyectos\/inventario\/app$/); // al recargar no se repite
- await card.getByRole('button', { name: 'Salió 1' }).click();
- await expect(card).toContainText('Quedan 11');
- await card.getByRole('button', { name: 'Llegó 1' }).click();
- await card.getByRole('button', { name: 'Llegó 1' }).click();
- await expect(card).toContainText('Quedan 13');
- // La cámara de la app también entiende el QR completo, no sólo el número.
- await card.getByRole('button', { name: 'Cerrar' }).click();
- await page.getByLabel('Código de barras').fill('https://bruno-portfolio-azure.vercel.app/proyectos/inventario/app?c=GR-SOLDADURA');
- await page.getByRole('button', { name: 'Aplicar' }).click();
- await expect(page.locator('.inv-products > li', { hasText: 'Soldadura' }).locator('.inv-stock b')).toHaveText('14');
- await page.locator('.inv-name', { hasText: 'Grasa para rodamiento' }).click();
- await expect(page.locator('.inv-detail .inv-qr svg')).toBeVisible();
- await page.getByRole('button', { name: 'abre las etiquetas' }).click();
- await expect(page.locator('.inv-sheet figure')).toHaveCount(27);
- await expect(page.locator('.inv-sheet figure .inv-qr svg')).toHaveCount(27);
- // Un QR con un código que el almacén no tiene pide darlo de alta.
+ await sheet.getByRole('button', { name: 'Sale' }).click();
+ await expect(sheet.getByRole('status')).toContainText('quedan 11');
+ await sheet.getByLabel('Más', { exact: true }).click();
+ await sheet.getByRole('button', { name: 'Entra' }).click();
+ await expect(sheet.getByRole('status')).toContainText('quedan 13');
+ await sheet.getByLabel('Cerrar').click();
+ // La cámara de la app también entiende el enlace completo del QR, no sólo el código.
+ await page.getByLabel('Nombre o código').fill('https://bruno-portfolio-azure.vercel.app/proyectos/inventario/app?c=GR-GRASA');
+ await page.getByLabel('Nombre o código').press('Enter');
+ await expect(page.getByRole('dialog', { name: 'Grasa para rodamiento (kg)' })).toBeVisible();
+ // QR de estante: abre el conteo de ese estante.
+ await page.goto('/proyectos/inventario/app?c=UB-B2');
+ await expect(page.locator('.inv-count select')).toHaveValue('UB-B2');
+ await expect(page.locator('.inv-cycle li', { hasText: 'Punta de torque' })).toBeVisible();
  await page.goto('/proyectos/inventario/app?c=GR-NUEVO');
- await expect(page.locator('.inv-new')).toContainText('GR-NUEVO');
+ await expect(page.getByRole('dialog', { name: 'Código nuevo' })).toContainText('GR-NUEVO');
 });
 
-test('inventory: EAN-8 labels are read from a photo, internal codes keep letters, and search, delete and undo work', async ({ page }) => {
+test('inventory: a shelf is counted, the difference is adjusted, and the kardex and the order list show it', async ({ page }) => {
  await page.goto('/proyectos/inventario/app');
- const add = async (code: string, name: string) => {
-  await page.getByLabel('Código de barras').fill(code);
-  await page.getByRole('button', { name: 'Aplicar' }).click();
-  await page.getByPlaceholder('Nombre del producto').fill(name);
-  await page.getByRole('button', { name: 'Guardar' }).click();
- };
- await add('96385074', 'Chicle de menta');
- await add('abc-123', 'Tornillo interno');
- await expect(page.locator('.inv-products')).toContainText('ABC-123');
- // La etiqueta EAN-8 que genera la página se fotografía y se lee: entra una pieza más.
- await page.getByRole('button', { name: /Etiquetas con código/ }).click();
- const fig = page.locator('.inv-sheet figure', { hasText: '96385074' }).locator('.inv-bc');
- const png = await fig.evaluate(async el => {
-  const s = el.innerHTML, img = new Image(); img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(s))); await img.decode();
-  const c = document.createElement('canvas'); c.width = img.width * 3; c.height = img.height * 3;
-  const x = c.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL('image/png').split(',')[1];
- });
- await page.locator('.inv-photo input').setInputFiles({ name: 'chicle.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
- const chicle = page.locator('.inv-products > li', { hasText: 'Chicle de menta' });
- await expect(chicle.locator('.inv-stock b')).toHaveText('2');
- // Buscar, abrir, borrar y deshacer.
- await page.getByLabel('Buscar producto').fill('tornillo interno');
- await expect(page.locator('.inv-products > li')).toHaveCount(1);
- await page.locator('.inv-name', { hasText: 'Tornillo interno' }).click();
- await expect(page.locator('.inv-kind')).toHaveText('Code 128');
- await page.getByRole('button', { name: 'Borrar producto' }).click();
- await expect(page.locator('.inv-products > li')).toHaveCount(0);
- await page.getByRole('button', { name: 'Deshacer' }).click();
- await expect(page.locator('.inv-products > li')).toHaveCount(1);
+ const nav = page.getByRole('navigation', { name: 'Secciones' });
+ await nav.getByRole('button', { name: 'Contar' }).click();
+ await page.locator('.inv-count select').selectOption('UB-B2');
+ const punta = page.locator('.inv-cycle li', { hasText: 'Punta de torque' });
+ await punta.getByLabel(/Contado de/).fill('1');
+ await expect(punta.locator('.diff')).toHaveText('−2');
+ await page.getByRole('button', { name: 'El resto cuadra' }).click();
+ await page.getByRole('button', { name: /Cerrar conteo \(1 diferencias\)/ }).click();
+ await expect(page.getByRole('status').filter({ hasText: 'ajustes en el kardex' })).toBeVisible();
+ await nav.getByRole('button', { name: 'Existencias' }).click();
+ await expect(page.locator('.inv-products > li', { hasText: 'Punta de torque' }).locator('b')).toHaveText('1');
+ await nav.getByRole('button', { name: 'Más' }).click();
+ await page.getByRole('button', { name: /Kardex/ }).click();
+ await page.getByLabel('Producto').selectOption({ label: 'Punta de torque T40' });
+ await expect(page.locator('.inv-kx li').first()).toContainText('Conteo');
+ await expect(page.locator('.inv-kx li').first().locator('.d')).toHaveText('−2');
+ const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Exportar CSV/ }).click()]);
+ expect(dl.suggestedFilename()).toMatch(/^kardex-\d{4}-\d{2}-\d{2}\.csv$/);
+ await page.getByRole('button', { name: /Volver/ }).click();
+ await page.getByRole('button', { name: /Pedido/ }).click();
+ await expect(page.locator('.inv-products li', { hasText: 'Punta de torque' })).toBeVisible(); // 1 < mínimo 4
+ await expect(page.locator('a.inv-big')).toHaveAttribute('href', /wa\.me/);
+ // Los datos siguen ahí tras recargar.
+ await page.reload();
+ await nav.getByRole('button', { name: 'Existencias' }).click();
+ await expect(page.locator('.inv-products > li', { hasText: 'Punta de torque' }).locator('b')).toHaveText('1');
 });
 
 test('shift handover on a touch phone: a card goes from open to closed with taps only', async ({ browser }) => {
@@ -250,7 +252,7 @@ test('shift handover with 60 incidents: filters by line and severity, and long c
  await expect(open.locator('.sh-card')).toHaveCount(4);
 });
 
-test('projects with their own site open it directly, and the rest open their app in the same tab, with a way back to the project page', async ({ page }) => {
+test('projects with their own site open it directly, and the rest open their app in a new tab, with a way back to the project page', async ({ page }) => {
  for (const [slug, url] of [['punto-u', 'https://punto-u-app.vercel.app'], ['vibemap', 'https://vibemap-brunich.vercel.app'], ['la-casa-del-angel', 'https://la-casa-del-angel.vercel.app']]) {
   await page.goto(`/proyectos/${slug}`);
   await expect(page.locator('.case-head .case-action')).toHaveAttribute('href', url);
@@ -259,19 +261,18 @@ test('projects with their own site open it directly, and the rest open their app
  await expect(page.locator('.topbar')).toBeVisible();
  await expect(page.getByRole('heading', { name: 'Cómo funciona' })).toBeVisible();
  const launch = page.locator('.case-launch a');
- await expect(launch).not.toHaveAttribute('target', /.+/);
- await launch.click();
- const app = page;
+ await expect(launch).toHaveAttribute('target', '_blank');
+ const [app] = await Promise.all([page.waitForEvent('popup'), launch.click()]);
  await expect(app).toHaveURL(/\/proyectos\/planta\/app$/);
  await expect(app.locator('#demo')).toBeVisible();
  await expect(app).toHaveTitle(/^Línea/);
  await expect(app.locator('html')).toHaveClass(/is-app/);
- // Sin nada del portafolio (ni su barra ni el inicio); sólo el regreso a la ficha, en la misma pestaña
+ // Sin nada del portafolio (ni su barra ni el inicio); sólo el crédito del pie, que lleva a la ficha en esa pestaña
  await expect(app.locator('.topbar, a[href="/"], a[href="/#projects"]')).toHaveCount(0);
- await expect(app.getByRole('link', { name: /Presentación|Bruno Salas/ })).toHaveCount(0);
- await expect(app.locator('a.ax-back')).toHaveAttribute('href', '/proyectos/planta');
- await expect(app.locator('a.ax-back')).not.toHaveAttribute('target', /.+/);
- await app.locator('a.ax-back').click();
+ await expect(app.getByRole('link', { name: /Presentación|Bruno Salas/ })).toHaveCount(1);
+ await expect(app.locator('a.ax-credit')).toHaveAttribute('href', '/proyectos/planta');
+ await expect(app.locator('a.ax-credit')).not.toHaveAttribute('target', /.+/);
+ await app.locator('a.ax-credit').click();
  await expect(app).toHaveURL(/\/proyectos\/planta$/);
 });
 
@@ -307,21 +308,9 @@ test('control charts: the sample flags the tool wear, and a plain column of read
  await expect(page.locator('.spc-kpis')).toContainText('Fuera de tolerancia');
 });
 
-test('local AI assistant (in development): answers with a source, escalates the unknown, and the database is read-only', async ({ page }) => {
- await page.goto('/proyectos/asistente-ia-local/app');
- await expect(page.locator('.ag-dev')).toContainText('En desarrollo');
- await page.getByLabel('Mensaje').fill('¿Cuánto cuesta el rodamiento 6205?');
- await page.getByRole('button', { name: 'Enviar' }).click();
- await expect(page.locator('.ag-msg.bot').last()).toContainText('$185');
- await expect(page.locator('.ag-msg.bot').last()).toContainText('ROD-6205');
- await page.getByLabel('Mensaje').fill('¿Me pueden hacer factura con otro RFC?');
- await page.getByRole('button', { name: 'Enviar' }).click();
- await expect(page.locator('.ag-msg.bot').last()).toContainText('Pasado a una persona');
- await page.getByRole('tab', { name: 'Consultar la base' }).click();
- await expect(page.locator('.ag-table tbody tr')).toHaveCount(2);
- await page.locator('.ag-tries button', { hasText: 'Borra' }).click();
- await expect(page.locator('.ag-block')).toContainText('sólo lee');
- await page.getByRole('tab', { name: 'Dónde instalarlo' }).click();
- await page.getByLabel('Prefiere no pagar mensualidad').check();
- await expect(page.locator('.ag-options li.pick')).toContainText('PC del negocio');
+test('local AI assistant (in development): shows its card but has no way in', async ({ page }) => {
+ await page.goto('/');
+ const card = page.locator('.others-grid li', { hasText: 'IA personalizada' });
+ await expect(card).toBeVisible();
+ await expect(card.locator('a')).toHaveCount(0);
 });

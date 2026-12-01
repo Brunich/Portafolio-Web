@@ -5,9 +5,8 @@ import './shift-handover.css';
 // Entrega de turno: tablero de incidencias de calidad (abierta → en curso → cerrada) con bitácora tipo consola.
 // Sólo se cierra con responsable y foto de evidencia; cada severidad tiene su tiempo máximo (SLA)
 // y al final sale el resumen para el siguiente turno. Se guarda en este navegador.
-import { closeStats, exportRows, fmtHours, SEV_EN, RANK, SLA, H, sample, sampleLog, shiftNow, canMove, pendingOf, nextId, validLot, summaryText, isLate, repeats, DEFAULT_CONFIG } from './turno-logic';
-import type { Status, Sev, Incident, Log, Config, Handover } from './turno-logic';
-const KEY = 'bruno-turno-v3';
+import { closeStats, exportRows, fmtHours, SEV_EN, RANK, SLA, H, sample, sampleLog, shiftNow, canMove, pendingOf, nextId, validLot, summaryText, isLate, repeats, DEFAULT_CONFIG, TURNO_KEY as KEY, INBOX_KEY, takeInbox } from './turno-logic';
+import type { Status, Sev, Incident, Log, Config, Handover, InboxItem } from './turno-logic';
 type Saved = { items: Incident[]; log: Log[]; cfg?: Config; handovers?: Handover[] };
 const load = (): Saved => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? ''); if (Array.isArray(v.items)) return v; } catch { /* ejemplo */ } const items = sample(); return { items, log: sampleLog(items) }; };
 
@@ -76,6 +75,25 @@ export default function ShiftHandover({ lang }: { lang: 'es' | 'en' }) {
  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* sin espacio: sigue en memoria */ } }, [state]);
  useEffect(() => { const id = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(id); }, []);
  useEffect(() => { consoleEnd.current?.scrollTo({ top: 0, behavior: 'smooth' }); }, [log.length]);
+ // Lo que mandó Línea entra como folio abierto al abrir Relevo, o al momento si las dos están abiertas.
+ const itemsNow = useRef(items); itemsNow.current = items;
+ const [arrived, setArrived] = useState<Incident[]>([]);
+ useEffect(() => {
+  const pull = () => {
+   let box: InboxItem[] = [];
+   try { box = JSON.parse(localStorage.getItem(INBOX_KEY) ?? '[]'); } catch { return; }
+   if (!Array.isArray(box) || !box.some(x => !x.taken)) return;
+   const r = takeInbox(itemsNow.current, box);
+   try { localStorage.setItem(INBOX_KEY, JSON.stringify(r.inbox)); } catch { /* sin espacio: se reintenta al volver */ }
+   itemsNow.current = r.items;
+   setState(s => ({ ...s, items: [...r.added.filter(a => !s.items.some(i => i.id === a.id)), ...s.items], log: [...r.added.map(a => ({ at: Date.now(), id: a.id, tone: 'new' as const, text: `${t('recibida de Línea', 'received from Line')} · ${a.line} · ${t('lote', 'batch')} ${a.lot} · ${(es ? a.sev : SEV_EN[a.sev]).toUpperCase()}` })), ...s.log].slice(0, 40) }));
+   setArrived(a => [...r.added, ...a]); setTab('open');
+  };
+  pull();
+  const onStorage = (e: StorageEvent) => { if (e.key === INBOX_KEY) pull(); };
+  addEventListener('storage', onStorage); addEventListener('focus', pull);
+  return () => { removeEventListener('storage', onStorage); removeEventListener('focus', pull); };
+ }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
  const note = (id: string, text: string, tone: Log['tone']) => setState(s => ({ ...s, log: [{ at: Date.now(), id, text, tone }, ...s.log].slice(0, 40) }));
  const patch = (id: string, p: Partial<Incident>) => { setState(s => ({ ...s, items: s.items.map(i => i.id === id ? { ...i, ...p } : i) })); setHanded(null); };
@@ -104,17 +122,17 @@ export default function ShiftHandover({ lang }: { lang: 'es' | 'en' }) {
   if (!ok.ok) {
    if (ok.why === 'same') return;
    setShake(i.id); setTimeout(() => setShake(null), 600); setOpenId(i.id);
-   note(i.id, ok.why === 'evidence' ? t('no se puede cerrar: falta evidencia', 'cannot close: no evidence') : to === 'closed' ? t('no se puede cerrar: falta responsable', 'cannot close: no owner') : t('asigna un responsable para empezarla', 'assign an owner to start it'), 'err');
+   note(i.id, ok.why === 'evidence' ? t('no se puede cerrar: falta evidencia', 'cannot close: no evidence') : to === 'closed' ? t('no se puede cerrar: falta responsable', 'cannot close: no owner') : t('requiere responsable para iniciar', 'owner required to start'), 'err');
    return;
   }
   patch(i.id, { status: to, closedAt: to === 'closed' ? Date.now() : undefined });
-  note(i.id, to === 'closed' ? t(`cerrada por ${i.owner} con evidencia`, `closed by ${i.owner} with evidence`) : to === 'doing' ? (i.status === 'closed' ? t('reabierta', 'reopened') : t('en curso', 'in progress')) : t('regresó a abiertas', 'back to open'), to === 'closed' ? 'ok' : 'move');
+  note(i.id, to === 'closed' ? t(`cerrada por ${i.owner} con evidencia`, `closed by ${i.owner} with evidence`) : to === 'doing' ? (i.status === 'closed' ? t('reabierta', 'reopened') : t('en curso', 'in progress')) : t('devuelta a abiertas', 'returned to open'), to === 'closed' ? 'ok' : 'move');
   if (to === 'closed') setOpenId(null);
  }
  function add(e: React.FormEvent) {
   e.preventDefault();
-  if (!draft.defect.trim()) return setErr(t('Escribe el defecto.', 'Write the defect.'));
-  if (!validLot(draft.lot)) return setErr(t('Escribe el lote: al menos 3 letras, números o guiones.', 'Write the batch: at least 3 letters, digits or dashes.'));
+  if (!draft.defect.trim()) return setErr(t('Falta el defecto.', 'Defect is required.'));
+  if (!validLot(draft.lot)) return setErr(t('Lote: mínimo 3 caracteres (letras, números o guiones).', 'Batch: at least 3 characters (letters, digits or dashes).'));
   setAdding(false); setTab('open');
   const id = nextId(items);
   const line = lines.includes(draft.line) ? draft.line : lines[0];
@@ -159,12 +177,17 @@ export default function ShiftHandover({ lang }: { lang: 'es' | 'en' }) {
   {setup && <div className="sh-setup">
    <ChipEditor es={es} label={t('Líneas', 'Lines')} placeholder={t('Ej. Pintura 2', 'e.g. Paint 2')} items={cfg.lines} onChange={v => setState(s => ({ ...s, cfg: { ...cfg, lines: v } }))}/>
    <ChipEditor es={es} label={t('Responsables', 'Owners')} placeholder={t('Ej. J. Pérez', 'e.g. J. Smith')} items={cfg.people} onChange={v => setState(s => ({ ...s, cfg: { ...cfg, people: v } }))}/>
-   <p>{t('Se guardan en este navegador. Las incidencias que ya existen conservan su línea y responsable.', 'Saved in this browser. Existing incidents keep their line and owner.')}</p>
+   <p>{t('Los cambios no modifican incidencias ya registradas.', 'Changes do not modify incidents already logged.')}</p>
   </div>}
+  {arrived.length > 0 && <section className="sh-repeat sh-inbox" role="status" aria-labelledby="sh-inbox-h">
+   <h3 id="sh-inbox-h"><ArrowRight size={17} weight="bold" aria-hidden="true"/>{t(`${arrived.length} recibidas de Línea`, `${arrived.length} received from Line`)}</h3>
+   <ul>{arrived.slice(0, 4).map(a => <li key={a.id}><b>{a.defect}</b><span>{a.id} · {a.line} · {t('lote', 'batch')} {a.lot}</span></li>)}</ul>
+   <p>{t('En Abiertas, sin responsable.', 'In Open, no owner.')} <button type="button" className="sh-reset" onClick={() => setArrived([])}>{t('Entendido', 'Got it')}</button></p>
+  </section>}
   {rep.length > 0 && <section className="sh-repeat" aria-labelledby="sh-repeat-h">
    <h3 id="sh-repeat-h"><Repeat size={17} weight="bold" aria-hidden="true"/>{t('Se repite en los últimos 7 días', 'Repeating in the last 7 days')}</h3>
    <ul>{rep.slice(0, 4).map(r => <li key={r.line + r.defect}><b>{r.defect}</b><span>{r.line} · {t(`${r.count} veces`, `${r.count} times`)} · {r.ids.join(', ')}</span></li>)}</ul>
-   <p>{t('Cerrar cada incidencia no basta si vuelve: pide un análisis de causa raíz (8D) para esa línea.', 'Closing each incident is not enough if it comes back: ask for a root-cause analysis (8D) on that line.')}</p>
+   <p>{t('Defecto recurrente: abrir análisis de causa raíz (8D) en la línea.', 'Recurring defect: open a root-cause analysis (8D) on the line.')}</p>
   </section>}
   {adding && <form className="sh-new" onSubmit={add}>
    <label>{t('Línea', 'Line')}<select value={lines.includes(draft.line) ? draft.line : lines[0]} onChange={e => setDraft({ ...draft, line: e.target.value })}>{lines.map(l => <option key={l}>{l}</option>)}</select></label>
@@ -191,7 +214,7 @@ export default function ShiftHandover({ lang }: { lang: 'es' | 'en' }) {
       onDragOver={e => { if (drag) { e.preventDefault(); setOver(col); } }} onDragLeave={() => setOver(o => o === col ? null : o)}
       onDrop={e => { e.preventDefault(); setOver(null); const i = items.find(x => x.id === drag); if (i) move(i, col); setDrag(null); }}>
       <h3><i aria-hidden="true"/>{label[col]}<span key={all.length}>{all.length}</span></h3>
-      {!all.length && <p className="sh-empty">{col === 'closed' ? t('Nada cerrado todavía.', 'Nothing closed yet.') : t('Suelta aquí una incidencia.', 'Drop an incident here.')}</p>}
+      {!all.length && <p className="sh-empty">{col === 'closed' ? t('Sin incidencias cerradas.', 'No closed incidents.') : t('Sin incidencias.', 'No incidents.')}</p>}
       {list.map(i => {
        const open = openId === i.id, pct = Math.min(1, age(i) / SLA[i.sev]), overdue = col !== 'closed' && pct >= 1;
        return <article key={i.id} ref={flip(i.id)} className={`sh-card sev-${RANK[i.sev]}${open ? ' is-open' : ''}${overdue ? ' is-late' : ''}${shake === i.id ? ' is-shake' : ''}${drag === i.id ? ' is-drag' : ''}`}
@@ -206,13 +229,13 @@ export default function ShiftHandover({ lang }: { lang: 'es' | 'en' }) {
         {!open && col !== 'closed' && <button type="button" className={`sh-next to-${col === 'open' ? 'doing' : 'closed'}`} onClick={() => move(i, col === 'open' ? 'doing' : 'closed')}>{col === 'open' ? t('Pasar a en curso', 'Move to in progress') : t('Cerrar', 'Close')}<ArrowRight size={14} weight="bold"/></button>}
         {open && col !== 'closed' && <div className="sh-edit">
          <label>{t('Responsable', 'Owner')}<select value={i.owner} onChange={e => { const o = e.target.value; patch(i.id, { owner: o, status: o ? 'doing' : 'open' }); note(i.id, o ? t(`asignada a ${o} · en curso`, `assigned to ${o} · in progress`) : t('sin responsable', 'unassigned'), 'move'); }}><option value="">{t('Sin asignar', 'Unassigned')}</option>{[...new Set([...cfg.people, ...(i.owner ? [i.owner] : [])])].map(o => <option key={o}>{o}</option>)}</select></label>
-         <label>{t('Siguiente acción', 'Next action')}<input value={i.action} placeholder={t('¿Qué sigue?', 'What’s next?')} onChange={e => patch(i.id, { action: e.target.value })} onBlur={e => e.target.value && note(i.id, `${t('acción', 'action')}: ${e.target.value}`, 'info')}/></label>
+         <label>{t('Siguiente acción', 'Next action')}<input value={i.action} placeholder={t('Acción y fecha compromiso', 'Action and due date')} onChange={e => patch(i.id, { action: e.target.value })} onBlur={e => e.target.value && note(i.id, `${t('acción', 'action')}: ${e.target.value}`, 'info')}/></label>
          <div className="sh-evidence">
           {i.photo && i.photo !== 'demo' ? <img src={i.photo} alt={t('Evidencia', 'Evidence')}/> : i.photo ? <span className="sh-demo-photo">{t('foto de ejemplo', 'sample photo')}</span> : null}
           <button type="button" onClick={() => { target.current = i.id; file.current?.click(); }}><Camera size={16}/>{i.photo ? t('Cambiar foto', 'Change photo') : t('Tomar foto de evidencia', 'Take evidence photo')}</button>
          </div>
          <button type="button" className="sh-close" disabled={!i.photo || !i.owner} onClick={() => move(i, 'closed')}>
-          {!i.owner ? t('Asigna un responsable para cerrar', 'Assign an owner to close') : !i.photo ? t('Sin evidencia no se cierra', 'No evidence, no closing') : t('Cerrar incidencia', 'Close incident')}</button>
+          {!i.owner ? t('Falta responsable', 'Owner required') : !i.photo ? t('Sin evidencia no se cierra', 'No evidence, no closing') : t('Cerrar incidencia', 'Close incident')}</button>
         </div>}
         {open && col === 'closed' && <div className="sh-edit"><p className="sh-closed">{i.owner} · {i.action || t('sin nota', 'no note')}</p>{i.photo && i.photo !== 'demo' && <img className="sh-proof" src={i.photo} alt={t('Evidencia', 'Evidence')}/>}<button type="button" onClick={() => move(i, 'doing')}>{t('Reabrir', 'Reopen')}</button></div>}
        </article>;
@@ -236,21 +259,21 @@ export default function ShiftHandover({ lang }: { lang: 'es' | 'en' }) {
     const at = Date.now(), h: Handover = { at, shift: shift.name, pending: pending.length, late, orphan, closed: items.filter(i => i.closedAt && at - i.closedAt <= 8 * H).length, text: summary() };
     setState(s => ({ ...s, handovers: [h, ...(s.handovers ?? [])].slice(0, 30) })); }}>{t('Entregar turno', 'Hand over shift')}<ArrowRight size={18}/></button>
    <button type="button" className="sh-reset" onClick={() => void exportExcel()}>{t('Exportar Excel', 'Export Excel')}</button>
-   <button type="button" className="sh-reset" onClick={() => { const items = sample(); setState(s => ({ ...s, items, log: sampleLog(items) })); setHanded(null); setOpenId(null); }}>{t('Volver al ejemplo', 'Reset sample')}</button>
-   <span className="sh-tip">{t('Arrastra o usa el botón de cada tarjeta.', 'Drag cards or use their button.')}</span>
+   <button type="button" className="sh-reset" onClick={() => { const items = sample(); setState(s => ({ ...s, items, log: sampleLog(items) })); setHanded(null); setOpenId(null); }}>{t('Restaurar ejemplo', 'Reset sample')}</button>
+   
    {handed && <div className="sh-summary" role="status">
     <header><strong>{t(`Para el turno ${shift.next} · ${handed}`, `For the next shift · ${handed}`)}</strong><span>{t(`${pending.length} pendientes`, `${pending.length} open`)}{orphan ? t(` · ${orphan} sin responsable`, ` · ${orphan} without owner`) : ''}{late ? t(` · ${late} fuera de tiempo`, ` · ${late} overdue`) : ''}</span></header>
     <ol>{pending.map((i, n) => <li key={i.id} style={{ ['--i' as string]: n }} className={i.owner ? '' : 'no-owner'}><span className={`sh-sev sev-${RANK[i.sev]}`}><SevIcon s={i.sev}/>{es ? i.sev : SEV_EN[i.sev]}</span><b>{i.defect}</b><small>{i.id} · {i.line} · {i.owner || t('sin responsable', 'no owner')}{i.action ? ` · ${i.action}` : ''}</small></li>)}</ol>
-    {!pending.length && <p>{t('Todo cerrado: turno limpio.', 'Everything closed: clean shift.')}</p>}
+    {!pending.length && <p>{t('Sin pendientes.', 'No pending items.')}</p>}
     {closedNow.length > 0 && <><p className="sh-sum-sub">{t(`Cerradas con evidencia (${closedNow.length})`, `Closed with evidence (${closedNow.length})`)}</p>
      <ul className="sh-proofs">{closedNow.map(i => <li key={i.id}>{i.photo && i.photo !== 'demo' ? <img src={i.photo} alt={t(`Evidencia de ${i.id}`, `Evidence for ${i.id}`)}/> : <span className="sh-demo-photo">{t('foto', 'photo')}</span>}<b>{i.defect}</b><small>{i.id} · {i.line} · {i.owner}</small></li>)}</ul></>}
-    <div className="sh-send"><button type="button" onClick={() => window.print()}>{t('Imprimir o guardar PDF', 'Print or save PDF')}</button><button type="button" onClick={copy}>{copied ? t('Copiado', 'Copied') : t('Copiar resumen', 'Copy summary')}</button><a href={`https://wa.me/?text=${encodeURIComponent(summary())}`} target="_blank" rel="noreferrer">{t('Mandar por WhatsApp', 'Send via WhatsApp')}</a></div>
+    <div className="sh-send"><button type="button" onClick={() => window.print()}>{t('Imprimir o guardar PDF', 'Print or save PDF')}</button><button type="button" onClick={copy}>{copied ? t('Copiado', 'Copied') : t('Copiar resumen', 'Copy summary')}</button><a href={`https://wa.me/?text=${encodeURIComponent(summary())}`} target="_blank" rel="noreferrer">{t('Enviar por WhatsApp', 'Send via WhatsApp')}</a></div>
    </div>}
   </div>
   {handovers.length > 0 && <section className="sh-history" aria-label={t('Entregas anteriores', 'Previous handovers')}>
    <h3><ClockCounterClockwise size={17} weight="bold" aria-hidden="true"/>{t('Entregas anteriores', 'Previous handovers')}</h3>
    <ol>{handovers.map(h => <li key={h.at}><details><summary><time>{new Date(h.at).toLocaleString(es ? 'es-MX' : 'en-US', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</time><span>{t(`Turno ${h.shift.toLowerCase()}`, `${h.shift} shift`)}</span><b>{t(`${h.pending} pendientes`, `${h.pending} open`)}</b>{h.late > 0 && <em>{t(`${h.late} fuera de tiempo`, `${h.late} overdue`)}</em>}<small>{t(`${h.closed} cerradas en el turno`, `${h.closed} closed this shift`)}</small></summary><pre>{h.text}</pre></details></li>)}</ol>
   </section>}
-  <p className="sh-note">{t('Se guarda en este navegador: puedes usarlo en un turno real y tomar las fotos con el celular.', 'It is saved in this browser: you can use it on a real shift and take the photos with your phone.')}</p>
+  
  </div>;
 }

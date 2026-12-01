@@ -22,6 +22,7 @@ import PlantaPreview from './PlantaPreview';
 import InventarioPreview from './InventarioPreview';
 import SpcPreview from './SpcPreview';
 import CasaPreview from './CasaPreview';
+import ThemeToggle from './ThemeToggle';
 import AgentePreview from './AgentePreview';
 import ClubPreview from './ClubPreview';
 import CsvChart from './CsvChart';
@@ -32,7 +33,7 @@ import './pages.css';
 import { curtain } from './transition';
 import { usePaging, glideTo } from './paging';
 import { StampPage, NfcSetup, Qr, bizLink, bizFrom } from './Stamp';
-import AppShell, { BRANDS } from './AppShell';
+import AppShell, { BRANDS, loadFonts } from './AppShell';
 
 type Native = { es: string; en: string; href?: string; android?: boolean };
 
@@ -43,17 +44,21 @@ const PROJECT_ORDER = ['turno', 'planta', 'spc', 'inventario', 'csv', 'casa', 'c
 const MAIN = ['turno', 'planta', 'spc', 'inventario', 'csv', 'casa', 'club'];
 // El primero de cada grupo lleva una línea que dice qué los une.
 const GROUP_LINE: Record<string, [string, string]> = {
- turno: ['Cinco apps sobre la misma planta de ejemplo: lotes y folios coinciden.', 'Five apps on the same sample plant: batches and tickets match.'],
- casa: ['Para negocios que atienden de frente.', 'For businesses that serve customers face to face.'],
+ turno: ['Estas cinco usan los mismos datos de ejemplo de una planta ficticia.', 'These five share the sample data of a fictional plant.'],
+ casa: ['Estas dos son para negocios que atienden en persona.', 'These two are for businesses that serve people in person.'],
 };
 // Cuánto corre cada vista previa antes de quedarse quieta (el cuadro donde se entiende qué hace la app).
 const HOLD: Record<string, number> = { turno: 4500, planta: 3000, spc: 3500, inventario: 2800, csv: 6000, casa: 0, club: 6500, agente: 4000 };
 const OTHER = ['vibe', 'punto', 'agente'];
+// El asistente local todavía no corre en la web: se ve la tarjeta, pero no se entra.
+const CLOSED = ['agente'];
 const ROGUE = { id: 'rogue', slug: 'ia-rogue', title: 'IA Rogue' };
 type Project = ReturnType<typeof professional>['projects'][number];
 const unfinished = (status: string) => /^(Funcional|Working|Publicad[oa]|Published)$/.test(status) ? null : <em>{status}</em>;
 // Todo lo que sale del sitio abre otra pestaña y lo avisa con la flecha ↗ antes de picar.
 const EXT = { target: '_blank', rel: 'noopener noreferrer' } as const;
+// Las apps también: cada una es su propio sitio y la ficha se queda abierta detrás.
+const APP_TAB = { target: '_blank', rel: 'noopener' } as const;
 function Out({ es, size = 18 }: { es: boolean; size?: number }) {
  return <><ArrowUpRight size={size} aria-hidden="true"/><span className="sr-only">{es ? '(se abre en otra pestaña)' : '(opens in a new tab)'}</span></>;
 }
@@ -81,8 +86,8 @@ function useNavigation() {
    if (!a || a.hasAttribute('download')) return;
    const url = new URL(a.href, location.href);
    if (url.origin !== location.origin || /\.\w+$/.test(url.pathname) || url.pathname === location.pathname) return;
-   // Fichas y apps siempre en la misma pestaña, aunque algún enlace viejo aún traiga target (el «Abrir» del visor de la portada).
-   if (a.target && !url.pathname.startsWith('/proyectos/')) return;
+   // Lo que pide otra pestaña (apps y sitios de fuera) se deja al navegador.
+   if (a.target) return;
    e.preventDefault();
    void curtain(a.dataset.title ?? 'Bruno Salas', () => { history.pushState(null, '', url.pathname + url.search + url.hash); render(); land(url.hash); });
   };
@@ -99,9 +104,9 @@ export default function App() {
  usePaging(location.pathname === '/' || location.pathname === '', `${location.pathname}:${lang}`);
  const es = lang === 'es', p = professional(lang), c = copy[lang], r = route();
  const projects = [...p.projects].sort((a, b) => PROJECT_ORDER.indexOf(a.id) - PROJECT_ORDER.indexOf(b.id));
- const project = r.page === 'project' ? projects.find(x => x.slug === r.slug) : undefined;
+ const project = r.page === 'project' ? projects.find(x => x.slug === r.slug && !CLOSED.includes(x.id)) : undefined;
  const rogue = r.page === 'project' && r.slug === ROGUE.slug && !r.app;
- const chain = PROJECT_ORDER.map(id => id === 'rogue' ? ROGUE : projects.find(x => x.id === id)!);
+ const chain = PROJECT_ORDER.filter(id => !CLOSED.includes(id)).map(id => id === 'rogue' ? ROGUE : projects.find(x => x.id === id)!);
  const nextOf = (id: string) => chain[(chain.findIndex(x => x.id === id) + 1) % chain.length];
  const home = !project && !rogue && r.page === 'home';
  // index.html pinta el fondo de la app sólo al cargar directo en /app; al entrar o salir sin recarga se ajusta aquí.
@@ -122,7 +127,7 @@ export default function App() {
  const at = (id: string) => home ? `#${id}` : `/#${id}`;
  if (r.page === 'sello') return <StampPage lang={lang}/>;
  if (r.page === 'menu') return <Suspense fallback={null}><MenuPage lang={lang}/></Suspense>;
- // AppShell no trae salida: el «volver» a la ficha va como primera pieza del escenario de la app.
+ // La app va sola en su pestaña; el único camino a la ficha es el crédito del pie.
  if (project && r.app && HAS_APP.includes(project.id)) return <AppShell id={project.id} lang={lang} setLang={setLang}><Suspense fallback={<p className="case-loading">{es ? 'Cargando…' : 'Loading…'}</p>}><Demo lang={lang} project={project}/></Suspense></AppShell>;
 
  return <>
@@ -132,6 +137,7 @@ export default function App() {
    <nav className="topnav" aria-label={es ? 'Secciones' : 'Sections'}>{[['projects', es ? 'Proyectos' : 'Projects'], ['about', 'CV'], ['graphics', 'Game dev'], ['motion', 'Motion']].map(([id, label]) => <a key={id} href={at(id)}>{label}</a>)}</nav>
    <div className="topbar-tools">
     <button className="icon-button" aria-label={paused ? c.play : c.pause} onClick={() => setPaused(!paused)}>{paused ? <Play size={16} weight="fill"/> : <Pause size={16} weight="fill"/>}</button>
+    <ThemeToggle es={es}/>
     <div className="language-control" aria-label={es ? 'Idioma' : 'Language'}>{(['es', 'en'] as const).map(l => <button key={l} aria-label={l === 'es' ? 'Cambiar a español' : 'Switch to English'} aria-pressed={lang === l} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</div>
     <a className="topbar-cta" href={at('contact')}>{es ? 'Contacto' : 'Contact'}</a>
    </div>
@@ -175,7 +181,9 @@ function Home({ lang, paused, projects }: { lang: Lang; paused: boolean; project
     <ol id="project-index" className={`project-index${fold ? ' open' : ''}`}>
      {index.map((x, i) => <li key={x.id}>
       <button onClick={jump(x.to)}><span className="pi-n">{String(i + 1).padStart(2, '0')}</span><strong>{x.title}</strong><span className="pi-kind">{x.kind}</span></button>
-      {x.open && <a className="pi-open" href={x.open[0]} {...(x.open[2] ? EXT : { 'data-title': x.title })}>{x.open[1]}{x.open[2] ? <Out es={es} size={15}/> : <ArrowRight size={15} aria-hidden="true"/>}</a>}
+      {x.open && (x.open[2] || x.open[0].endsWith('/app')
+       ? <a className="pi-open" href={x.open[0]} {...(x.open[2] ? EXT : APP_TAB)}>{x.open[1]}<Out es={es} size={15}/></a>
+       : <a className="pi-open" href={x.open[0]} data-title={x.title}>{x.open[1]}<ArrowRight size={15} aria-hidden="true"/></a>)}
      </li>)}
     </ol>
    </div>
@@ -185,14 +193,14 @@ function Home({ lang, paused, projects }: { lang: Lang; paused: boolean; project
   <section id="otros" className="wrap others" data-zone={es ? 'Otros trabajos' : 'Other work'}>
    <header className="others-top"><h2>{es ? 'Otros trabajos.' : 'Other work.'}</h2><p>{es ? 'Un hackathon, una app para estudiantes y un asistente que todavía estoy armando.' : 'A hackathon, a student app and an assistant I am still building.'}</p></header>
    <ul className="others-grid">
-    {others.map(x => <li key={x.id}><a href={`/proyectos/${x.slug}`} data-title={x.title}>
+    {others.map(x => { const Card = CLOSED.includes(x.id) ? 'div' : 'a'; return <li key={x.id}><Card className="others-card" {...(Card === 'a' ? { href: `/proyectos/${x.slug}`, 'data-title': x.title } : {})}>
      <span className={`others-media media-${x.id}`}>{x.id === 'agente' ? <Hold ms={HOLD.agente} instant={paused} className="hold"><Media lang={lang} project={x}/></Hold> : <Media lang={lang} project={x}/>}</span>
      <span className="others-kind">{x.kind}{unfinished(x.status)}</span>
      <strong>{x.title}</strong><span className="others-pitch">{x.pitch}</span>
-    </a></li>)}
+    </Card></li>; })}
    </ul>
    <p className="others-more">
-    <span><strong>{es ? 'Apps Android' : 'Android apps'}</strong>{es ? 'Ya en Android: La Casa del Ángel, Punto U y NFC para negocios. Inventario y Entrega de turno, en desarrollo.' : 'Already on Android: La Casa del Ángel, Punto U and NFC for businesses. Inventory and Shift handover, in development.'}</span>
+    <span><strong>{es ? 'Apps Android' : 'Android apps'}</strong>{es ? 'Ya en Android: La Casa del Ángel, Punto U y Sellito. Estante y Relevo, en desarrollo.' : 'Already on Android: La Casa del Ángel, Punto U and Sellito. Estante and Relevo, in development.'}</span>
     <a className="inline-link" href={personal.github} {...EXT}>{es ? 'Más proyectos en GitHub' : 'More projects on GitHub'}<Out es={es} size={16}/></a>
    </p>
   </section>
@@ -254,7 +262,7 @@ function ProjectRow({ lang, paused, project, flip, n, of, line }: { lang: Lang; 
    <p className="lead">{project.lead}</p>
    {project.metrics.length > 0 && <dl className="figures">{project.metrics.map(([v, label]) => <div key={label}><dt>{v}</dt><dd>{label}</dd></div>)}</dl>}
    <ul className="chips" aria-label={es ? 'Tecnología' : 'Technology'}>{project.stack.map(t => <li key={t}>{t}</li>)}</ul>
-   <div className="project-links"><a className="button primary" href={page} data-title={project.title}>{es ? 'Ver proyecto' : 'View project'}<ArrowRight size={18}/></a>{open && <a className="inline-link" href={open[0]} {...(open[2] ? EXT : { 'data-title': project.title })}>{open[1]}{open[2] ? <Out es={es}/> : <ArrowRight size={18} aria-hidden="true"/>}</a>}</div>
+   <div className="project-links"><a className="button primary" href={page} data-title={project.title}>{es ? 'Ver proyecto' : 'View project'}<ArrowRight size={18}/></a>{open && <a className="inline-link" href={open[0]} {...(open[2] ? EXT : APP_TAB)}>{open[1]}<Out es={es}/></a>}</div>
   </div>
  </article>;
 }
@@ -265,10 +273,11 @@ function Demo({ lang, project }: { lang: Lang; project: Project }) {
  return <>
    {project.id === 'club' && <><div className="case-demo-head"><h2>{es ? 'Así se ve en el restaurante.' : 'This is how it looks at the restaurant.'}</h2><p>{es ? 'Acerca el celular al chip y adelanta el tiempo.' : 'Tap the phone on the chip and fast-forward.'}</p></div><LoyaltyDemo lang={lang}/><ClubReal lang={lang}/></>}
    {project.id === 'turno' && <ShiftHandover lang={lang}/>}
-   {project.id === 'planta' && <><div className="case-demo-head"><h2>{es ? 'Súbele tus reportes del turno.' : 'Upload your shift reports.'}</h2><p>{es ? 'Ya vienen tres de ejemplo; cambia cualquiera por tu Excel o CSV.' : 'Three samples are loaded; swap any for your Excel or CSV.'}</p></div><Planta lang={lang}/><div className="monitor-live"><div className="case-demo-head"><h2>{es ? 'Y mientras pasa el turno: Monitor de planta.' : 'And while the shift runs: Plant monitor.'}</h2><p>{es ? 'Una app aparte, en tiempo real y con estilo Windows 98: OEE en vivo, lotes que se liberan o retienen y detenciones que tú provocas.' : 'A separate app, real time and Windows 98 style: live OEE, batches released or held and stops you trigger.'}</p></div><div className="monitor-shots"><img src="/media/monitor-planta.webp" width={1006} height={705} loading="lazy" alt={es ? 'Monitor de planta con tres líneas, OEE en vivo y cola de lotes' : 'Plant monitor with three lines, live OEE and batch queue'}/><img src="/media/monitor-planta-detencion.webp" width={1006} height={705} loading="lazy" alt={es ? 'Diálogo para registrar la causa de una detención' : 'Dialog to log a stop cause'}/></div><p className="demo-vibe-links"><a className="inline-link" href="https://monitor-de-planta.vercel.app" {...EXT}>{es ? 'Abrir el monitor' : 'Open the monitor'}<Out es={es}/></a><a className="inline-link" href="https://github.com/Brunich/Monitor-De-Planta" {...EXT}>{es ? 'Ver el código' : 'View the code'}<Out es={es}/></a></p></div></>}
+   {project.id === 'planta' && <><div className="case-demo-head"><h2>{es ? 'Reportes de turno de tres líneas.' : 'Shift reports for three lines.'}</h2><p>{es ? 'Empieza con reportes de ejemplo; puedes subir los tuyos en .xlsx o CSV.' : 'It starts with sample reports; you can upload yours as .xlsx or CSV.'}</p></div><Planta lang={lang}/><div className="monitor-live"><div className="case-demo-head"><h2>{es ? 'Y mientras pasa el turno: Monitor de planta.' : 'And while the shift runs: Plant monitor.'}</h2><p>{es ? 'Una app aparte, en tiempo real y con estilo Windows 98: OEE en vivo, lotes que se liberan o retienen y detenciones que tú provocas.' : 'A separate real-time app in Windows 98 style: live OEE, batches released or held, and downtime you trigger.'}</p></div><div className="monitor-shots"><img src="/media/monitor-planta.webp" width={1006} height={705} loading="lazy" alt={es ? 'Monitor de planta con tres líneas, OEE en vivo y cola de lotes' : 'Plant monitor with three lines, live OEE and batch queue'}/><img src="/media/monitor-planta-detencion.webp" width={1006} height={705} loading="lazy" alt={es ? 'Diálogo para registrar la causa de una detención' : 'Dialog to log a downtime cause'}/></div><p className="demo-vibe-links"><a className="inline-link" href="https://monitor-de-planta.vercel.app" {...EXT}>{es ? 'Abrir el monitor' : 'Open the monitor'}<Out es={es}/></a><a className="inline-link" href="https://github.com/Brunich/Monitor-De-Planta" {...EXT}>{es ? 'Ver el código' : 'View the code'}<Out es={es}/></a></p></div></>}
    {project.id === 'agente' && <><div className="case-demo-head"><h2>{es ? 'Así va a trabajar.' : 'This is how it will work.'}</h2><p>{es ? 'Escríbele como cliente o pregúntale a la base de una planta.' : 'Write to it as a customer or ask a plant’s database.'}</p></div><Agente lang={lang}/></>}
-   {project.id === 'spc' && <><div className="case-demo-head"><h2>{es ? 'Súbele las mediciones de una pieza.' : 'Upload a part’s measurements.'}</h2><p>{es ? 'Ejemplo: el diámetro de un buje, con la herramienta desgastándose al final. Cambia la tolerancia o sube tu Excel.' : 'Sample: a bushing diameter, with the tool wearing out at the end. Change the tolerance or upload your Excel.'}</p></div><Spc lang={lang}/></>}
-   {project.id === 'inventario' && <><div className="case-demo-head"><h2>{es ? 'El almacén de consumibles, en el celular.' : 'The consumables stockroom, on a phone.'}</h2><p>{es ? 'Toca un producto y escanea su QR con tu celular: se abre aquí mismo para darle salida o surtirlo.' : 'Tap a product and scan its QR with your phone: it opens right here to issue or restock it.'}</p></div><Inventario lang={lang}/></>}
+   {project.id === 'spc' && <><div className="case-demo-head"><h2>{es ? 'Control estadístico de una cota.' : 'Statistical control of one dimension.'}</h2><p>{es ? 'Diámetro de buje, 25 subgrupos de 5; la herramienta se desgasta al final. Tolerancia editable; acepta .xlsx o CSV.' : 'Bushing diameter, 25 subgroups of 5; the tool wears at the end. Editable tolerance; accepts .xlsx or CSV.'}</p></div><Spc lang={lang}/></>}
+   {/* Estante entra directo a escanear, como una app de celular: sin titular encima */}
+   {project.id === 'inventario' && <Inventario lang={lang}/>}
    {project.id === 'csv' && <><div className="case-demo-head"><h2>{es ? 'Pruébalo con tu reporte.' : 'Try it with your report.'}</h2><p>{es ? 'CSV o Excel. Todo pasa en tu navegador.' : 'CSV or Excel. It all runs in your browser.'}</p></div><DataWorkbench lang={lang}/></>}
  </>;
 }
@@ -276,6 +285,7 @@ function Demo({ lang, project }: { lang: Lang; project: Project }) {
 function ProjectPage({ lang, project, next }: { lang: Lang; project: Project; next: { id: string; slug: string; title: string } }) {
  const es = lang === 'es', app = `/proyectos/${project.slug}/app`, brand = BRANDS[project.id];
  useEffect(() => { const d = location.hash && document.getElementById(location.hash.slice(1)); if (d) d.scrollIntoView(); else scrollTo(0, 0); }, [project.id]);
+ useEffect(() => { if (HAS_APP.includes(project.id)) loadFonts(project.id); }, [project.id]);
  const native = NATIVE[project.id];
  return <main id="main" data-c className={`case case-${project.id} project-${project.id}`} aria-label={project.title}>
   <div className="wrap">
@@ -286,7 +296,7 @@ function ProjectPage({ lang, project, next }: { lang: Lang; project: Project; ne
      <div className="tags">{project.tags.map(t => <span key={t}>{t}</span>)}</div>
      {/* Sólo SPC nació como app de escritorio; las demás ya eran web */}
      {project.id === 'spc' && <p className="web-note">{es ? 'Versión web: adaptada de la app de escritorio para funcionar en el navegador.' : 'Web version: adapted from the desktop app to run in the browser.'}</p>}
-     {HAS_APP.includes(project.id) ? <a className="button primary case-action" href={app} data-title={brand.name}>{es ? 'Abrir la app' : 'Open the app'}<ArrowRight size={18}/></a> : project.link.startsWith('http') && <a className="button primary case-action" href={project.link} {...EXT}>{project.action}<Out es={es}/></a>}
+     {HAS_APP.includes(project.id) ? <a className="button primary case-action" href={app} {...APP_TAB}>{es ? 'Abrir la app' : 'Open the app'}<Out es={es}/></a> : project.link.startsWith('http') && <a className="button primary case-action" href={project.link} {...EXT}>{project.action}<Out es={es}/></a>}
      {native && (native.href
       ? <a className="native-note" href={native.href} {...EXT}><strong>{es ? native.es : native.en}</strong><span>{es ? 'Descargar' : 'Download'}<Out es={es} size={14}/></span></a>
       : <p className="native-note is-dev"><strong>{es ? native.es : native.en}</strong><span>{es ? 'En desarrollo' : 'In development'}</span></p>)}
@@ -297,14 +307,14 @@ function ProjectPage({ lang, project, next }: { lang: Lang; project: Project; ne
    <section className="how" data-zone={es ? 'Cómo funciona' : 'How it works'} aria-label={es ? 'Cómo funciona' : 'How it works'}><h2>{es ? 'Cómo funciona' : 'How it works'}</h2><ol style={{ '--n': project.how.length } as React.CSSProperties}>{project.how.map(([title, text], i) => <li key={title}><span>{String(i + 1).padStart(2, '0')}</span><strong>{title}</strong><p>{text}</p></li>)}</ol></section>
   </div>
   {HAS_APP.includes(project.id) && <section id="demo" className="case-launch wrap" data-zone={es ? 'Pruébalo' : 'Try it'} aria-label={es ? 'Pruébalo' : 'Try it'}>
-   <div><h2>{es ? 'Pruébalo' : 'Try it'}</h2><p>{es ? `Se abre ${brand.name}, la app sola${brand.real ? '' : ', con datos de ejemplo'}. Arriba tiene un enlace para volver a esta ficha.` : `${brand.name} opens, the app on its own${brand.real ? '' : ', with sample data'}. A link at the top brings you back to this page.`}</p></div>
-   <a className="button primary" href={app} data-title={brand.name}>{es ? 'Abrir la app' : 'Open the app'}<ArrowRight size={18}/></a>
+   <div><span className="case-launch-brand">{brand.name}</span><h2>{es ? 'Pruébalo' : 'Try it'}</h2><p>{es ? (brand.real ? 'Trae productos de ejemplo; lo que registres se guarda en este dispositivo.' : 'Arranca con datos de ejemplo.') : (brand.real ? 'It comes with sample products; what you log is saved on this device.' : 'It starts with sample data.')}</p></div>
+   <a className="button primary" href={app} {...APP_TAB}>{es ? 'Abrir la app' : 'Open the app'}<Out es={es}/></a>
   </section>}
   {(project.id === 'punto' || project.id === 'vibe') && <section id="demo" className="case-demo" data-zone={es ? 'Pruébalo' : 'Try it'} aria-label={es ? 'Pruébalo' : 'Try it'}><div className="wrap">
    {project.id === 'punto' && <PuntoDemo lang={lang} link={project.link}/>}
    {project.id === 'vibe' && <div className="demo-vibe"><div className="case-demo-head"><h2>{es ? 'Pruébalo aquí mismo.' : 'Try it right here.'}</h2><p>{es ? 'Toca «Un RPG en Godot» o suelta la carpeta de tu proyecto. Todo corre en tu navegador.' : 'Tap “Un RPG en Godot” or drop your own project folder. Everything runs in your browser.'}</p></div><LiveOrShots probe={project.link} lang={lang} shots={[['/media/vibemap-mapa.webp', 1210, 350, es ? 'Mapa mental de VibeMap' : 'VibeMap mind map']]}><div className="case-browser"><span className="case-browser-bar"><i/><i/><i/><b>vibemap-brunich.vercel.app</b></span><iframe src={project.link} title={es ? 'VibeMap en vivo' : 'VibeMap live'} loading="lazy"/></div></LiveOrShots><p className="demo-vibe-links"><a className="inline-link" href={project.link} {...EXT}>{es ? 'Abrir en otra pestaña' : 'Open in a new tab'}<Out es={es}/></a><a className="inline-link" href="https://github.com/Brunich/VibeMap" {...EXT}>{es ? 'Ver el código' : 'View the code'}<Out es={es}/></a></p></div>}
   </div></section>}
-  {!OTHER.includes(project.id) && project.id !== 'casa' && <aside className={`case-cta wrap project-${project.id}`} aria-label={es ? 'Contacto' : 'Contact'}><div><strong>{es ? 'Se puede adaptar a los datos de tu negocio.' : 'It can be adapted to your business’s data.'}</strong><span>{es ? 'Escríbeme y vemos qué le hace falta.' : 'Write to me and we will see what it needs.'}</span></div><a className="button primary" href={`mailto:${personal.email}?subject=${encodeURIComponent(project.title)}`}>{es ? 'Escribir por correo' : 'Send an email'}<ArrowRight size={18}/></a></aside>}
+  {!OTHER.includes(project.id) && project.id !== 'casa' && <aside className={`case-cta wrap project-${project.id}`} aria-label={es ? 'Contacto' : 'Contact'}><div><strong>{es ? '¿Dudas sobre cómo está hecho?' : 'Questions about how it is built?'}</strong><span>{es ? 'Escríbeme. También lo puedo adaptar a los datos de un negocio.' : 'Write to me. I can also adapt it to a business’s data.'}</span></div><a className="button primary" href={`mailto:${personal.email}?subject=${encodeURIComponent(project.title)}`}>{es ? 'Escribir por correo' : 'Send an email'}<ArrowRight size={18}/></a></aside>}
   <nav data-c data-zone={es ? 'Siguiente' : 'Next'} className={`case-next wrap project-${next.id}`} aria-label={es ? 'Siguiente proyecto' : 'Next project'}><a href={`/proyectos/${next.slug}`} data-title={next.title}><span>{es ? 'Siguiente proyecto' : 'Next project'}</span><strong>{next.title}</strong><ArrowRight size={26}/></a></nav>
  </main>;
 }
@@ -355,7 +365,7 @@ function ClubReal({ lang }: { lang: Lang }) {
  <div className="club-real club-menu">
   <Qr text={menuDemo} label={es ? 'QR para abrir el menú de ejemplo' : 'QR to open the sample menu'}/>
   <div><span className="kicker">{es ? 'El mismo chip, el menú' : 'Same chip, the menu'}</span><h3>{es ? 'La carta en el celular y el pedido por WhatsApp.' : 'The menu on the phone, the order via WhatsApp.'}</h3>
-   <p>{es ? 'El cliente ve platillos, precios y alérgenos, arma su pedido y lo manda con el número de mesa. El negocio arma su menú en un minuto y no paga servidor.' : 'The customer sees dishes, prices and allergens, builds an order and sends it with the table number. The business builds its menu in a minute, with no server to pay for.'}</p>
+   <p>{es ? 'El cliente ve platillos, precios y alérgenos, arma su pedido y lo manda con el número de mesa. El negocio arma su menú desde esta página y no necesita servidor.' : 'The customer sees dishes, prices and allergens, builds an order and sends it with the table number. The business builds its menu from this page and needs no server.'}</p>
    <div className="club-real-links"><a className="button primary" href="/nfc#menu" data-title={es ? 'Tu menú' : 'Your menu'}>{es ? 'Arma tu menú' : 'Build your menu'}<ArrowRight size={18}/></a><a className="inline-link" href={menuDemo} data-title={es ? 'Menú de ejemplo' : 'Sample menu'}>{es ? 'Ver el menú de ejemplo' : 'See the sample menu'}<ArrowRight size={18}/></a></div></div>
  </div></>;
 }
@@ -366,8 +376,8 @@ function NfcPage({ lang }: { lang: Lang }) {
  useEffect(() => { scrollTo(0, 0); }, []);
  return <main id="main" data-c className="case project-club" aria-label={es ? 'Tu tarjeta NFC' : 'Your NFC card'}>
   <div className="wrap">
-   <a className="case-back" href="/proyectos/club-nfc" data-title={es ? 'NFC para negocios' : 'NFC for businesses'}><ArrowLeft size={18}/>{es ? 'NFC para negocios' : 'NFC for businesses'}</a>
-   <header className="nfc-head"><h1>{es ? 'Tu tarjeta de sellos, en un chip.' : 'Your stamp card, on a chip.'}</h1><p className="pitch">{es ? 'Tres pasos y queda lista en el mostrador.' : 'Three steps and it’s ready at the counter.'}</p></header>
+   <a className="case-back" href="/proyectos/club-nfc" data-title="Sellito"><ArrowLeft size={18}/>Sellito</a>
+   <header className="nfc-head"><h1>{es ? 'Tu tarjeta de sellos, en un chip.' : 'Your stamp card, on a chip.'}</h1><p className="pitch">{es ? 'Compras el chip, armas la tarjeta y grabas el enlace.' : 'Buy the chip, set up the card and write the link.'}</p></header>
    <ol className="nfc-steps">
     <li><span>01</span><strong>{es ? 'Compra el chip' : 'Buy the chip'}</strong><p>{es ? 'Stickers o tarjetas NFC NTAG215 (sirven los NTAG213 si no pones enlace de reseñas). Se venden en paquetes de 10 en Mercado Libre o Amazon.' : 'NTAG215 NFC stickers or cards (NTAG213 works if you skip the review link). Sold in packs of 10 online.'}</p></li>
     <li><span>02</span><strong>{es ? 'Arma tu tarjeta' : 'Set up your card'}</strong><p>{es ? 'Nombre, cuántos sellos y el premio. Abajo ves cómo le va a quedar al cliente.' : 'Name, how many stamps and the reward. Below you see how the customer will see it.'}</p></li>
@@ -421,5 +431,5 @@ function Motion({ lang }: { lang: Lang }) {
 
 function Contact({ lang }: { lang: Lang }) {
  const es = lang === 'es';
- return <section id="contact" className="contact-section wrap" data-zone={es ? 'Contacto' : 'Contact'}><header className="contact-top"><h2>{es ? 'Busco prácticas y también tomo encargos.' : 'Looking for an internship, and open to projects.'}</h2><p>{es ? 'Busco prácticas profesionales y hago páginas y herramientas para negocio. Escríbeme por correo o por WhatsApp.' : 'I am looking for an internship and I build websites and tools for businesses. Write to me by email or WhatsApp.'}</p></header><div className="contact-links"><a href={`mailto:${personal.email}`}><span>Email<small>{personal.email}</small></span><ArrowRight size={22}/></a><a href={personal.github} {...EXT}><span>GitHub<small>Brunich</small></span><Out es={es} size={22}/></a>{personal.linkedIn && <a href={personal.linkedIn} {...EXT}><span>LinkedIn<small>Bruno Salas</small></span><Out es={es} size={22}/></a>}<a href={`https://wa.me/${personal.phone.replace(/\D/g, '')}`} {...EXT}><span>WhatsApp<small>{personal.phone}</small></span><Out es={es} size={22}/></a><a className="contact-about" href="/sobre-mi" data-title={es ? 'Sobre mí' : 'About me'}><span>{es ? 'Sobre mí' : 'About me'}<small>{es ? 'Música y viajes' : 'Music and travel'}</small></span><ArrowRight size={22}/></a></div></section>;
+ return <section id="contact" className="contact-section wrap" data-zone={es ? 'Contacto' : 'Contact'}><header className="contact-top"><h2>{es ? 'Contacto' : 'Contact'}</h2><p>{es ? 'Tomo encargos de páginas web y herramientas para plantas y negocios.' : 'I take on websites and tools for factories and businesses.'}</p></header><div className="contact-links"><a href={`mailto:${personal.email}`}><span>Email<small>{personal.email}</small></span><ArrowRight size={22}/></a><a href={personal.github} {...EXT}><span>GitHub<small>Brunich</small></span><Out es={es} size={22}/></a>{personal.linkedIn && <a href={personal.linkedIn} {...EXT}><span>LinkedIn<small>Bruno Salas</small></span><Out es={es} size={22}/></a>}<a href={`https://wa.me/${personal.phone.replace(/\D/g, '')}`} {...EXT}><span>WhatsApp<small>{personal.phone}</small></span><Out es={es} size={22}/></a><a className="contact-about" href="/sobre-mi" data-title={es ? 'Sobre mí' : 'About me'}><span>{es ? 'Sobre mí' : 'About me'}<small>{es ? 'Música y viajes' : 'Music and travel'}</small></span><ArrowRight size={22}/></a></div></section>;
 }
