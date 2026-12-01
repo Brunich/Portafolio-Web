@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Camera, CameraSlash, ImageSquare, Plus, Minus, X, MagnifyingGlass, DownloadSimple, Printer, WhatsappLogo, UploadSimple, ArrowCounterClockwise, Trash } from '@phosphor-icons/react';
-import { OLD_KEY, STORE_KEY, applyCycle, codeFromScan, codeKind, cycleRows, freshStore, importCatalog, inLoc, isLocationCode, kardexCsv, kardexRows, labelSvg, locationsOf, migrate, normalizeCode, printable, recordCount, recordMove, scanUrl, shopping, suggestedMin } from './inventario-logic';
+import { OLD_KEY, STORE_KEY, applyCycle, codeFromScan, codeKind, cycleRows, freshStore, importCatalog, inLoc, isLocationCode, kardexCsv, kardexRows, labelSvg, locationsOf, migrate, normalizeCode, pname, printable, recordCount, recordMove, scanUrl, shopping, suggestedMin } from './inventario-logic';
 import { labelSheetHtml, locationLabels, productLabels, qrSvg } from './inventario-qr';
 import { printDoc } from './print-doc';
 import { readTable, TABLE_ACCEPT } from './read-file';
@@ -186,7 +186,7 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
  const shown = products.filter(p => (!onlyLow || p.stock < p.min) && (!find.trim() || plain(p.name).includes(plain(find.trim())) || p.code.toLowerCase().includes(find.trim().toLowerCase())));
  const labelItems = labelKind === 'products' ? productLabels(products, es) : locationLabels(locs.map(l => l.code), products, es);
  const printLabels = () => { const s = labelSheetHtml(labelItems, location.origin, paper); printDoc(t('Etiquetas del almacén', 'Stockroom labels'), s.html, lang, s.css); };
- const orderText = t('Pedido', 'Order') + '\n' + low.map(p => `• ${p.name}: ${p.order}`).join('\n');
+ const orderText = t('Pedido', 'Order') + '\n' + low.map(p => `• ${pname(p, es)}: ${p.order}`).join('\n');
  const stamp = new Date().toISOString().slice(0, 10);
  const sg = product ? sugs.get(product.code) : null;
 
@@ -211,18 +211,18 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
    <div className="inv-home-b">
    <div className="inv-search">
     <label className="inv-field">{t('O busca a mano', 'Or search by hand')}<span className="inv-find"><MagnifyingGlass size={20} aria-hidden="true"/><input ref={manualRef} value={manual} aria-label={t('Nombre o código', 'Name or code')} placeholder={t('Nombre o código', 'Name or code')} autoComplete="off" onChange={e => setManual(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { last.current = { code: '', at: 0 }; if (hits.length === 1) open(hits[0].code); else resolve(manual); setManual(''); } }}/></span></label>
-    {hits.length > 0 && <ul className="inv-hits">{hits.map(p => <li key={p.code}><button onClick={() => { open(p.code); setManual(''); }}><strong>{p.name}</strong><span>{t('quedan', 'left')} {p.stock}</span></button></li>)}</ul>}
+    {hits.length > 0 && <ul className="inv-hits">{hits.map(p => <li key={p.code}><button onClick={() => { open(p.code); setManual(''); }}><strong>{pname(p, es)}</strong><span>{t('quedan', 'left')} {p.stock}</span></button></li>)}</ul>}
    </div>
-   {removed && <p className="inv-undo" role="status">{t(`Borraste «${removed.name}».`, `Deleted “${removed.name}”.`)} <button onClick={undo}>{t('Deshacer', 'Undo')}</button></p>}
+   {removed && <p className="inv-undo" role="status">{t(`Borraste «${pname(removed, es)}».`, `Deleted “${pname(removed, es)}”.`)} <button onClick={undo}>{t('Deshacer', 'Undo')}</button></p>}
    {low.length > 0 && <div className="inv-peek">
     <header><h3>{t('Bajo mínimo', 'Below minimum')}</h3><button onClick={() => { setOnlyLow(true); goTab('stock'); }}>{t(`Ver todo (${low.length})`, `See all (${low.length})`)}</button></header>
-    <ul className="inv-products">{low.slice(0, 4).map(p => <li key={p.code} className="low"><button onClick={() => open(p.code)}><span><strong>{p.name}</strong><small>{p.loc ?? '—'} · {t('mín', 'min')} {p.min}</small></span><b>{p.stock}</b></button></li>)}</ul>
+    <ul className="inv-products">{low.slice(0, 4).map(p => <li key={p.code} className="low"><button onClick={() => open(p.code)}><span><strong>{pname(p, es)}</strong><small>{p.loc ?? '—'} · {t('mín', 'min')} {p.min}</small></span><b>{p.stock}</b></button></li>)}</ul>
    </div>}
    {store.moves.length > 0 && <div className="inv-peek">
     <header><h3>{t('Últimos movimientos', 'Latest moves')}</h3><button onClick={() => { setTab('more'); setMore('kardex'); stop(); }}>{t('Ver todo', 'See all')}</button></header>
     <ol className="inv-kx">{kardexRows(store.moves, { mode: 'all', days: 0 }, products).slice(0, 3).map(m => <li key={m.id} className={m.mode}>
      <span className="d">{sign(m.delta)}</span>
-     <span className="n"><strong>{m.name}</strong><small>{kindName(m.mode)} · {when(m.at)}</small></span>
+     <span className="n"><strong>{pname(m, es)}</strong><small>{kindName(m.mode)} · {when(m.at)}</small></span>
      <span className="s"><small>{t('saldo', 'balance')}</small><b>{m.balance}</b></span>
     </li>)}</ol>
    </div>}
@@ -232,7 +232,7 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
   {tab === 'stock' && <section className="inv-stockview">
    <label className="inv-find"><MagnifyingGlass size={20} aria-hidden="true"/><input type="search" aria-label={t('Buscar producto', 'Find product')} value={find} placeholder={t('Buscar producto', 'Find product')} onChange={e => setFind(e.target.value)}/></label>
    <div className="inv-seg"><button aria-pressed={!onlyLow} onClick={() => setOnlyLow(false)}>{t(`Todo (${products.length})`, `All (${products.length})`)}</button><button aria-pressed={onlyLow} onClick={() => setOnlyLow(true)}>{t(`Bajo mínimo (${low.length})`, `Below min (${low.length})`)}</button></div>
-   <ul className="inv-products">{shown.map(p => <li key={p.code} className={p.stock < p.min ? 'low' : ''}><button onClick={() => open(p.code)}><span><strong>{p.name}</strong><small>{p.loc ?? '—'} · {t('mín', 'min')} {p.min}</small></span><b>{p.stock}</b></button></li>)}</ul>
+   <ul className="inv-products">{shown.map(p => <li key={p.code} className={p.stock < p.min ? 'low' : ''}><button onClick={() => open(p.code)}><span><strong>{pname(p, es)}</strong><small>{p.loc ?? '—'} · {t('mín', 'min')} {p.min}</small></span><b>{p.stock}</b></button></li>)}</ul>
    {!shown.length && <p className="inv-empty">{t('Nada coincide.', 'Nothing matches.')}</p>}
   </section>}
 
@@ -244,8 +244,8 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
     </select></label>
    <p className="inv-note">{t('Escribe lo que ves. Al cerrar, cada diferencia queda en el kardex.', 'Type what you see. On closing, every difference goes to the kardex.')}</p>
    <ul className="inv-cycle">{rows.map(({ p, counted: c, diff }) => <li key={p.code} className={diff ? 'off' : c !== undefined ? 'same' : ''}>
-    <strong>{p.name}</strong><span className="sys">{t('Sistema', 'System')} <b>{p.stock}</b></span>
-    <input type="number" inputMode="numeric" min={0} value={c ?? ''} placeholder="—" aria-label={`${t('Contado de', 'Counted for')} ${p.name}`} onChange={e => setCounted(p.code, e.target.value === '' ? undefined : Math.max(0, Math.floor(+e.target.value) || 0))}/>
+    <strong>{pname(p, es)}</strong><span className="sys">{t('Sistema', 'System')} <b>{p.stock}</b></span>
+    <input type="number" inputMode="numeric" min={0} value={c ?? ''} placeholder="—" aria-label={`${t('Contado de', 'Counted for')} ${pname(p, es)}`} onChange={e => setCounted(p.code, e.target.value === '' ? undefined : Math.max(0, Math.floor(+e.target.value) || 0))}/>
     <span className="diff">{diff === undefined ? '' : diff === 0 ? t('Cuadra', 'Matches') : sign(diff)}</span>
    </li>)}</ul>
    {!rows.length && <p className="inv-empty">{t('Este estante no tiene productos.', 'No products on this shelf.')}</p>}
@@ -269,21 +269,21 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
    {more === 'order' && <>
     <h3>{t('Pedido al proveedor', 'Supplier order')}</h3>
     <label className="inv-field">{t('Días que tarda en llegar', 'Days to arrive')}<input type="number" inputMode="numeric" min={1} max={60} value={store.lead} onChange={e => setStore(s => ({ ...s, lead: Math.max(1, Math.min(60, Math.floor(+e.target.value) || 1)) }))}/></label>
-    <ul className="inv-products">{low.map(p => <li key={p.code} className="low"><div><span><strong>{p.name}</strong><small>{t('quedan', 'left')} {p.stock} · {t('mín', 'min')} {p.min}</small></span><b>{p.order}</b></div></li>)}</ul>
+    <ul className="inv-products">{low.map(p => <li key={p.code} className="low"><div><span><strong>{pname(p, es)}</strong><small>{t('quedan', 'left')} {p.stock} · {t('mín', 'min')} {p.min}</small></span><b>{p.order}</b></div></li>)}</ul>
     {!low.length && <p className="inv-empty">{t('Nada bajo el mínimo.', 'Nothing below minimum.')}</p>}
     {low.length > 0 && <a className="inv-big dw-primary" href={`https://wa.me/?text=${encodeURIComponent(orderText)}`} target="_blank" rel="noreferrer"><WhatsappLogo size={24}/>{t('Mandar por WhatsApp', 'Send on WhatsApp')}</a>}
    </>}
    {more === 'kardex' && <>
     <h3>Kardex</h3>
     <div className="inv-filters">
-     <label className="inv-field">{t('Producto', 'Product')}<select value={kf.code ?? ''} onChange={e => setKf(f => ({ ...f, code: e.target.value || undefined }))}><option value="">{t('Todos', 'All')}</option>{products.map(p => <option key={p.code} value={p.code}>{p.name}</option>)}</select></label>
+     <label className="inv-field">{t('Producto', 'Product')}<select value={kf.code ?? ''} onChange={e => setKf(f => ({ ...f, code: e.target.value || undefined }))}><option value="">{t('Todos', 'All')}</option>{products.map(p => <option key={p.code} value={p.code}>{pname(p, es)}</option>)}</select></label>
      <label className="inv-field">{t('Tipo', 'Type')}<select value={kf.mode} onChange={e => setKf(f => ({ ...f, mode: e.target.value as Mode | 'all' }))}><option value="all">{t('Todos', 'All')}</option><option value="in">{t('Entradas', 'In')}</option><option value="out">{t('Salidas', 'Out')}</option><option value="count">{t('Conteos', 'Counts')}</option></select></label>
      <label className="inv-field">{t('Periodo', 'Period')}<select value={kf.days} onChange={e => setKf(f => ({ ...f, days: +e.target.value }))}><option value={7}>{t('7 días', '7 days')}</option><option value={30}>{t('30 días', '30 days')}</option><option value={0}>{t('Todo', 'All')}</option></select></label>
     </div>
     <button className="inv-big" disabled={!krows.length} onClick={() => exportMoves(krows, `kardex-${stamp}.csv`)}><DownloadSimple size={22}/>{t(`Exportar CSV (${krows.length})`, `Export CSV (${krows.length})`)}</button>
     <ol className="inv-kx">{krows.slice(0, 100).map(m => <li key={m.id} className={m.mode}>
      <span className="d">{sign(m.delta)}</span>
-     <span className="n"><strong>{kf.code ? kindName(m.mode) : m.name}</strong><small>{kf.code ? '' : `${kindName(m.mode)} · `}{when(m.at)} · {m.who || '—'}{m.note ? ` · ${m.note}` : ''}</small></span>
+     <span className="n"><strong>{kf.code ? kindName(m.mode) : pname(m, es)}</strong><small>{kf.code ? '' : `${kindName(m.mode)} · `}{when(m.at)} · {m.who || '—'}{m.note ? ` · ${m.note}` : ''}</small></span>
      <span className="s"><small>{t('saldo', 'balance')}</small><b>{m.balance}</b></span>
     </li>)}</ol>
     {!krows.length && <p className="inv-empty">{t('Sin movimientos con estos filtros.', 'No moves match.')}</p>}
@@ -297,7 +297,7 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
     </div>
     <button className="inv-big dw-primary" onClick={printLabels}><Printer size={24}/>{t('Imprimir hoja', 'Print sheet')}</button>
     <div className="inv-sheet">{labelKind === 'products'
-     ? products.slice(0, 12).map(p => <figure key={p.code}><figcaption><strong>{p.name}</strong><code>{p.code}</code></figcaption><div className="inv-qr" dangerouslySetInnerHTML={{ __html: qrSvg(scanUrl(location.origin, p.code)) }}/></figure>)
+     ? products.slice(0, 12).map(p => <figure key={p.code}><figcaption><strong>{pname(p, es)}</strong><code>{p.code}</code></figcaption><div className="inv-qr" dangerouslySetInnerHTML={{ __html: qrSvg(scanUrl(location.origin, p.code)) }}/></figure>)
      : labelItems.map(l => <figure key={l.code}><figcaption><strong>{l.title}</strong><code>{l.code}</code></figcaption><div className="inv-qr" dangerouslySetInnerHTML={{ __html: qrSvg(scanUrl(location.origin, l.code)) }}/></figure>)}</div>
     {labelKind === 'products' && products.length > 12 && <p className="inv-empty">{t(`Vista de 12; la hoja imprime los ${products.length}.`, `Preview of 12; the sheet prints all ${products.length}.`)}</p>}
    </>}
@@ -322,9 +322,9 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
    </form>
   </div>}
 
-  {product && <div className="inv-sheetpanel" role="dialog" aria-label={product.name}>
+  {product && <div className="inv-sheetpanel" role="dialog" aria-label={pname(product, es)}>
    <button className="inv-close" aria-label={t('Cerrar', 'Close')} onClick={() => setSel(null)}><X size={22}/></button>
-   <h3>{product.name}</h3>
+   <h3>{pname(product, es)}</h3>
    <p className="inv-onhand"><b>{product.stock}</b><span>{t('en existencia', 'on hand')}{product.loc ? ` · ${product.loc}` : ''} · {t('mín', 'min')} {product.min}</span></p>
    <div className="inv-qty" role="group" aria-label={t('Cantidad', 'Quantity')}>
     <button aria-label={t('Menos', 'Less')} onClick={() => setQty(q => Math.max(counting ? 0 : 1, q - 1))}><Minus size={26} weight="bold"/></button>
@@ -337,14 +337,14 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
    {msg && <p className={`inv-msg${msg.ok ? '' : ' bad'}`} role="status">{msg.text}</p>}
    <details className="inv-more">
     <summary>{t('Más del producto', 'More about this product')}</summary>
-    <label className="inv-field">{t('Nombre', 'Name')}<input value={product.name} maxLength={40} onChange={e => setField(product.code, { name: e.target.value })}/></label>
+    <label className="inv-field">{t('Nombre', 'Name')}<input value={pname(product, es)} maxLength={40} onChange={e => setField(product.code, { name: e.target.value })}/></label>
     <label className="inv-field">{t('Ubicación', 'Location')}<select value={product.loc ?? ''} onChange={e => setField(product.code, { loc: e.target.value || undefined })}><option value="">{t('Sin ubicación', 'No location')}</option>{locs.map(l => <option key={l.code} value={l.code}>{l.code} · {es ? l.es : l.en}</option>)}</select></label>
     <div className="inv-minbox">
      <p><span>{t('Mínimo fijo', 'Fixed minimum')}</span><input type="number" min={0} value={product.min} aria-label={t('Mínimo', 'Minimum')} onChange={e => setField(product.code, { min: Math.max(0, +e.target.value || 0) })}/></p>
      {sg ? <><p><span>{t('Mínimo sugerido', 'Suggested minimum')}</span><b>{sg.min}</b></p><small>{t(`Salieron ${sg.used} en ${sg.span} días × ${store.lead} días de reposición.`, `${sg.used} out over ${sg.span} days × ${store.lead} replenishment days.`)}</small><button disabled={sg.min === product.min} onClick={() => setField(product.code, { min: sg.min })}>{t(`Adoptar ${sg.min}`, `Adopt ${sg.min}`)}</button></>
       : <small>{t('Sin sugerencia: faltan salidas de los últimos 30 días.', 'No suggestion: not enough issues in the last 30 days.')}</small>}
     </div>
-    <div className="inv-codes"><div className="inv-qr" role="img" aria-label={t(`QR de ${product.name}`, `QR for ${product.name}`)} dangerouslySetInnerHTML={{ __html: qrSvg(scanUrl(location.origin, product.code)) }}/>{printable(product.code) && <div className="inv-bc" dangerouslySetInnerHTML={{ __html: labelSvg(product) }}/>}</div>
+    <div className="inv-codes"><div className="inv-qr" role="img" aria-label={t(`QR de ${pname(product, es)}`, `QR for ${pname(product, es)}`)} dangerouslySetInnerHTML={{ __html: qrSvg(scanUrl(location.origin, product.code)) }}/>{printable(product.code) && <div className="inv-bc" dangerouslySetInnerHTML={{ __html: labelSvg(product) }}/>}</div>
     <ol className="inv-log">{store.moves.filter(m => m.code === product.code).slice(0, 5).map(m => <li key={m.id}><span className={m.delta > 0 ? 'up' : m.delta < 0 ? 'down' : ''}>{sign(m.delta)}</span>{kindName(m.mode)} · {t('saldo', 'balance')} {m.balance}<time>{when(m.at)}</time></li>)}</ol>
     <button className="inv-delete" onClick={() => remove(product)}><Trash size={20}/>{t('Borrar producto', 'Delete product')}</button>
    </details>

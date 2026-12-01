@@ -16,7 +16,7 @@ export const BRANDS: Record<string, Brand> = {
  club: { name: 'Sellito', es: 'Tarjeta de sellos y menú con NFC', en: 'NFC stamp card and menu', icon: Stamp, kind: 'club', bar: '#1b1210', ink: '#e3a26f', fonts: ['sans', 'serif', 'mono'], slug: 'club-nfc', title: ['Sellito', 'Sellito'] },
  csv: { name: 'Cuadro', es: 'Revisión de CSV y Excel', en: 'CSV and Excel checker', icon: Table, kind: 'tool', bar: '#ffffff', ink: '#1e6b45', fonts: ['sans', 'mono'], slug: 'analizador-csv', title: ['Cuadro', 'Cuadro'] },
  planta: { name: 'Línea', es: 'Reportes de turno y OEE', en: 'Shift reports and OEE', icon: Factory, kind: 'board', bar: '#111315', ink: '#eef0f2', fonts: ['sans', 'mono'], slug: 'planta', title: ['Línea', 'Línea'] },
- spc: { name: 'Tolerancia', es: 'Gráficas de control (SPC)', en: 'SPC control charts', icon: ChartLineUp, kind: 'sheet', bar: '#f4f7fa', ink: '#1f5fa8', fonts: ['sans', 'mono'], slug: 'graficas-de-control', title: ['Tolerancia', 'Tolerancia'] },
+ spc: { name: 'Cota', es: 'Gráficas de control (SPC)', en: 'SPC control charts', icon: ChartLineUp, kind: 'sheet', bar: '#f4f7fa', ink: '#1f5fa8', fonts: ['sans', 'mono'], slug: 'graficas-de-control', title: ['Cota', 'Cota'] },
  inventario: { name: 'Estante', es: 'Inventario con la cámara del celular', en: 'Phone-camera inventory', icon: Barcode, kind: 'handheld', bar: '#15191c', ink: '#f47a3a', fonts: ['sans'], slug: 'inventario', title: ['Estante', 'Estante'], real: true },
  turno: { name: 'Relevo', es: 'Incidencias de calidad entre turnos', en: 'Quality incidents across shifts', icon: ClipboardText, kind: 'log', bar: '#f2ebdd', ink: '#9c3b26', fonts: ['serif', 'mono'], slug: 'entrega-de-turno', title: ['Relevo', 'Relevo'] },
  agente: { name: 'Casero', es: 'Asistente de IA que corre en tu equipo', en: 'AI assistant that runs on your machine', icon: TerminalWindow, kind: 'term', bar: '#0f1714', ink: '#9fd3b0', fonts: ['mono'], slug: 'asistente-ia-local', title: ['IA personalizada local sin APIs', 'Custom local AI, no APIs'] },
@@ -63,7 +63,7 @@ export default function AppShell({ id, lang, setLang, children }: { id: string; 
  const name = <div className="ax-name"><strong>{b.name}</strong><small>{desc}</small></div>;
  const logo = <span className="ax-logo" aria-hidden="true"><Logo size={b.kind === 'handheld' ? 24 : 20} weight={b.kind === 'log' ? 'regular' : 'bold'}/></span>;
 
- // Tolerancia abre como hoja de laboratorio: un cuadro de rótulo en vez de barra.
+ // Cota abre como hoja de laboratorio: un cuadro de rótulo en vez de barra.
  const head = b.kind === 'sheet'
   ? <header className="ax-bar ax-block"><div className="ax-wrap"><dl>
     <div className="ax-cell ax-cell-name"><dt>{es ? 'Herramienta' : 'Tool'}</dt><dd>{logo}<strong>{b.name}</strong></dd></div>
