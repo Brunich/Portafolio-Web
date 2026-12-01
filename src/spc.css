@@ -1,4 +1,4 @@
-/* Tolerancia (SPC): gráficas de control como en una carta de proceso; el color solo marca el estado de los datos */
+/* Cota (SPC): gráficas de control como en una carta de proceso; el color solo marca el estado de los datos */
 .spc{display:grid;gap:18px;padding:clamp(16px,3vw,28px);border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);color:var(--text);font:15px/1.5 var(--font)}
 .spc button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface-2);color:var(--text);font:600 13.5px var(--font);cursor:pointer}
 .spc button:hover{border-color:var(--line-strong)}

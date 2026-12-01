@@ -1,6 +1,6 @@
 import qrcode from 'qrcode-generator';
 import { esc } from './print-doc.ts';
-import { locName, scanUrl } from './inventario-logic.ts';
+import { locName, pname, scanUrl } from './inventario-logic.ts';
 import type { Product } from './inventario-logic.ts';
 
 // QR en matriz de módulos: la usan el SVG de las etiquetas y la prueba que lo vuelve a leer con ZXing.
@@ -21,7 +21,7 @@ export function qrPixels(text: string, scale = 4, quiet = 4) {
 
 export type Paper = 'a4' | 'letter';
 export type LabelItem = { code: string; title: string; sub: string };
-export const productLabels = (ps: Product[], es: boolean): LabelItem[] => ps.map(p => ({ code: p.code, title: p.name, sub: p.loc ? locName(p.loc, es, ps) : '' }));
+export const productLabels = (ps: Product[], es: boolean): LabelItem[] => ps.map(p => ({ code: p.code, title: pname(p, es), sub: p.loc ? locName(p.loc, es, ps) : '' }));
 export const locationLabels = (codes: string[], ps: Product[], es: boolean): LabelItem[] => codes.map(c => ({ code: c, title: locName(c, es, ps), sub: es ? 'Estante · escanea para contar' : 'Shelf · scan to count' }));
 
 // Hoja imprimible: rejilla de 3 × 8 (A4) o 3 × 7 (carta). Cada etiqueta lleva QR, nombre y código legible.

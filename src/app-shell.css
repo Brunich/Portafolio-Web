@@ -97,7 +97,7 @@ html:root[data-app=turno],.ax-turno,.case-turno .case-visual,.case-turno .case-l
 .ax-turno .ax-foot{border-top:3px double var(--line-strong);font-style:italic}
 @media (max-width:640px){.ax-turno .ax-name{flex-direction:column;gap:0}.ax-turno .ax-name strong{font-size:22px}}
 
-/* Tolerancia: hoja de metrología. Blanco frío, azul técnico y un cuadro de rótulo como en un plano o un certificado. */
+/* Cota: hoja de metrología. Blanco frío, azul técnico y un cuadro de rótulo como en un plano o un certificado. */
 html:root[data-app=spc],.ax-spc,.case-spc .case-visual,.case-spc .case-launch{color-scheme:light;
  --bg:#f4f7fa;--surface:#ffffff;--surface-2:#e7edf3;--line:#c5d0db;--line-strong:#1d2b3a;
  --text:#132233;--muted:#475769;--accent:#1f5fa8;--accent-ink:#ffffff;

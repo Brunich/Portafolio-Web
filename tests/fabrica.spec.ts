@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-// Línea, Tolerancia y Relevo con archivos como los de una planta de verdad.
+// Línea, Cota y Relevo con archivos como los de una planta de verdad.
 test.beforeEach(async ({ page }) => { await page.addInitScript(() => sessionStorage.setItem('bruno-intro', '1')); });
 
 test('Línea: an Excel with a title, totals and a duplicate batch is read right, saved to history and printed', async ({ page }) => {
@@ -27,7 +27,7 @@ test('Línea: an Excel with a title, totals and a duplicate batch is read right,
  await expect(page.locator('.pl-history tbody tr')).toHaveCount(1);
 });
 
-test('Tolerancia: a CMM export with a title, decimal commas and two dimensions; each one keeps its tolerance', async ({ page }) => {
+test('Cota: a CMM export with a title, decimal commas and two dimensions; each one keeps its tolerance', async ({ page }) => {
  await page.goto('/proyectos/graficas-de-control/app');
  const rows = ['Reporte CMM;;', 'Pieza:;B-21;', 'Lote:;4411;', 'muestra;diametro_mm;largo_mm'];
  for (let g = 1; g <= 10; g++) for (let k = 0; k < 3; k++) rows.push(`${g};${(25 + ((g * 7 + k * 3) % 9 - 4) / 1000).toFixed(3).replace('.', ',')};${(80 + ((g * 5 + k) % 7 - 3) / 100).toFixed(2).replace('.', ',')}`);
@@ -81,4 +81,15 @@ test('Relevo: own lines and people, alphanumeric batches, a repeating defect and
  await page.reload();
  await expect(board.locator('.sh-history li')).toHaveCount(1);
  await expect(board.locator('.sh-filters')).toContainText('Pintura 2');
+});
+
+test('Cota: the app is called Cota in the sheet and the case page, in both languages', async ({ page }) => {
+ for (const lang of ['es', 'en']) {
+  await page.addInitScript(l => localStorage.setItem('bruno-language', l), lang);
+  await page.goto('/proyectos/graficas-de-control');
+  await expect(page.getByRole('heading', { level: 1, name: 'Cota' })).toBeVisible();
+  await page.goto('/proyectos/graficas-de-control/app');
+  await expect(page.locator('body')).toContainText('Cota');
+  await expect(page.locator('body')).not.toContainText(/Tolerancia\b(?! (máxima|mínima|editable))/);
+ }
 });

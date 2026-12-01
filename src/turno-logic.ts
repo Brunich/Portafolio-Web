@@ -33,6 +33,8 @@ export function repeats(items: Incident[], days = 7, now = Date.now()) {
  return [...m.values()].filter(g => g.length >= 2).map(g => ({ line: g[0].line, defect: g[0].defect, count: g.length, ids: g.map(i => i.id), open: g.some(i => i.status !== 'closed'), last: Math.max(...g.map(i => i.at)) })).sort((a, b) => b.count - a.count || b.last - a.last);
 }
 export const sampleLog = (items: Incident[]): Log[] => items.map(i => ({ at: i.at, id: i.id, tone: 'new' as const, text: `registrada · ${i.line} · lote ${i.lot} · ${i.sev.toUpperCase()}` })).sort((a, b) => b.at - a.at); // la más nueva arriba, como en la consola
+// El ejemplo guarda su bitácora en español; en inglés se traduce sólo al mostrarla (lo que el usuario registre ya sale en su idioma).
+export const logShow = (text: string, es: boolean) => es ? text : text.replace(/^registrada · /, 'logged · ').replace(' · lote ', ' · batch ').replace(/ · (CRÍTICA|MAYOR|MENOR)$/, (_m, s: string) => ' · ' + ({ 'CRÍTICA': 'CRITICAL', MAYOR: 'MAJOR', MENOR: 'MINOR' } as Record<string, string>)[s]);
 
 // Turnos de planta: matutino 06–14, vespertino 14–22, nocturno 22–06.
 export function shiftNow(d = new Date()) {

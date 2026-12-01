@@ -264,6 +264,16 @@ export function recallMap(mem: MapMemory, kind: FileKind, file: string, headers:
 // Lo que se hizo con cada excepción: resuelta con nota y/o mandada a Relevo con su folio.
 export type Act = { ok?: boolean; note?: string; folio?: string; at: number };
 export const exId = (e: { rule: string; where: string; text: [string, string] }) => `${e.rule}|${e.where}|${e.text[0]}`;
+// Texto de una excepción para mostrar en inglés: el turno, "lote" y los defectos del ejemplo vienen en español dentro del dato.
+// Sólo se traduce lo conocido; un defecto de un archivo propio se deja tal cual lo escribió el usuario.
+const SHIFT_EN_X: Record<string, string> = { Matutino: 'Morning', Vespertino: 'Evening', Nocturno: 'Night' };
+const DEFECT_EN: Record<string, string> = { 'Burbuja en cofre': 'Bubble on hood', 'Burbuja en pintura de cofre': 'Bubble in hood paint', 'Burbuja en pintura del cofre': 'Bubble in hood paint', 'Burbuja en techo': 'Bubble on roof', 'Diferencia de tono': 'Color mismatch', Escurrimiento: 'Paint run', 'Fuga en sello de parabrisas': 'Windshield seal leak', 'Fuga en sello de puerta': 'Door seal leak', 'Holgura en cofre': 'Hood gap', 'Holgura en puerta': 'Door gap', 'Rayón en caja': 'Scratch on bed', 'Rayón en puerta': 'Scratch on door', 'Rayón en puerta trasera': 'Scratch on rear door', 'Soldadura incompleta': 'Incomplete weld', 'Torque fuera de rango': 'Torque out of range' };
+export function exShow(e: Exception, es: boolean): { text: string; where: string } {
+ if (es) return { text: e.text[0], where: e.where };
+ let text = e.text[1];
+ for (const [k, v] of Object.entries(DEFECT_EN)) text = text.replace(' · ' + k, ' · ' + v);
+ return { text, where: [e.linea, e.fecha, SHIFT_EN_X[e.turno] ?? e.turno, ...(e.lote ? ['batch ' + e.lote] : [])].join(' · ') };
+}
 // Excepción → incidencia de Relevo. Relevo pide lote de 3 caracteres o más; un paro no tiene lote.
 export function exToFolio(e: Exception, note = '') {
  const sev: 'Mayor' | 'Menor' = e.severity === 'alta' ? 'Mayor' : 'Menor';

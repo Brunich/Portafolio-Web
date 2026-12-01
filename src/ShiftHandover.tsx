@@ -5,7 +5,7 @@ import './shift-handover.css';
 // Entrega de turno: tablero de incidencias de calidad (abierta → en curso → cerrada) con bitácora tipo consola.
 // Sólo se cierra con responsable y foto de evidencia; cada severidad tiene su tiempo máximo (SLA)
 // y al final sale el resumen para el siguiente turno. Se guarda en este navegador.
-import { closeStats, exportRows, fmtHours, SEV_EN, RANK, SLA, H, sample, sampleLog, shiftNow, canMove, pendingOf, nextId, validLot, summaryText, isLate, repeats, DEFAULT_CONFIG, TURNO_KEY as KEY, INBOX_KEY, takeInbox } from './turno-logic';
+import { closeStats, exportRows, fmtHours, SEV_EN, RANK, SLA, H, sample, sampleLog, logShow, shiftNow, canMove, pendingOf, nextId, validLot, summaryText, isLate, repeats, DEFAULT_CONFIG, TURNO_KEY as KEY, INBOX_KEY, takeInbox } from './turno-logic';
 import type { Status, Sev, Incident, Log, Config, Handover, InboxItem } from './turno-logic';
 type Saved = { items: Incident[]; log: Log[]; cfg?: Config; handovers?: Handover[] };
 const load = (): Saved => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? ''); if (Array.isArray(v.items)) return v; } catch { /* ejemplo */ } const items = sample(); return { items, log: sampleLog(items) }; };
@@ -249,7 +249,7 @@ export default function ShiftHandover({ lang }: { lang: 'es' | 'en' }) {
     <header><TerminalWindow size={16}/><span>{t('bitácora', 'log')} · {shift.name.toLowerCase()}</span><i/><i/><i/></header>
     <ol ref={consoleEnd} aria-live="polite">
      <li className="sh-prompt"><time>{clock(now)}</time><span>$</span><b className="sh-cursor"/></li>
-     {log.map((l, n) => <li key={l.at + l.id + n} className={`t-${l.tone}`}><time>{clock(l.at)}</time><span>{l.id}</span><p>{l.text}</p></li>)}
+     {log.map((l, n) => <li key={l.at + l.id + n} className={`t-${l.tone}`}><time>{clock(l.at)}</time><span>{l.id}</span><p>{logShow(l.text, es)}</p></li>)}
     </ol>
    </aside>
   </div>
