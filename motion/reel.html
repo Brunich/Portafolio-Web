@@ -163,7 +163,7 @@ function sIntro(g, u, t) {
  backdrop(g);
  const out = seg(u, 5.2, 5.7);
  ['Desarrollo web,', 'datos y', 'automatización.'].forEach((l, i) => rise(g, l, 150, 300 + i * 100, seg(u, .25 + i * .12, 1.0 + i * .12), { f: 'Disp', size: 96 }, out));
- const io = { size: 28, c: P.muted }, il = wrap(g, 'Estudiante de Ingeniería en Software en la UANL. Hago aplicaciones que puedes probar aquí mismo.', 760, io);
+ const io = { size: 28, c: P.muted }, il = wrap(g, 'Estudiante de Ingeniería en Software en la UANL. Las apps se prueban aquí mismo, con datos de ejemplo.', 760, io);
  il.forEach((l, i) => { const k = E.outCubic(seg(u, 1.0 + i * .1, 1.6 + i * .1)); T(g, l, 150, 610 + i * 40 + (1 - k) * 14, { ...io, a: k * (1 - out) }); });
  const kb = E.outExpo(seg(u, 1.5, 2.1)); g.save(); g.globalAlpha *= kb * (1 - out); g.translate(0, (1 - kb) * 16);
  box(g, 150, 740, 200, 52, P.acc, P.acc); T(g, 'Ver proyectos', 178, 772, { size: 17, w: 600, c: '#ffffff' }); arrow(g, 322, 766, '#ffffff', 'd', 7, 1.8);
@@ -196,18 +196,6 @@ function sIntro(g, u, t) {
  });
  g.restore();
  const kp = E.inOutCubic(seg(u, 3.0, 3.5)); pointer(g, lerp(1560, 1420, kp), lerp(900, LY + RH + 20, kp), 0, seg(u, 3.0, 3.15) * (1 - out));
-}
-
-// ——— Lo que hay en el portafolio ———
-function sMani(g, u, t) {
- backdrop(g);
- const out = seg(u, 2.75, 3.15);
- rise(g, 'Útiles para el mercado.', 150, 440, seg(u, .3, 1.0), { f: 'Disp', size: 140 }, out);
- rise(g, 'Para negocios y manufactura, y un juego.', 150, 560, seg(u, .55, 1.2), { size: 44 }, out);
- const note = 'Las apps se prueban aquí mismo, con datos de ejemplo.', kn = seg(u, 1.3, 2.3), nm = { size: 22, c: P.muted };
- const s = typed(note, kn);
- T(g, s, 150, 680, { ...nm, a: 1 - out });
- if (kn > 0 && out === 0) caret(g, 150 + TW(g, s, nm), 680, 22, t, kn < 1);
 }
 
 // ——— 01 · Entrega de turno ———
@@ -645,15 +633,12 @@ function sMore(g, u, t) {
 }
 
 // ——— Cierre ———
+// Sólo la dirección del sitio: ninguna frase.
 function sOutro(g, u, t) {
  backdrop(g);
- rise(g, 'Bruno Salas', 150, 450, seg(u, .3, 1.1), { f: 'Disp', size: 190 }, 0, .04);
- rise(g, 'Busco prácticas y también', 150, 580, seg(u, .6, 1.3), { f: 'Disp', size: 66 });
- rise(g, 'tomo encargos.', 150, 660, seg(u, .72, 1.42), { f: 'Disp', size: 66 });
- const kr = E.outExpo(seg(u, 1.3, 1.9)); rule(g, 150, 760, (W - 300) * kr, P.ink);
- const items = [['WEB', 'bruno-portfolio-azure.vercel.app'], ['CÓDIGO', 'github.com/Brunich'], ['CORREO', 'Brunich99@gmail.com']], cw = (W - 300) / 3;
- items.forEach(([k, v], i) => { const kc = seg(u, 1.6 + i * .2, 2.4 + i * .2), x = 150 + i * cw;
-  T(g, typed(k, kc * 2), x, 802, { size: 13, w: 700, c: P.muted, sp: 2 }); T(g, typed(v, kc), x, 844, { size: 27, w: 500 }); });
+ const kc = seg(u, .5, 1.5), m = { size: 72, f: 'Disp' };
+ T(g, typed('bruno-portfolio-azure.vercel.app', kc), 150, 470, m);
+ if (kc > 0) caret(g, 150 + TW(g, typed('bruno-portfolio-azure.vercel.app', kc), m), 470, 72, t, kc < 1);
 }
 
 // ——— Montaje ———
@@ -662,14 +647,13 @@ function sOutro(g, u, t) {
 const TR = .6;
 const SCENES = [
  { d: 6.2, f: sIntro },
- { d: 3.6, f: sMani, tr: 'diag' },
  { d: 7.2, f: sTurno, tr: 'rows', hud: ['01 / 07', 'entrega-de-turno'] },
  { d: 6.6, f: sPlanta, tr: 'diag', hud: ['02 / 07', 'planta'] },
  { d: 6.4, f: sInv, tr: 'rows', hud: ['04 / 07', 'inventario'] },
  { d: 7.4, f: sCSV, tr: 'slats', hud: ['05 / 07', 'analizador-csv'] },
  { d: 7.0, f: sNFC, tr: 'slats', hud: ['07 / 07', 'club-nfc'] },
  { d: 4.2, f: sMore, tr: 'diag' },
- { d: 6.6, f: sOutro, tr: 'rows' },
+ { d: 3.4, f: sOutro, tr: 'rows' },
 ];
 { let a = 0; for (const s of SCENES) { s.a = a; s.b = a + s.d; a = s.b - TR; } }
 const DUR = SCENES[SCENES.length - 1].b;
