@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { DEMO, menuLink, readMenu, money, FLAGS, chipFor, stripDesc, linkBytes } from './menu-logic';
 import type { Item, MenuData } from './menu-logic';
 export { DEMO, menuLink } from './menu-logic';
-import { Plus, Minus, WhatsappLogo, Trash, Leaf, Fire } from '@phosphor-icons/react';
+import { Plus, Minus, Trash } from '@phosphor-icons/react';
 import { Qr, COLORS } from './Stamp';
+import { inkFor } from './sellos-logic';
 import './menu.css';
 
 // Menú digital: el mismo chip NFC (o un QR en la mesa) abre la carta; el cliente arma su pedido
@@ -24,7 +25,7 @@ export function MenuPage({ lang }: { lang: Lang }) {
  const add = (name: string, d: number) => setOrder(o => { const n = Math.max(0, (o[name] ?? 0) + d); const next = { ...o, [name]: n }; if (!n) delete next[name]; return next; });
  const text = [`${t('Hola', 'Hi')} ${menu.n}, ${t('quiero pedir', 'I would like to order')}${mesa ? ` (${t('mesa', 'table')} ${mesa})` : ''}:`, ...Object.entries(order).map(([name, n]) => `• ${n} × ${name}`), `${t('Total', 'Total')}: ${money(total)}`].join('\n');
 
- return <main className="mn-page" aria-label={t('Menú', 'Menu')} style={{ ['--c' as string]: `#${menu.c}` }}>
+ return <main className="mn-page" aria-label={t('Menú', 'Menu')} style={{ ['--c' as string]: `#${menu.c}`, ['--ink' as string]: `#${inkFor(menu.c)}` }}>
   <header className="mn-head">
    <span className="mn-logo">{menu.n.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()}</span>
    <div><h1>{menu.n}</h1><p>{mesa ? t(`Mesa ${mesa} · `, `Table ${mesa} · `) : ''}{t('Elige y manda tu pedido por WhatsApp', 'Pick and send your order via WhatsApp')}</p></div>
@@ -33,14 +34,14 @@ export function MenuPage({ lang }: { lang: Lang }) {
   {menu.s.map(([name, items], i) => <section key={name} id={`mn-${i}`} className="mn-sec">
    <h2>{name}</h2>
    {items.map(([item, price, desc, flags], j) => <article key={item} className="mn-item" style={{ ['--i' as string]: j }}>
-    <div><h3>{item}</h3>{desc && <p>{desc}</p>}{flags && <ul className="mn-flags">{[...flags].map(f => FLAGS[f] && <li key={f} className={`f-${f}`}>{f === 'v' ? <Leaf size={12} weight="fill"/> : f === 'p' ? <Fire size={12} weight="fill"/> : null}{FLAGS[f][es ? 0 : 1]}</li>)}</ul>}</div>
+    <div><h3>{item}</h3>{desc && <p>{desc}</p>}{flags && <ul className="mn-flags">{[...flags].map(f => FLAGS[f] && <li key={f} className={`f-${f}`}>{FLAGS[f][es ? 0 : 1]}</li>)}</ul>}</div>
     <div className="mn-buy"><b>{money(price)}</b>{order[item] ? <span className="mn-qty"><button aria-label={t('Quitar uno', 'Remove one')} onClick={() => add(item, -1)}><Minus size={14} weight="bold"/></button><em>{order[item]}</em><button aria-label={t('Agregar otro', 'Add another')} onClick={() => add(item, 1)}><Plus size={14} weight="bold"/></button></span> : <button className="mn-add" aria-label={`${t('Agregar', 'Add')} ${item}`} onClick={() => add(item, 1)}><Plus size={16} weight="bold"/></button>}</div>
    </article>)}
   </section>)}
   {count > 0 && <div className={`mn-cart${open ? ' open' : ''}`}>
    {open && <div className="mn-cart-list"><ul>{Object.entries(order).map(([name, n]) => <li key={name}><span>{n} × {name}</span><button aria-label={t('Quitar', 'Remove')} onClick={() => add(name, -n)}><Trash size={15}/></button></li>)}</ul></div>}
    <button className="mn-cart-sum" onClick={() => setOpen(o => !o)}>{t(`${count} en tu pedido`, `${count} in your order`)} · <b>{money(total)}</b></button>
-   {menu.w ? <a className="mn-send" href={`https://wa.me/${menu.w}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><WhatsappLogo size={19} weight="fill"/>{t('Pedir', 'Order')}</a> : <span className="mn-send off">{t('Menú de ejemplo', 'Sample menu')}</span>}
+   {menu.w ? <a className="mn-send" href={`https://wa.me/${menu.w}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">{t('Pedir', 'Order')}</a> : <span className="mn-send off">{t('Menú de ejemplo', 'Sample menu')}</span>}
   </div>}
   <footer className="st-foot"><a href="/proyectos/club-nfc" data-title={t('NFC para negocios', 'NFC for businesses')}>{t('Hecho por Bruno Salas', 'Made by Bruno Salas')}</a></footer>
  </main>;

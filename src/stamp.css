@@ -1,76 +1,149 @@
-/* Tarjeta de sellos: la página que abre el chip y el armador para el negocio. */
-.st-card{--c:oklch(from #9b87ff l calc(c * var(--k-chroma,1)) calc(h + var(--k-hue,0)));position:relative;width:100%;max-width:380px;padding:20px 20px 16px;border-radius:24px;color:#fff;overflow:hidden;
- background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--c) 92%,#fff 8%),color-mix(in srgb,var(--c) 55%,oklch(from #1a0f24 l calc(c * var(--k-chroma,1)) calc(h + var(--k-hue,0)))) 70%);
- box-shadow:0 30px 70px color-mix(in srgb,var(--c) 30%,#0000),inset 0 1px 0 #ffffff40;animation:st-card-in .8s cubic-bezier(.16,1,.3,1) both}
-.st-card::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#ffffff2e 45%,transparent 60%);transform:translateX(-120%);animation:st-shine 2.6s cubic-bezier(.65,0,.35,1) .6s both;pointer-events:none}
-.st-card-top{display:flex;align-items:center;gap:12px}
-.st-logo{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:#fffffff0;color:color-mix(in srgb,var(--c) 70%,#000);font:800 15px/1 var(--display,var(--font)),sans-serif}
-.st-card-top strong{display:block;font:700 19px/1.15 var(--display,var(--font)),sans-serif}
-.st-card-top small{font-size:12px;opacity:.85}
-.st-count{margin-left:auto;font:800 30px/1 var(--display,var(--font)),sans-serif}
-.st-count span{font-size:16px;opacity:.75}
-.st-stamps{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:10px;margin:20px 0 14px}
-.st-stamps span{aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:2px dashed #ffffff80;font-size:15px;color:#ffffffb3}
-.st-stamps span.on{border:0;background:#fff;color:color-mix(in srgb,var(--c) 75%,#000);font-weight:800;box-shadow:0 6px 14px #0003;animation:st-on .45s cubic-bezier(.34,1.56,.64,1) calc(.25s + var(--i) * 45ms) both}
-.st-stamps span.fresh{animation:st-fresh 1s cubic-bezier(.34,1.56,.64,1) .7s both;position:relative}
-.st-stamps span.fresh::after{content:'';position:absolute;inset:-6px;border-radius:50%;border:2px solid #fff;animation:st-ring 1s ease-out 1.1s both}
-.st-prize{margin:0;font-size:13.5px;opacity:.95}
-@keyframes st-card-in{from{opacity:0;transform:translateY(30px) rotateX(18deg) scale(.96)}}
-@keyframes st-shine{to{transform:translateX(120%)}}
-@keyframes st-on{from{transform:scale(.4);opacity:0}}
-@keyframes st-fresh{0%{transform:scale(2.2) rotate(-18deg);opacity:0}60%{opacity:1}100%{transform:none}}
-@keyframes st-ring{from{opacity:1;transform:scale(.8)}to{opacity:0;transform:scale(1.7)}}
-html[data-motion=paused] .st-card,html[data-motion=paused] .st-card *,html[data-motion=paused] .st-card::after{animation:none!important}
-@media(prefers-reduced-motion:reduce){.st-card,.st-card *,.st-card::after{animation:none!important}}
+/* Tarjeta de sellos (/sello y armador /nfc): cartulina impresa. La marca y los sellos van en el color del negocio, el papel no cambia. */
+.st-card{--paper:#f3ebdc;--brand:#7a4a2a;--print:#5e3820;container-type:inline-size;position:relative;width:100%;max-width:380px;display:grid;gap:5cqi;padding:6.5% 6% 5.5%;border-radius:9px;color:var(--print);
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .27 0 0 0 0 .16 .45 0 0 0 -.19'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"),var(--paper);
+ box-shadow:0 0 0 .5px rgba(70,45,20,.35),0 1px 1px rgba(30,15,5,.25),0 10px 22px -12px rgba(0,0,0,.6)}
+/* Kraft: fibras más oscuras y más grano, como cartón reciclado */
+.st-card.kraft{--paper:#c9a377;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7 1.3' numOctaves='3' seed='12' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .19 0 0 0 0 .08 .9 0 0 0 -.36'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23k)'/%3E%3C/svg%3E"),var(--paper)}
+/* Filete impreso a 10 px del troquel */
+.st-card::before{content:'';position:absolute;inset:8px;border:1px solid var(--print);border-radius:4px;opacity:.32;pointer-events:none}
+.st-defs{position:absolute;width:0;height:0;overflow:hidden}
+.st-card-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:3.4cqi;padding-bottom:4cqi;border-bottom:1px solid var(--print)}
+.st-logo{display:block;width:clamp(22px,12.5cqi,48px);color:var(--print)}
+.st-logo svg{display:block;width:100%;height:auto;overflow:visible}
+.st-card .st-ini{font:600 36px 'Source Serif 4 Variable',Georgia,serif;letter-spacing:-1px;fill:currentColor}
+.st-card-top div{min-width:0}
+.st-card-top strong{display:block;font:640 clamp(14px,8.4cqi,30px)/1 'Source Serif 4 Variable',Georgia,serif;font-variation-settings:'opsz' 60;letter-spacing:-.018em;overflow-wrap:anywhere}
+.st-card-top small{display:block;margin-top:1.6cqi;font:600 clamp(7px,2.6cqi,11px)/1 'JetBrains Mono Variable',ui-monospace,monospace;letter-spacing:.18em;white-space:nowrap;text-transform:uppercase}
+.st-count{align-self:start;font:600 clamp(10px,4.6cqi,18px)/1 'JetBrains Mono Variable',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.st-count span{font-size:.72em}
+.st-stamps{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:3.6cqi 3cqi}
+.st-stamps>span{position:relative;aspect-ratio:1;min-width:0}
+/* Casillas impresas: aro fino y el número, como en la tarjeta de cartón */
+.st-slot{display:block;width:100%;height:100%;fill:none;stroke:var(--print);stroke-width:1.5;opacity:.6}
+.st-slot text{fill:var(--print);stroke:none;font:500 24px 'JetBrains Mono Variable',ui-monospace,monospace}
+/* Bajo un sello el número casi desaparece: si no, se cruza con las iniciales */
+.st-stamps .on .st-slot text{opacity:.08}
+.st-stamps .prize .st-slot{opacity:.85;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.st-stamps .prize .st-slot circle+circle{stroke-width:1}
+/* Tinta del sello: multiplica sobre el papel, así el aro impreso se ve debajo */
+.st-ink{position:absolute;inset:-8%;width:116%;height:116%;overflow:visible;color:var(--brand);opacity:var(--o,.85);mix-blend-mode:multiply;transform:translate(var(--x,0),var(--y,0)) rotate(var(--r,0deg))}
+.st-ink .st-arc{font:700 10px 'JetBrains Mono Variable',ui-monospace,monospace;fill:currentColor}
+.st-ink .st-ini{font-size:30px;font-weight:700}
+.st-prize{margin:0;font:italic 400 clamp(10px,4.3cqi,16px)/1.3 'Source Serif 4 Variable',Georgia,serif}
+.st-prize b{font-weight:650}
+.st-stamps .on .st-ink{animation:st-on .4s ease-out calc(.1s + var(--i) * 50ms) backwards}
+/* El golpe: baja girando, se aplasta contra el papel, rebota apenas y la tinta húmeda se asienta más clara */
+.st-stamps .fresh .st-ink{animation:st-press 1.2s var(--drop,.5s) backwards}
+@keyframes st-on{from{opacity:0}}
+@keyframes st-press{
+ 0%{opacity:0;transform:translate(var(--x,0),var(--y,0)) rotate(calc(var(--r,0deg) - 16deg)) scale(1.5);animation-timing-function:cubic-bezier(.55,0,.9,.45)}
+ 18%{opacity:1;transform:translate(var(--x,0),var(--y,0)) rotate(var(--r,0deg)) scale(1.09,.86);animation-timing-function:cubic-bezier(.2,.8,.3,1)}
+ 30%{transform:translate(var(--x,0),var(--y,0)) rotate(var(--r,0deg)) scale(.97,1.03)}
+ 40%{opacity:1;transform:translate(var(--x,0),var(--y,0)) rotate(var(--r,0deg)) scale(1)}
+ 100%{opacity:var(--o,.85)}}
+html[data-motion=paused] .st-card *{animation:none!important}
+@media(prefers-reduced-motion:reduce){.st-card *{animation:none!important}}
 
 /* Página del cliente: pantalla completa, sin la barra del portafolio */
-.st-page{--c:oklch(from #9b87ff l calc(c * var(--k-chroma,1)) calc(h + var(--k-hue,0)));position:relative;min-height:100svh;display:flex;flex-direction:column;align-items:center;gap:22px;padding:max(28px,6svh) 20px 24px;overflow:hidden;background:#130f1b;color:#f5f2ec;font-family:var(--font)}
-.st-glow{position:absolute;inset:-30% -30% auto;height:80%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 45%,#0000),#0000);filter:blur(10px);pointer-events:none;z-index:0}
-.st-page>*{position:relative;z-index:1}
-.st-msg{text-align:center;max-width:380px;animation:st-up .7s cubic-bezier(.16,1,.3,1) .9s both}
-.st-msg h1{font:800 clamp(26px,7vw,34px)/1.1 var(--display,var(--font)),sans-serif;letter-spacing:-.02em}
-.st-msg p{margin-top:8px;color:oklch(from #d7d2e4 l calc(c * var(--k-chroma,1)) calc(h + var(--k-hue,0)));font-size:16px;line-height:1.5}
+.st-page{min-height:100svh;display:flex;flex-direction:column;align-items:center;gap:22px;padding:max(28px,6svh) 20px 24px;background:#1b1210;color:#f6ebdd;font-family:var(--font)}
+.st-msg{text-align:center;max-width:380px}
+.st-msg h1{font:italic 700 clamp(26px,7vw,32px)/1.15 Georgia,'Times New Roman',serif}
+.st-msg p{margin-top:8px;color:#c4ab98;font-size:16px;line-height:1.5}
 .st-msg .st-btn{margin-top:18px}
 .st-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}.st-row .st-btn{margin:0}
-.st-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 20px;border-radius:14px;border:0;background:var(--c);color:var(--k-ink,#150f22);font:700 15px var(--font);cursor:pointer;text-decoration:none;transition:transform .2s,filter .2s}
-.st-btn:hover{transform:translateY(-2px);filter:brightness(1.07)}
-.st-btn:disabled{opacity:.6;cursor:default;transform:none}
-.st-btn.ghost{background:transparent;color:inherit;border:1px solid #ffffff33}
-.st-links{display:flex;flex-direction:column;gap:10px;width:100%;max-width:380px;animation:st-up .7s cubic-bezier(.16,1,.3,1) 1.05s both}
-.st-demo{min-height:44px;padding:8px 16px;border-radius:12px;border:1px dashed #ffffff4d;background:transparent;color:oklch(from #d7d2e4 l calc(c * var(--k-chroma,1)) calc(h + var(--k-hue,0)));font:600 13.5px var(--font);cursor:pointer}
-.st-foot{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:oklch(from #a49fb5 l calc(c * var(--k-chroma,1)) calc(h + var(--k-hue,0)));text-align:center}
-.st-foot a{color:oklch(from #c9c3d9 l calc(c * var(--k-chroma,1)) calc(h + var(--k-hue,0)));text-decoration:underline;text-underline-offset:3px}
-@keyframes st-up{from{opacity:0;transform:translateY(14px)}}
-html[data-motion=paused] .st-msg,html[data-motion=paused] .st-links{animation:none}
+.st-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:3px;border:1px solid #f6ebdd66;background:var(--c,#7a4a2a);color:var(--ink,#f6ebdd);font:700 15px var(--font);cursor:pointer;text-decoration:none}
+.st-btn:hover{border-color:#f6ebdd}
+.st-btn:disabled{opacity:.55;cursor:default}
+.st-btn.ghost{background:transparent;color:inherit}
+.st-btn:focus-visible,.st-demo:focus-visible{outline:2px solid #f6ebdd;outline-offset:2px}
+.st-links{display:flex;flex-direction:column;gap:10px;width:100%;max-width:380px}
+.st-demo{min-height:44px;padding:0 16px;border-radius:3px;border:1px dashed #f6ebdd66;background:transparent;color:#c4ab98;font:600 14px var(--font);cursor:pointer}
+.st-foot{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:#c4ab98;text-align:center}
+.st-foot a{color:#f6ebdd;text-decoration:underline;text-underline-offset:3px}
+.st-pin{display:block;margin:14px auto 0;width:140px;min-height:48px;text-align:center;letter-spacing:.4em;font:700 20px var(--mono,monospace);border-radius:3px;border:1px solid #f6ebdd66;background:#120b09;color:#f6ebdd}
+.st-page .st-err{color:#f0a0a8;font-size:14px}
 
-/* Armador para el negocio */
+/* Armador */
 .st-setup{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:clamp(28px,5vw,64px);align-items:start}
 .st-form{display:grid;gap:16px}
-.st-form label,.st-form legend{display:grid;gap:7px;font-size:13px;font-weight:600;color:var(--muted,oklch(from #b8b0c7 l calc(c * var(--k-chroma,1)) calc(h + var(--k-hue,0))))}
-.st-form input,.st-form select{min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid var(--line,oklch(from #3b2f51 l calc(c * var(--k-chroma,1)) calc(h + var(--k-hue,0))));background:var(--surface,oklch(from #241c31 l calc(c * var(--k-chroma,1)) calc(h + var(--k-hue,0))));color:var(--text,#f3f1ea);font:500 15px var(--font)}
-.st-form input:focus,.st-form select:focus{outline:2px solid oklch(from #9b87ff l calc(c * var(--k-chroma,1)) calc(h + var(--k-hue,0)));outline-offset:1px}
+.st-form label,.st-form legend{display:grid;gap:7px;font-size:13px;font-weight:600;color:var(--muted,#5d5f58)}
+.st-form input,.st-form select{min-height:44px;padding:8px 12px;border-radius:3px;border:1px solid var(--line-strong,var(--line,#8a8573));background:var(--surface,#f7f5ef);color:var(--text,#1c1d1a);font:500 15px var(--font)}
+.st-form input:focus-visible,.st-form select:focus-visible{outline:2px solid var(--text,#1c1d1a);outline-offset:1px}
 .st-two{display:grid;grid-template-columns:150px 1fr;gap:12px}
-.st-form fieldset{border:0;padding:0;margin:0;display:flex;gap:10px;flex-wrap:wrap}
-.st-form legend{margin-bottom:8px}
-.st-form fieldset button{width:38px;height:38px;border-radius:50%;border:2px solid transparent;cursor:pointer;box-shadow:inset 0 0 0 3px var(--bg,oklch(from #181320 l calc(c * var(--k-chroma,1)) calc(h + var(--k-hue,0))))}
-.st-form fieldset button[aria-pressed=true]{border-color:#fff}
-.st-out{display:grid;gap:16px;justify-items:stretch;position:sticky;top:100px}
+.st-form fieldset{border:0;padding:0;margin:0;display:flex;gap:8px;flex-wrap:wrap}
+.st-form legend{margin-bottom:8px;width:100%}
+.st-form fieldset button{width:44px;height:44px;border-radius:3px;border:1px solid var(--line-strong,#8a8573);cursor:pointer}
+.st-form fieldset button[aria-pressed=true]{outline:2px solid var(--text,#1c1d1a);outline-offset:2px}
+.st-out{display:grid;gap:14px;justify-items:stretch;position:sticky;top:100px;--c:var(--text,#1c1d1a);--ink:var(--bg,#efece4)}
 .st-out .st-card{justify-self:center}
 .st-linkbox{display:flex;gap:8px}
-.st-linkbox input{flex:1;min-width:0;min-height:48px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,oklch(from #3b2f51 l calc(c * var(--k-chroma,1)) calc(h + var(--k-hue,0))));background:#130f19;color:#d9d4e1;font:500 12.5px ui-monospace,Consolas,monospace}
-.st-out .st-btn{--c:oklch(from #9b87ff l calc(c * var(--k-chroma,1)) calc(h + var(--k-hue,0)))}
+.st-linkbox input{flex:1;min-width:0;min-height:44px;padding:8px 12px;border-radius:3px;border:1px solid var(--line-strong,#8a8573);background:var(--surface,#f7f5ef);color:var(--text,#1c1d1a);font:500 12.5px var(--mono,ui-monospace,Consolas,monospace)}
+.st-out .st-btn{background:var(--text,#1c1d1a);color:var(--bg,#efece4);border-color:var(--text,#1c1d1a)}
+.st-out .st-btn.ghost{background:transparent;color:var(--text,#1c1d1a);border-color:var(--line-strong,#8a8573)}
+.st-out .st-btn:focus-visible{outline-color:var(--text,#1c1d1a)}
 .st-actions{display:grid;gap:10px}
-.st-hint{font-size:13.5px;line-height:1.55;color:var(--muted,oklch(from #b8b0c7 l calc(c * var(--k-chroma,1)) calc(h + var(--k-hue,0))))}
-.st-ok{color:#8ff0cf;font-size:14px}.st-err{color:#ffb2a3;font-size:14px}
-.st-print{display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:center;padding:12px;border:1px solid var(--line,oklch(from #3b2f51 l calc(c * var(--k-chroma,1)) calc(h + var(--k-hue,0))));border-radius:16px}
-.st-qr{background:#fff;border-radius:10px;padding:4px;line-height:0}
+.st-hint,.st-chip,.st-ok,.st-out .st-err{margin:0;font-size:13.5px;line-height:1.45;color:var(--muted,#5d5f58)}
+.st-ok,.st-out .st-err{color:var(--text,#1c1d1a)}
+.st-print{display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:center;padding:12px;border:1px solid var(--line,#cdc8bb);border-radius:3px}
+.st-qr{background:#fff;padding:4px;line-height:0}
 .st-qr svg{width:100%;height:auto}
-.st-print p{font-size:13px;line-height:1.5;color:var(--muted,oklch(from #b8b0c7 l calc(c * var(--k-chroma,1)) calc(h + var(--k-hue,0))))}
+.st-print p{margin:0;font-size:13px;line-height:1.5;color:var(--muted,#5d5f58)}
 @media(max-width:860px){.st-setup{grid-template-columns:1fr}.st-out{position:static}.st-two{grid-template-columns:1fr}}
-.st-pin{display:block;margin:14px auto 0;width:140px;min-height:48px;text-align:center;letter-spacing:.4em;font:800 20px var(--font);border-radius:14px;border:1px solid #ffffff33;background:#0c0914;color:#fff}
-.st-err{color:#ffb2c3!important;font-size:14px!important}
-.st-chip{margin:-4px 0 0;font-size:13px;color:var(--ok,#357044)}.st-chip.no{color:var(--warn,#856010)}
-/* Sello de tinta: aro doble con las iniciales del negocio, girado un poco como si lo pusieran a mano */
-.st-stamps span.on{background:color-mix(in srgb,var(--c) 30%,oklch(from #231c35 l calc(c * var(--k-chroma,1)) calc(h + var(--k-hue,0))));border:2px solid #f4f0f7d9;box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--c) 30%,oklch(from #231c35 l calc(c * var(--k-chroma,1)) calc(h + var(--k-hue,0)))),inset 0 0 0 5px #f4f0f773,0 6px 14px #0003;color:#f4f0f7}
-.st-stamps span.on i{font:800 clamp(11px,3.2vw,15px)/1 var(--display,var(--font)),sans-serif;font-style:normal;letter-spacing:.04em;transform:rotate(var(--r,0deg));opacity:.92}
-.st-stamps span.prize:not(.on){border-style:solid;border-color:#ffffffa6;font-size:18px;color:#fff}
+
+/* Sticker NTAG213: PET blanco translúcido, bobina de cobre grabada y el chip sobre el puente. Luz desde arriba a la izquierda. */
+.nfc-sticker{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(.6px 1px .4px rgba(40,22,8,.35)) drop-shadow(2px 4px 5px rgba(40,22,8,.2))}
+.nfc-pet{fill:#f4f1ea;fill-opacity:.93}
+.nfc-edge{fill:none;stroke:rgba(70,50,30,.22);stroke-width:.7}
+.nfc-coil,.nfc-coil-under{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.nfc-coil{stroke:#b9763d;stroke-width:1.1}
+.nfc-coil-under{stroke:#6d4119;stroke-width:1.1;opacity:.35;transform:translate(.35px,.45px)}
+.nfc-bridge{stroke:#d9cdb7;stroke-width:3.4;stroke-linecap:round;opacity:.95}
+.nfc-die{fill:#2a2420;stroke:#8e6a44;stroke-width:.6}
+.nfc-sheen{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;opacity:.45}
+
+/* Celular desde arriba. --pw es su ancho: todo lo demás sale de ahí para servir en /nfc y en la portada */
+.ph{--rim:inset 0 0 0 1px rgba(255,255,255,.2),inset 0 0 0 calc(var(--pw) * .013) #2c2a27;--lift:14px 24px 30px -8px rgba(45,25,8,.5),3px 6px 9px rgba(45,25,8,.22);
+ position:relative;width:var(--pw);padding:calc(var(--pw) * .032);border-radius:calc(var(--pw) * .15);background:linear-gradient(150deg,#4a4744,#1d1c1b 38%,#141312);box-shadow:var(--rim),var(--lift)}
+.ph::before{content:'';position:absolute;right:calc(var(--pw) * -.011);top:24%;width:calc(var(--pw) * .013);height:calc(var(--pw) * .17);border-radius:2px;background:#33312e}
+.ph-screen{position:relative;overflow:hidden;padding:calc(var(--pw) * .13) calc(var(--pw) * .05) calc(var(--pw) * .2);border-radius:calc(var(--pw) * .12);background:#17110e}
+/* Cámara perforada y un solo reflejo diagonal, tenue */
+.ph-screen::before{content:'';position:absolute;left:50%;top:calc(var(--pw) * .045);width:calc(var(--pw) * .042);aspect-ratio:1;translate:-50% 0;border-radius:50%;background:radial-gradient(circle at 35% 35%,#2c3442 0 18%,#050505 30%);box-shadow:0 0 0 1px #0c0a09}
+.ph-screen::after{content:'';position:absolute;inset:0;background:linear-gradient(118deg,rgba(255,255,255,.07) 0 34%,transparent 34.3%);pointer-events:none}
+.ph-note{margin:calc(var(--pw) * .045) 4px 0;color:#d9c8b4;font:500 clamp(12px,calc(var(--pw) * .045),14px)/1.4 var(--font);text-align:center}
+
+/* Gesto de /nfc: mostrador de encino claro, el sticker pegado y el celular que entra desde abajo. Estado final en reposo; la animación sólo trae el «desde». */
+.sg{container-type:inline-size;position:relative;overflow:hidden;padding-top:43%;border:1px solid var(--line,#cdc8bb);border-radius:3px;
+ background:radial-gradient(120% 90% at 12% 0%,rgba(255,244,222,.38),transparent 60%),linear-gradient(165deg,transparent 45%,rgba(50,25,6,.22)),
+  /* Nudo suave con sus anillos alargados en el sentido de la veta; otro más chico abajo a la izquierda */
+  radial-gradient(ellipse 13px 6px at 80% 27%,rgba(95,52,18,.42),rgba(95,52,18,.18) 55%,transparent 100%),
+  radial-gradient(ellipse 70px 17px at 80% 27%,transparent 30%,rgba(95,52,18,.13) 38%,transparent 47%,rgba(95,52,18,.09) 60%,transparent 70%,rgba(95,52,18,.06) 84%,transparent 95%),
+  radial-gradient(ellipse 8px 4px at 10% 82%,rgba(95,52,18,.32),transparent 100%),
+  radial-gradient(ellipse 44px 11px at 10% 82%,transparent 35%,rgba(95,52,18,.1) 48%,transparent 62%,rgba(95,52,18,.06) 78%,transparent 92%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='760'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.005 .1' numOctaves='4' seed='8' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .34 0 0 0 0 .19 0 0 0 0 .07 1.2 0 0 0 -.45'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E"),
+  repeating-linear-gradient(180deg,transparent 0 139px,rgba(70,38,12,.28) 139px 140px),#cfa878}
+.sg-tag{position:absolute;left:9cqi;top:7cqi;width:27cqi;aspect-ratio:1;rotate:-14deg}
+/* Ondas del campo: salen de la bobina al tocar y se apagan */
+.sg-tag i{position:absolute;inset:16%;border-radius:50%;border:1.5px solid rgba(150,80,25,.8);opacity:0;animation:sg-wave .95s cubic-bezier(.2,.6,.3,1) 1.05s backwards}
+.sg-tag i:nth-child(2){animation-delay:1.2s}.sg-tag i:nth-child(3){animation-delay:1.35s}
+.sg-hand{--pw:70cqi;position:relative;margin:0 0 -10cqi 23cqi;width:var(--pw);rotate:-2.5deg;animation:sg-tap 2.5s backwards}
+.sg-hand .ph{animation:ph-touch 2.5s backwards}
+.sg .st-stamps .on .st-ink{animation:none}
+.sg .st-stamps .fresh .st-ink{--drop:1.1s}
+/* Anticipación hacia atrás, acercamiento que frena al tocar, y vuelta al reposo */
+@keyframes sg-tap{
+ 0%{transform:translate(8cqi,30cqi) rotate(6deg);animation-timing-function:cubic-bezier(.4,0,.6,1)}
+ 14%{transform:translate(9cqi,34cqi) rotate(7deg);animation-timing-function:cubic-bezier(.55,0,.1,1)}
+ 42%{transform:translate(-9cqi,-31cqi) rotate(-2deg);animation-timing-function:linear}
+ 64%{transform:translate(-9cqi,-31cqi) rotate(-2deg);animation-timing-function:cubic-bezier(.3,0,.15,1)}}
+/* Al tocar baja la sombra (más cerca de la mesa) y vibra tres veces */
+@keyframes ph-touch{
+ 0%,14%{box-shadow:var(--rim),24px 40px 44px -8px rgba(45,25,8,.38),6px 10px 14px rgba(45,25,8,.18)}
+ 42%{transform:none;box-shadow:var(--rim),3px 5px 8px -2px rgba(45,25,8,.55),1px 2px 3px rgba(45,25,8,.35)}
+ 43.5%{transform:translateX(-1.5px) rotate(-.35deg)}
+ 45%{transform:translateX(1.4px) rotate(.3deg)}
+ 46.5%{transform:translateX(-.8px)}
+ 48%{transform:none}
+ 64%{box-shadow:var(--rim),3px 5px 8px -2px rgba(45,25,8,.55),1px 2px 3px rgba(45,25,8,.35)}}
+@keyframes sg-wave{0%{opacity:0;transform:scale(.6)}12%{opacity:.85}100%{opacity:0;transform:scale(2.2)}}
+html[data-motion=paused] .sg *{animation:none!important}
+@media(prefers-reduced-motion:reduce){.sg *{animation:none!important}}

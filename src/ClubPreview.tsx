@@ -1,25 +1,24 @@
+import { CardFace, NfcSticker, Phone } from './Stamp';
+import type { Biz } from './Stamp';
 import './loyalty-demo.css';
 
-const GOAL = 8, DONE = 5;
+// Portada de la tarjeta de proyecto: barra de concreto de El Cerro, el sticker pegado y el celular que se acerca.
+// Al tocar vibra, salen las ondas y cae el quinto sello de 8. Anima una vez y se queda quieta.
 
-// Portada de la tarjeta de proyecto: caen cinco sellos de ocho, el último hueco es el premio y llega el WhatsApp.
-// Se queda en 5 de 8 para que se entienda qué falta y qué se gana, no una tarjeta ya llena.
-// En marcos altos cada parte dice dónde vive (Wallet y el chat del negocio), como en la demo.
+// Cerro de la Silla: las dos cumbres con la silla en medio, no una montaña cualquiera.
+const SILLA = 'M22 64 C27 61 31 56 35 52 L38.5 53.5 C42 47 44.5 41 47.5 37.5 C50 41 52 46 54.5 49 C57 47 59.5 41.5 63 32 C66 37.5 69.5 46 73 51 C75 55 77.5 60 80 64 Z';
+const Silla = () => <path d={SILLA}/>;
+const Logo = () => <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" strokeWidth="3"/><path d={SILLA} fill="currentColor" transform="translate(0 2)"/><path d="M20 70 H80" stroke="currentColor" strokeWidth="2"/></svg>;
+
 export default function ClubPreview({ lang }: { lang: 'es' | 'en' }) {
  const es = lang === 'es';
- return <div className="ld-preview-fit" aria-hidden="true"><div className="ld-preview">
-  <span className="ld-preview-chip">NFC<i/><i/></span>
-  <div className="ldp-wallet">
-   <small className="ldp-where">Wallet</small>
-   <div className="ld-pass">
-    <div className="ld-pass-top"><span className="ld-brand">EC</span><div><strong>El Cerro</strong><small>{es ? 'Restaurante · Monterrey' : 'Restaurant · Monterrey'}</small></div></div>
-    <div className="ld-stamps">{Array.from({ length: GOAL }, (_, i) => <span key={i} className={i < DONE ? 'got' : i === GOAL - 1 ? 'prize' : undefined} style={{ ['--i' as string]: i }}></span>)}</div>
-    <div className="ld-preview-foot"><b>{DONE} {es ? 'de' : 'of'} {GOAL}</b><span>{es ? 'Al llenarla: postre de la casa' : 'When full: house dessert'}</span></div>
-   </div>
-  </div>
-  <div className="ldp-chat">
-   <small className="ldp-where">WhatsApp · El Cerro</small>
-   <div className="ld-bubble"><p>{es ? '¿Qué tal estuvo todo hoy? Si te gustó, una reseña nos ayuda muchísimo.' : 'How was everything today? If you liked it, a review helps us a lot.'}</p><span className="ld-preview-btn">{es ? 'Dejar reseña en Google' : 'Leave a Google review'}</span><time>21:40</time></div>
-  </div>
+ const biz: Biz = { name: 'El Cerro', goal: 8, prize: es ? 'Postre de la casa' : 'House dessert', color: '8c2f1d', review: '', wa: '' };
+ return <div className="cp-fit" aria-hidden="true"><div className="cp">
+  <div className="cp-cup"><i/></div>
+  <div className="cp-tag"><i/><i/><i/><NfcSticker/></div>
+  <div className="cp-hand"><Phone>
+   <CardFace biz={biz} stamps={5} fresh={4} lang={lang} paper="kraft" mark={<Silla/>} logo={<Logo/>}/>
+   <p className="ph-note">{es ? 'Sello de hoy listo. Faltan 3.' : 'Today’s stamp is in. 3 to go.'}</p>
+  </Phone></div>
  </div></div>;
 }
