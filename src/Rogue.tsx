@@ -3,10 +3,10 @@ import { ArrowLeft, ArrowRight, X } from '@phosphor-icons/react';
 import type { Lang } from './content';
 import './rogue.css';
 
-// Capturas reales del juego (2560×1440, sin HUD), servidas a 800 y 1600 px sin recortar el 16:9.
+// Capturas reales del juego (2560×1440, sin HUD, sin recortar el 16:9). Se sirven a 640, 1280 y 2560 px (las de vídeo, a 1920): el pixel art del juego se dibuja a 1280×720, así que 1280 es su píxel exacto y 2560 el doble entero.
 // El pie siempre dice lugar / cámara / hora, para que se lea qué se está viendo.
 type T = [string, string];
-export type Shot = { file: string; place: T; cam: T; hour: T; alt: T };
+export type Shot = { file: string; place: T; cam: T; hour: T; alt: T; max?: number };
 const DAY: T = ['día', 'day'], LATE: T = ['tarde', 'afternoon'];
 
 export const COVER: Shot = { file: 'templo-tarde-alto', place: ['Templo', 'Temple'], cam: ['cámara alta', 'high camera'], hour: LATE, alt: ['Templo de columnas sobre el agua, con antorchas a lo largo del muelle de piedra, visto desde arriba al atardecer', 'A columned temple on the water, torches along the stone pier, seen from above at sunset'] };
@@ -31,18 +31,15 @@ export const TOP: Shot[] = [
  { file: 'c1-pueblo-noche-general', place: ['Pueblo', 'Village'], cam: C1, hour: NIGHT, alt: ['El pueblo de noche desde arriba: casas con las ventanas encendidas, farolas, una fogata y los puestos del mercado en el cruce', 'The village at night from above: houses with lit windows, street lamps, a campfire and market stalls at the crossroads'] },
  { file: 'c1-pueblo-tarde-general', place: ['Pueblo', 'Village'], cam: C1, hour: LATE, alt: ['El mismo cruce del pueblo al atardecer, con tejados rojos, árboles y banderines', 'The same village crossroads at sunset, with red roofs, trees and bunting'] },
  { file: 'c1-pueblo-tarde-cerca', place: ['Pueblo', 'Village'], cam: C1, hour: LATE, alt: ['De cerca: Null en la plaza empedrada junto a la fogata, bancos y un puesto de rayas', 'Close up: Null on the cobbled square by the campfire, benches and a striped stall'] },
- { file: 'c1-templo-tarde-general', place: ['Templo', 'Temple'], cam: C1, hour: LATE, alt: ['El templo al atardecer: la escalinata, la estatua y el muelle de piedra con antorchas sobre el agua', 'The temple at sunset: the steps, the statue and the stone pier with torches over the water'] },
- { file: 'c1-templo-tarde-muelle', place: ['Templo', 'Temple'], cam: C1, hour: LATE, alt: ['El muelle del templo más de cerca, con antorchas encendidas, franjas de musgo y el agua alrededor', 'The temple pier closer in, with lit torches, strips of moss and water all around'] },
  { file: 'c1-costa-tarde-acantilado', place: ['Costa', 'Coast'], cam: C1, hour: LATE, alt: ['Un camino de arena entre la hierba que bordea un acantilado de roca sobre el mar', 'A sand path through the grass running along a rock cliff above the sea'] },
- { file: 'c1-portal-tarde-medio', place: ['Portal', 'Portal'], cam: C1, hour: LATE, alt: ['El arco del portal con su cortina de píxeles, antorchas y Null delante, sobre la arena', 'The portal arch with its curtain of pixels, torches and Null in front, on the sand'] },
  { file: 'c1-lago-tarde-portal', place: ['Bosque del lago', 'Lake woods'], cam: C1, hour: LATE, alt: ['Un portal de piedra entre árboles altos, con Null en el camino de tierra', 'A stone portal among tall trees, with Null on the dirt path'] },
- { file: 'c1-excalibur-tarde-medio', place: ['Excalibur', 'Excalibur'], cam: C1, hour: LATE, alt: ['La espada clavada en una roca en medio del agua, un círculo de piedras y Null flotando entre cubos de luz', 'The sword stuck in a rock in the middle of the water, a ring of stones and Null floating among glowing cubes'] },
+ { file: 'c1-excalibur-tarde-general', place: ['Excalibur', 'Excalibur'], cam: C1, hour: LATE, alt: ['La espada clavada en su roca en medio del lago, con la fila de antorchas de colores, cubos de luz, un círculo de piedras, rayos de luz sobre el agua y Null debajo', 'The sword stuck in its rock in the middle of the lake, with the row of coloured torches, glowing cubes, a ring of stones, light shafts over the water and Null below'] },
  { file: 'c1-pilares-general', place: ['Ocho pilares', 'Eight pillars'], cam: C1, hour: DAY, alt: ['Pilares de piedra alrededor de una fuente octogonal con hierba, y Null en el centro', 'Stone pillars around an octagonal fountain with grass, and Null in the middle'] },
  { file: 'c1-pilares-cerca', place: ['Ocho pilares', 'Eight pillars'], cam: C1, hour: DAY, alt: ['De cerca: Null y su cubo acompañante junto a la columna de la fuente', 'Close up: Null and its companion cube by the fountain column'] },
 ];
 export const BODY: Shot[] = [
- { file: 'bodycam-cabezas', place: ['La apertura', 'The opening'], cam: ['bodycam', 'bodycam'], hour: ['acto I', 'act I'], alt: ['La fila de robots de la cinta gira la cabeza hacia Null; un rótulo dice 50 UNIDADES TE MIRAN', 'The line of robots on the belt turn their heads towards Null; a label reads 50 UNITS ARE WATCHING'] },
- { file: 'bodycam-pantalla', place: ['Su ficha', 'His record'], cam: ['bodycam', 'bodycam'], hour: ['acto I', 'act I'], alt: ['La pantalla de alta con NULL 0217, el letrero MIEDO y un error de registro', 'The intake screen with NULL 0217, the FEAR sign and a registry error'] },
+ { file: 'bodycam-cabezas', max: 1920, place: ['La apertura', 'The opening'], cam: ['bodycam', 'bodycam'], hour: ['acto I', 'act I'], alt: ['La fila de robots de la cinta gira la cabeza hacia Null; un rótulo dice 50 UNIDADES TE MIRAN', 'The line of robots on the belt turn their heads towards Null; a label reads 50 UNITS ARE WATCHING'] },
+ { file: 'bodycam-pantalla', max: 1920, place: ['Su ficha', 'His record'], cam: ['bodycam', 'bodycam'], hour: ['acto I', 'act I'], alt: ['La pantalla de alta con NULL 0217, el letrero MIEDO y un error de registro', 'The intake screen with NULL 0217, the FEAR sign and a registry error'] },
 ];
 
 // Vídeos grabados con el Movie Maker de Godot: imagen y sonido del juego, sin montaje encima.
@@ -70,11 +67,12 @@ function ClipVideo({ c, lang }: { c: Clip; lang: Lang }) {
 }
 
 export function ShotImg({ s, lang, sizes, eager }: { s: Shot; lang: Lang; sizes: string; eager?: boolean }) {
- const set = (ext: string) => `/media/rogue/${s.file}-800.${ext} 800w, /media/rogue/${s.file}-1600.${ext} 1600w`;
+ const top = s.max ?? 2560;
+ const set = (ext: string) => `/media/rogue/${s.file}-640.${ext} 640w, /media/rogue/${s.file}-1280.${ext} 1280w, /media/rogue/${s.file}-${top}.${ext} ${top}w`;
  return <picture>
   <source type="image/avif" srcSet={set('avif')} sizes={sizes}/>
   <source type="image/webp" srcSet={set('webp')} sizes={sizes}/>
-  <img src={`/media/rogue/${s.file}-1600.webp`} width={1600} height={900} alt={s.alt[lang === 'es' ? 0 : 1]} loading={eager ? undefined : 'lazy'} decoding="async"/>
+  <img src={`/media/rogue/${s.file}-1280.webp`} width={top} height={top * 9 / 16} alt={s.alt[lang === 'es' ? 0 : 1]} loading={eager ? undefined : 'lazy'} decoding="async"/>
  </picture>;
 }
 export function Caption({ s, lang }: { s: Shot; lang: Lang }) {
@@ -94,7 +92,7 @@ function Lightbox({ shot, lang, onClose }: { shot: Shot | null; lang: Lang; onCl
  }, [shot]);
  const es = lang === 'es';
  return <dialog ref={ref} className="rg-lightbox" aria-label={shot ? shot.place[es ? 0 : 1] : ''} onClose={onClose} onClick={e => { if (e.target === ref.current) onClose(); }}>
-  {shot && <figure className="rg-fig"><ShotImg s={shot} lang={lang} sizes="96vw" eager/><Caption s={shot} lang={lang}/></figure>}
+  {shot && <figure className="rg-fig"><ShotImg s={shot} lang={lang} sizes="(min-width: 761px) min(96vw, 1500px), 100vw" eager/><Caption s={shot} lang={lang}/></figure>}
   <button type="button" className="rg-close" onClick={onClose} aria-label={es ? 'Cerrar' : 'Close'} autoFocus><X size={22} aria-hidden="true"/></button>
  </dialog>;
 }
@@ -112,7 +110,8 @@ export function RoguePage({ lang, next }: { lang: Lang; next: { slug: string; ti
  const fig = (s: Shot, sizes: string) => <figure key={s.file} className="rg-fig"><button type="button" className="rg-open" onClick={() => setOpen(s)} aria-label={`${es ? 'Ver a pantalla completa' : 'View full screen'}: ${s.place[es ? 0 : 1]}, ${s.cam[es ? 0 : 1]}`}><ShotImg s={s} lang={lang} sizes={sizes}/></button><Caption s={s} lang={lang}/></figure>;
  useEffect(() => { const d = location.hash && document.getElementById(location.hash.slice(1)); if (d) d.scrollIntoView(); else scrollTo(0, 0); }, []);
  // La rejilla va a dos columnas en escritorio: cada foto pide la mitad del ancho útil.
- const half = '(min-width: 760px) 610px, 50vw', third = '(min-width: 760px) 410px, 85vw';
+ const half = '(min-width: 1352px) 611px, (min-width: 1101px) calc((100vw - 128px) / 2), (min-width: 761px) calc((100vw - 80px) / 2), calc((100vw - 50px) / 2)';
+ const third = '(min-width: 1352px) 402px, (min-width: 1101px) calc((100vw - 144px) / 3), (min-width: 761px) calc((100vw - 96px) / 3), calc((100vw - 40px) * 0.85)';
  return <main id="main" className="case case-rogue" aria-label="IA Rogue">
   <div className="wrap">
    <a className="case-back" href="/#graphics" data-title={es ? 'Proyectos' : 'Projects'}><ArrowLeft size={18}/>{es ? 'Todos los proyectos' : 'All projects'}</a>
@@ -120,7 +119,7 @@ export function RoguePage({ lang, next }: { lang: Lang; next: { slug: string; ti
     <div><span className="project-kind">{t.kind}<em>{es ? 'En desarrollo' : 'In development'}</em></span><h1>IA Rogue</h1></div>
     <div><p className="pitch">{t.pitch}</p><p>{t.desc}</p><p className="facts">{t.facts.map(f => <span key={f}>{f}</span>)}</p></div>
    </header>
-   <figure className="rg-cover rg-fig"><ShotImg s={COVER} lang={lang} sizes="(min-width: 1360px) 1240px, 100vw" eager/><Caption s={COVER} lang={lang}/></figure>
+   <figure className="rg-cover rg-fig"><ShotImg s={COVER} lang={lang} sizes="(min-width: 1352px) 1240px, (min-width: 1101px) calc(100vw - 112px), (min-width: 761px) calc(100vw - 64px), calc(100vw - 40px)" eager/><Caption s={COVER} lang={lang}/></figure>
    <section id="lugares" className="rg-section" aria-labelledby="rg-lugares">
     <div className="rg-section-head"><h2 id="rg-lugares">{es ? 'Lugares' : 'Places'}</h2><p>{es ? 'Pueblo, cementerio, templo, costa y portal: zonas del mismo mundo.' : 'Village, graveyard, temple, coast and portal: areas of the same world.'}</p></div>
     <div className="rg-grid">{PLACES.map(s => fig(s, half))}</div>
