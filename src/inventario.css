@@ -1,4 +1,4 @@
-/* Estante: app de celular para el almacén. Una acción por pantalla, toques de 48 px o más, barra de secciones abajo. */
+/* Anaquel: app de celular para el almacén. Una acción por pantalla, toques de 48 px o más, barra de secciones abajo. */
 .inv{position:relative;display:grid;gap:12px;max-width:560px;margin-inline:auto;padding:12px 12px 0;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);color:var(--text);font-family:var(--font);min-width:0}
 .inv button,.inv-photo,.inv a.inv-big{min-height:48px;padding:8px 14px;border-radius:var(--radius);border:1px solid var(--line-strong);background:var(--surface-2);color:var(--text);font:600 16px var(--font);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-align:center;text-decoration:none}
 .inv button:focus-visible,.inv-photo:focus-within,.inv input:focus-visible,.inv select:focus-visible,.inv summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -147,63 +147,47 @@ html[data-motion=paused] .inv *{animation:none!important}
  .inv-sub .inv-big{max-width:420px}
 }
 @media(max-width:980px){.inv-home-a,.inv-home-b{display:grid;gap:12px}}
-/* Vista previa: un celular escanea y el número sube */
-.ivp{box-sizing:border-box;height:100%;padding:clamp(20px,5%,44px);background:var(--surface-2,#e6e2d7)}
-.ivp-grid{box-sizing:border-box;height:100%;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"phone list";align-items:center;gap:clamp(16px,4%,40px)}
-.ivp-phone{grid-area:phone}.ivp-list{grid-area:list}
-.ivp-modes,.ivp-order{display:none}
-.ivp-phone{position:relative;width:clamp(110px,20vw,160px);aspect-ratio:9/17;border-radius:var(--radius,3px);border:5px solid var(--line,#cdc8bb);background:var(--surface,#f6f4ee);overflow:hidden;box-shadow:none}
-.ivp-phone svg{position:absolute;left:12%;right:12%;top:30%;width:76%;height:auto;background:#fff;border-radius:var(--radius,3px);padding:4px}
-.ivp-phone i{position:absolute;left:8%;right:8%;top:42%;height:2px;background:var(--accent,#1d5a6e);animation:inv-laser 2.2s ease-in-out infinite}
-.ivp-phone em{position:absolute;left:8px;right:8px;bottom:10px;padding:6px 8px;border-radius:var(--radius,3px);background:var(--ok,#3d7a4b);color:var(--bg,#efece4);font:700 11px var(--mono,'JetBrains Mono Variable',monospace);font-style:normal;animation:ivp-pop 4s ease infinite}
-.ivp-list{display:grid;gap:8px}
-.ivp-list div{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:10px;align-items:center;padding:8px 12px;border-radius:var(--radius,3px);border:1px solid var(--line,#cdc8bb);background:var(--surface,#f6f4ee);font-size:13px}
-.ivp-list b small{display:block;font:500 9.5px var(--mono,'JetBrains Mono Variable',monospace);color:var(--muted,#5d5f58)}
-.ivp-list>small{font:500 11px var(--mono,'JetBrains Mono Variable',monospace);color:var(--muted,#5d5f58)}
-.ivp-list div:first-child{border-color:var(--line-strong,#1c1d1a);animation:ivp-hit 4s ease infinite}
-.ivp-list b{font:700 18px var(--mono,'JetBrains Mono Variable',monospace);text-align:right}
-.ivp-list .low b{color:var(--bad,#a8322a)}
-.ivp-count{display:inline-block;animation:ivp-num 4s steps(1) infinite}
-@keyframes ivp-pop{0%,40%{opacity:0;transform:translateY(8px)}50%,85%{opacity:1;transform:none}100%{opacity:0}}
-@keyframes ivp-hit{0%,45%{background:var(--surface,#f6f4ee)}55%,85%{background:color-mix(in srgb,var(--ok,#3d7a4b) 14.9%,var(--surface,#f6f4ee))}100%{background:var(--surface,#f6f4ee)}}
-html[data-motion=paused] .ivp *{animation-play-state:paused!important}
-/* El celular y la lista crecen con el marco: celular alto y seis productos con letra y aire medidos al alto, sin estirar cajas */
-.ivp{container-type:size}
-.ivp-phone{width:clamp(110px,min(40cqi,42cqb),260px);border-width:max(5px,.9cqi)}
-.ivp-phone em{font-size:max(11px,min(1.9cqi,14px));padding:max(6px,1.2cqi) max(8px,1.4cqi)}
-.ivp-list{gap:max(8px,1.6cqb)}
-.ivp-list div{font-size:max(13px,min(2.6cqi,17px));padding:max(8px,min(2.2cqb,18px)) max(12px,2cqi)}
-.ivp-list b{font-size:max(18px,min(4cqi,28px))}
-.ivp-list b small{font-size:max(9.5px,min(1.6cqi,11.5px))}
-.ivp-list>small{font-size:max(11px,min(1.8cqi,13px))}
-@container (max-height:420px){.ivp-list div:nth-of-type(n+5){display:none}}
-/* Marco alto (1440×900 y mayores): arriba el modo en que se escanea y abajo el pedido armado en lugar del aviso */
-@container (min-height:600px) and (min-width:480px){
- .ivp-grid{grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"modes modes" "phone list" "order order";row-gap:max(16px,2.6cqb)}
- .ivp-modes{grid-area:modes;display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line,#cdc8bb);border-radius:var(--radius,3px);background:var(--surface,#f6f4ee);overflow:hidden}
- .ivp-modes span{padding:11px 8px;text-align:center;font-weight:600;font-size:14px;color:var(--muted,#5d5f58)}
- .ivp-modes span+span{border-left:1px solid var(--line,#cdc8bb)}
- .ivp-modes .on{background:var(--ok,#3d7a4b);color:var(--bg,#efece4)}
- .ivp-list>small{display:none}
- .ivp-list div{padding-block:12px}
- /* Celular un poco más angosto para que los nombres largos quepan en un renglón */
- .ivp-phone{width:min(38cqi,260px)}
- .ivp-phone em{text-wrap:balance}
- .ivp-order{grid-area:order;display:grid;gap:10px;padding:14px 16px;border:1px solid var(--line-strong,#1c1d1a);border-radius:var(--radius,3px);background:var(--surface,#f6f4ee)}
- .ivp-order p{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;padding-bottom:8px;border-bottom:1px solid var(--line,#cdc8bb)}
- .ivp-order strong{font-size:15px}
- .ivp-order p span{font:500 11.5px var(--mono,'JetBrains Mono Variable',monospace);color:var(--muted,#5d5f58)}
- .ivp-order ul{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px;margin:0;padding:0;list-style:none}
- .ivp-order li{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}
- .ivp-order li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .ivp-order li b{font:700 13.5px var(--mono,'JetBrains Mono Variable',monospace)}
-}
-@media(max-width:600px){.ivp{padding:14px}.ivp-grid{gap:12px}.ivp-phone{width:92px}.ivp-list{gap:6px}.ivp-list div{padding:6px 10px;font-size:12px}.ivp-list div:nth-of-type(4){display:none}.ivp-list b{font-size:16px}}
-
-/* Móvil: el aviso del teléfono se quita y el resto del texto sube a 12-13 px */
-@media(max-width:760px){
- .ivp-phone em{display:none}
- .ivp-list div{font-size:13px}
- .ivp-list b small{font-size:12px}
- .ivp-list>small{font-size:12px}
-}
+/* Vista previa de Anaquel: una pantalla de la app, con su barra oscura y el naranja sólo en la marca.
+   Todo se mide contra el marco (cq) para que sirva igual en la portada, en la ficha y en el celular. */
+.ivp{container-type:size;box-sizing:border-box;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--bg);color:var(--text);font-family:var(--font);overflow:hidden}
+.ivp-bar{display:flex;align-items:center;gap:max(10px,2.4cqi);padding:max(8px,1.8cqb) max(12px,3cqi);background:var(--bar-bg);color:var(--bar-text)}
+.ivp-logo{display:grid;place-items:center;flex:none;width:max(30px,6.4cqi);aspect-ratio:1;border-radius:6px;background:var(--logo-bg);color:var(--logo-text)}
+.ivp-name{display:grid;min-width:0;line-height:1.15}
+.ivp-name b{font-size:max(16px,3.8cqi);font-weight:700}
+.ivp-name small{font-size:max(11px,2.3cqi);color:var(--bar-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ivp-body{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:max(8px,1.8cqb);min-height:0;padding:max(10px,3cqi);overflow:hidden}
+.ivp-cam{position:relative;height:clamp(84px,30cqb,190px);border-radius:6px;background:#0e1215;overflow:hidden}
+.ivp-cam svg{position:absolute;left:22%;top:18%;width:56%;height:64%;box-sizing:border-box;padding:6px 8px;border-radius:3px;background:#fff}
+.ivp-laser{position:absolute;left:14%;right:14%;top:18%;height:2px;background:var(--logo-bg);animation:ivp-laser 4s ease-in-out infinite}
+.ivp-cam em{position:absolute;left:max(8px,2cqi);right:max(8px,2cqi);bottom:max(6px,1.4cqb);padding:max(5px,1cqb) max(8px,2cqi);border-radius:4px;background:var(--ok);color:#fff;font:700 max(11px,2.4cqi) var(--font);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:ivp-pop 4s ease infinite}
+.ivp-modes{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid var(--line-strong);border-radius:6px;overflow:hidden;background:var(--surface)}
+.ivp-modes span{padding:max(6px,1.2cqb) 4px;text-align:center;font-weight:600;font-size:max(12px,2.6cqi)}
+.ivp-modes .on{background:var(--line-strong);color:#fff}
+.ivp-list{display:grid;align-content:start;gap:max(6px,1.2cqb);min-height:0;overflow:hidden}
+.ivp-list>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(7px,1.4cqb) max(10px,2.4cqi);border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.ivp-list>div>span{display:grid;min-width:0}
+.ivp-list b{font-size:max(13px,2.9cqi);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ivp-list small{font-size:max(11px,2.2cqi);color:var(--muted)}
+.ivp-list strong{font-size:max(18px,4.6cqi);font-weight:700}
+.ivp-list .low{border-left:4px solid var(--bad)}
+.ivp-list .low strong{color:var(--bad)}
+.ivp-list .hit{animation:ivp-hit 4s ease infinite}
+.ivp-n{display:grid}
+.ivp-n i{grid-area:1/1;text-align:right;font-style:normal}
+.ivp-n i:first-child{animation:ivp-old 4s steps(1) infinite}
+.ivp-n i:last-child{animation:ivp-new 4s steps(1) infinite}
+.ivp-tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:2px solid var(--line-strong);background:var(--surface)}
+.ivp-tabs span{display:flex;align-items:center;justify-content:center;gap:6px;padding:max(8px,1.8cqb) 4px;font-weight:600;font-size:max(12px,2.6cqi);color:var(--muted)}
+.ivp-tabs span+span{border-left:1px solid var(--line)}
+.ivp-tabs .on{background:var(--bar-bg);color:#fff}
+.ivp-tabs b{padding:1px 6px;border-radius:3px;background:var(--bad);color:#fff;font-size:.85em}
+@keyframes ivp-laser{0%,8%{top:18%;opacity:1}34%{top:78%}40%,100%{top:78%;opacity:0}}
+@keyframes ivp-pop{0%,40%{opacity:0;transform:translateY(8px)}50%,86%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes ivp-hit{0%,40%{background:var(--surface)}50%,86%{background:color-mix(in srgb,var(--ok) 15%,var(--surface))}100%{background:var(--surface)}}
+@keyframes ivp-old{0%,40%{opacity:1}41%,100%{opacity:0}}
+@keyframes ivp-new{0%,40%{opacity:0}41%,92%{opacity:1}93%,100%{opacity:0}}
+@container (max-height:430px){.ivp-modes{display:none}.ivp-body{grid-template-rows:auto minmax(0,1fr)}.ivp-list>div:nth-child(n+3){display:none}}
+@container (max-height:330px){.ivp-tabs{display:none}}
+html[data-motion=paused] .ivp *{animation:none!important}
+html[data-motion=paused] .ivp-n i:first-child,html[data-motion=paused] .ivp-laser{display:none}
+@media(prefers-reduced-motion:reduce){.ivp *{animation:none!important}.ivp-n i:first-child,.ivp-laser{display:none}}
