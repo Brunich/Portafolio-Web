@@ -13,11 +13,18 @@
  --k-ok:var(--ok);--k-warn:var(--warn);--k-bad:var(--bad);--serif:var(--font);
  color-scheme:light;font-synthesis:none
 }
-@media(prefers-color-scheme:dark){:root{
+/* Oscuro: por preferencia del sistema o por la elección del botón (data-theme en <html>, fijada antes de pintar desde index.html) */
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
  --bg:#171815;--surface:#1f201c;--surface-2:#282a25;--line:#3a3c35;--line-strong:#ece9df;
  --text:#ece9df;--muted:#a4a69c;--accent:#7dbccb;--accent-ink:#171815;
  --ok:#7fb58c;--warn:#d3a53c;--bad:#e07a6f;color-scheme:dark
 }}
+:root[data-theme=dark]{
+ --bg:#171815;--surface:#1f201c;--surface-2:#282a25;--line:#3a3c35;--line-strong:#ece9df;
+ --text:#ece9df;--muted:#a4a69c;--accent:#7dbccb;--accent-ink:#171815;
+ --ok:#7fb58c;--warn:#d3a53c;--bad:#e07a6f;color-scheme:dark
+}
+.theme-toggle[aria-pressed=true]{color:var(--text)}
 /* Las demos que esperan el color de su proyecto reciben el acento */
 [data-c]{--c:var(--accent)}
 

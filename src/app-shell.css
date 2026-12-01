@@ -1,49 +1,176 @@
-/* Las demos de fábrica comparten la hoja de proceso del sitio: leen los tokens globales y no redefinen colores por app. */
-/* Sellito (club) es un producto de cliente con marca propia y conserva su paleta. */
+/* Cáscara de las apps. Cada una define su paleta y su letra en <html data-app>, en .ax-<id> y en el marco de demo de su ficha;
+   las demos leen los mismos nombres de token que el portafolio, así cambian sin tocarlas.
+   Las identidades son fijas: no siguen el modo oscuro del sistema. */
 html.is-app body::before{display:none}
-.ax{--ax-r:var(--radius,3px);--ax-body:var(--font,'DM Sans Variable',sans-serif);--display:var(--font,'DM Sans Variable',sans-serif);
- min-height:100vh;display:flex;flex-direction:column;background:var(--bg,#efece4);color:var(--text,#1c1d1a);font-family:var(--ax-body);color-scheme:light dark}
-.ax ::selection{background:var(--text,#1c1d1a);color:var(--bg,#efece4)}
-.ax-wrap{width:min(1180px,calc(100% - 32px));margin-inline:auto}
-.ax-bar{position:sticky;top:0;z-index:20;background:var(--bg,#efece4);border-bottom:2px solid var(--line-strong,#1c1d1a)}
-.ax-bar-in{display:flex;align-items:center;gap:14px;min-height:60px}
-.ax-logo{display:grid;place-items:center;width:36px;height:36px;border-radius:var(--ax-r);border:1px solid var(--line-strong,#1c1d1a);color:var(--text,#1c1d1a);flex:none}
-.ax-back{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding-right:12px;margin-right:2px;border-right:1px solid var(--line,#cdc8bb);color:var(--text,#1c1d1a);font:600 12px var(--mono,'JetBrains Mono Variable',monospace);text-transform:uppercase;letter-spacing:.04em;text-decoration:none;flex:none}
-.ax-back:hover span{text-decoration:underline;text-underline-offset:3px}
+html[data-app] body{background:var(--bg)}
+.ax{min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font-family:var(--font)}
+.ax ::selection{background:var(--text);color:var(--bg)}
+.ax-wrap{width:min(1240px,calc(100% - 32px));margin-inline:auto}
+.ax-bar{position:sticky;top:0;z-index:20;background:var(--bar-bg,var(--bg));color:var(--bar-text,var(--text));border-bottom:1px solid var(--line-strong)}
+.ax-bar-in{display:flex;align-items:center;gap:12px;min-height:56px;padding-inline:max(16px,calc((100% - 1240px) / 2))}
+.ax-logo{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:var(--radius);background:var(--logo-bg,transparent);color:var(--logo-text,currentColor)}
 .ax-name{display:flex;flex-direction:column;line-height:1.15;min-width:0}
-.ax-name strong{font-family:var(--font,'DM Sans Variable',sans-serif);font-size:18px;font-weight:700;letter-spacing:0}
-.ax-name small{font-family:var(--mono,'JetBrains Mono Variable',monospace);font-size:11.5px;color:var(--muted,#5d5f58);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ax-badge{margin-left:auto;font-family:var(--mono,'JetBrains Mono Variable',monospace);font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted,#5d5f58);border:1px solid var(--line,#cdc8bb);border-radius:var(--ax-r);padding:4px 10px;white-space:nowrap}
-.ax-lang{display:flex}
-.ax-lang button{min-width:38px;min-height:40px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted,#5d5f58);font-family:var(--mono,'JetBrains Mono Variable',monospace);font-size:12px;cursor:pointer}
-.ax-lang button[aria-pressed=true]{color:var(--text,#1c1d1a);font-weight:700;border-bottom-color:var(--text,#1c1d1a)}
+.ax-name strong{font-family:var(--display);font-size:18px;font-weight:700}
+.ax-name small{font-size:12px;color:var(--bar-muted,var(--muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ax-badge{margin-left:auto;font:600 11px var(--mono);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.ax-lang{display:flex;margin-left:auto}
+.ax-badge+.ax-lang{margin-left:4px}
+.ax-lang button{min-width:40px;min-height:40px;border:0;border-radius:0;background:transparent;color:var(--bar-muted,var(--muted));font:500 12px var(--mono);cursor:pointer}
+.ax-lang button[aria-pressed=true]{color:var(--bar-text,var(--text));font-weight:700;box-shadow:inset 0 -2px currentColor}
 .ax-main{flex:1;padding-bottom:40px}
 .ax-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.ax .ax-stage{background:none;border:0;padding-top:30px}
-.ax .case-demo-head h2{font-family:var(--font,'DM Sans Variable',sans-serif)}
-.ax-foot{border-top:1px solid var(--line,#cdc8bb);padding-block:20px 28px;font-size:13px;color:var(--muted,#5d5f58)}
-.ax-foot .ax-wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px}
-.ax a:focus-visible,.ax button:focus-visible{outline:2px solid var(--text,#1c1d1a);outline-offset:3px}
-.ax-lang{margin-left:auto}
-.ax-badge+.ax-lang{margin-left:0}
-@media (max-width:640px){.ax-badge{display:none}.ax-lang{margin-left:auto}.ax-name small{max-width:52vw}}
+.ax .ax-stage{background:none;border:0;padding-top:28px}
+.ax .case-demo-head h2{font-family:var(--display);font-size:clamp(20px,2.2vw,26px)}
+/* El titular de cada app va en dos renglones cortos: la herramienta tiene que verse sin bajar */
+.ax .case-demo-head{margin-bottom:16px}
+.ax .case-demo-head p{font-size:15px;margin-top:4px}
+.ax-foot{border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.ax-foot-in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;padding:18px max(16px,calc((100% - 1240px) / 2)) 24px}
+.ax-credit{color:var(--muted);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.ax-credit:hover{color:var(--text);text-decoration-color:currentColor}
+.ax a:focus-visible,.ax button:focus-visible{outline:2px solid var(--focus,var(--accent));outline-offset:2px}
+/* El regreso a la ficha ahora es el crédito del pie; el enlace suelto que App pone dentro de la demo sobra */
+.ax .app-back{display:none}
+@media (max-width:640px){.ax-badge{display:none}.ax-name small{max-width:50vw}}
 
-/* Sellito: un café de noche, madera oscura y caramelo */
-.ax-club{--ax-body:var(--font);color-scheme:dark;--k-hue:120;--k-chroma:.8;--bg:#1b1210;--surface:#251916;--surface-2:#2e201b;--line:#3d2a24;--text:#f6ebdd;--muted:#c4ab98;--k-1:#e3a26f;--k-1d:#7a4a2a;--k-2:#d98b95;--k-ok:#9cc59a;--k-bad:#e07a86;--k-warn:#e8c27a;--k-ink:#120b09;--display:var(--font);--ax-r:20px;--accent:var(--k-1);--accent-ink:var(--k-ink);--lilac:var(--k-1);--violet:var(--k-1);--mint:var(--k-ok);--cyan:var(--k-2);--amber:var(--k-warn);--coral:var(--k-bad);--on-accent:var(--k-ink);
- --ax-pattern:radial-gradient(#ffffff0a 1px,transparent 1.3px) 0 0/22px 22px}
-.ax-club .ax-name strong{font-weight:400;font-size:24px;font-style:italic}
-.ax-club{background:var(--ax-pattern),var(--bg);color:var(--text)}
+/* Línea: tablero de planta. Grafito, todo en gris y el color reservado a lo que pide atención (ámbar y rojo). */
+html:root[data-app=planta],.ax-planta,.case-planta .case-visual,.case-planta .case-launch{color-scheme:dark;
+ --bg:#17191b;--surface:#1f2225;--surface-2:#292d31;--line:#3a3f44;--line-strong:#8b939b;
+ --text:#eef0f2;--muted:#a7aeb5;--accent:#dce2e7;--accent-ink:#111315;
+ --ok:#7cc79a;--warn:#f2b33d;--bad:#ff7d6e;--k-ok:var(--ok);--k-warn:var(--warn);--k-bad:var(--bad);
+ --font:'IBM Plex Sans Variable',sans-serif;--display:'IBM Plex Sans Variable',sans-serif;--mono:'IBM Plex Mono',monospace;--radius:2px;
+ --bar-bg:#111315;--bar-muted:#a7aeb5;--focus:#f2b33d}
+.ax-planta h2,.ax-planta h3,.ax-planta .ax-name strong{font-stretch:82%}
+.ax-planta .ax-bar{border-bottom:3px solid #2c3035}
+.ax-planta .ax-bar-in{min-height:52px;padding-inline:20px}
+.ax-planta .ax-logo{border:1px solid #4a5056;border-radius:0}
+.ax-planta .ax-name{flex-direction:row;align-items:baseline;gap:14px}
+.ax-planta .ax-name strong{font-size:22px;text-transform:uppercase;letter-spacing:.04em}
+.ax-planta .ax-name small{font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.ax-planta .ax-badge{color:#17191b;background:var(--warn);padding:5px 10px}
+.ax-planta .ax-stage>.wrap,.ax-planta .ax-foot-in{max-width:1400px}
+.ax-planta .ax-foot-in{padding-inline:20px;font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+@media (max-width:640px){.ax-planta .ax-name{flex-direction:column;gap:0}.ax-planta .ax-name strong{font-size:19px}}
+
+/* Cuadro: herramienta de datos clara y densa, como una hoja de cálculo. Barra blanca de una línea y pie de estado. */
+html:root[data-app=csv],.ax-csv,.case-csv .case-visual,.case-csv .case-launch{color-scheme:light;
+ --bg:#eef1f0;--surface:#ffffff;--surface-2:#e4eae7;--line:#c9d3cf;--line-strong:#33413a;
+ --text:#16201b;--muted:#4b5952;--accent:#1e6b45;--accent-ink:#ffffff;
+ --ok:#1e6b45;--warn:#8a5a00;--bad:#b42318;--k-ok:var(--ok);--k-warn:var(--warn);--k-bad:var(--bad);
+ --font:'IBM Plex Sans Variable',sans-serif;--display:'IBM Plex Sans Variable',sans-serif;--mono:'IBM Plex Mono',monospace;--radius:2px;
+ --bar-bg:#ffffff}
+.ax-csv{font-size:15px}
+.ax-csv .ax-bar{border-bottom:1px solid var(--line)}
+.ax-csv .ax-bar-in{min-height:44px;gap:10px;padding-inline:12px}
+.ax-csv .ax-logo{width:28px;height:28px;background:var(--accent);color:#fff}
+.ax-csv .ax-name{flex-direction:row;align-items:center;gap:10px}
+.ax-csv .ax-name strong{font-size:15px;font-weight:600}
+.ax-csv .ax-name small{padding-left:10px;border-left:1px solid var(--line);font-size:13px}
+.ax-csv .ax-badge{color:var(--muted);font-weight:500;letter-spacing:.02em;text-transform:none;font-size:12px}
+.ax-csv .ax-lang button{min-height:32px;min-width:34px}
+.ax-csv .ax-lang button[aria-pressed=true]{background:var(--surface-2);box-shadow:none}
+.ax-csv .ax-stage{padding-top:16px}
+.ax-csv .ax-stage>.wrap{max-width:1400px;width:calc(100% - 24px)}
+.ax-csv .case-demo-head{margin-bottom:12px}
+.ax-csv .case-demo-head h2{font-size:20px;font-weight:600}
+.ax-csv .case-demo-head p{font-size:14px;margin-top:4px}
+.ax-csv .ax-main{padding-bottom:12px}
+.ax-csv .ax-foot{position:sticky;bottom:0;z-index:20;background:var(--accent);border:0;color:#fff;font-size:12px}
+.ax-csv .ax-foot-in{padding:5px 12px;max-width:none}
+.ax-csv .ax-credit{color:#fff;text-decoration-color:#ffffff80}
+
+/* Relevo: bitácora de turno. Papel cálido, letra con serifa, doble filete como libreta de registro; ladrillo sólo para lo crítico. */
+html:root[data-app=turno],.ax-turno,.case-turno .case-visual,.case-turno .case-launch{color-scheme:light;
+ --bg:#f2ebdd;--surface:#fbf7ef;--surface-2:#e9e0ce;--line:#d2c6af;--line-strong:#3b2f25;
+ --text:#2a211a;--muted:#67594b;--accent:#3b2f25;--accent-ink:#fbf7ef;
+ --ok:#3d6a39;--warn:#86570b;--bad:#9c3b26;--k-ok:var(--ok);--k-warn:var(--warn);--k-bad:var(--bad);
+ --font:'Source Serif 4 Variable',Georgia,serif;--display:'Source Serif 4 Variable',Georgia,serif;--mono:'IBM Plex Mono',monospace;--radius:0px;
+ --focus:#9c3b26}
+.ax-turno .ax-bar{border-bottom:3px double var(--line-strong)}
+.ax-turno .ax-bar-in{min-height:60px}
+.ax-turno .ax-logo{color:var(--bad)}
+.ax-turno .ax-name{flex-direction:row;align-items:baseline;gap:12px}
+.ax-turno .ax-name strong{font-size:26px;font-weight:600;font-variation-settings:'opsz' 48}
+.ax-turno .ax-name small{font-size:15px;font-style:italic}
+.ax-turno .ax-badge{font-family:var(--font);font-style:italic;font-weight:400;text-transform:none;letter-spacing:0;font-size:14px;color:var(--muted)}
+.ax-turno .ax-lang button{font-family:var(--font);font-size:14px}
+.ax-turno .ax-foot{border-top:3px double var(--line-strong);font-style:italic}
+@media (max-width:640px){.ax-turno .ax-name{flex-direction:column;gap:0}.ax-turno .ax-name strong{font-size:22px}}
+
+/* Tolerancia: hoja de metrología. Blanco frío, azul técnico y un cuadro de rótulo como en un plano o un certificado. */
+html:root[data-app=spc],.ax-spc,.case-spc .case-visual,.case-spc .case-launch{color-scheme:light;
+ --bg:#f4f7fa;--surface:#ffffff;--surface-2:#e7edf3;--line:#c5d0db;--line-strong:#1d2b3a;
+ --text:#132233;--muted:#475769;--accent:#1f5fa8;--accent-ink:#ffffff;
+ --ok:#2b6b4c;--warn:#875800;--bad:#b3261e;--k-ok:var(--ok);--k-warn:var(--warn);--k-bad:var(--bad);
+ --font:'IBM Plex Sans Variable',sans-serif;--display:'IBM Plex Sans Variable',sans-serif;--mono:'IBM Plex Mono',monospace;--radius:0px}
+.ax-block{position:static;border:0;padding-top:20px}
+.ax-block dl{display:grid;grid-template-columns:minmax(220px,1.2fr) 2fr auto auto;margin:0;border:1.5px solid var(--line-strong);background:var(--surface)}
+.ax-cell{padding:8px 14px 10px;border-left:1px solid var(--line-strong);min-width:0}
+.ax-cell:first-child{border-left:0}
+.ax-cell dt{font:600 10.5px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.ax-cell dd{margin:4px 0 0;display:flex;align-items:center;gap:10px;font-size:15px;min-height:30px}
+.ax-cell-name strong{font-size:22px;font-weight:600;letter-spacing:-.01em}
+.ax-spc .ax-logo{width:30px;height:30px;color:var(--accent);border:1.5px solid var(--accent)}
+.ax-spc .ax-lang{margin:0}
+.ax-spc .ax-lang button{min-height:30px;border:1px solid var(--line);margin-right:-1px}
+.ax-spc .ax-lang button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:none}
+.ax-spc .ax-foot{border-top:1.5px solid var(--line-strong);font-family:var(--mono);font-size:12px}
+@media (max-width:760px){.ax-block dl{grid-template-columns:1fr auto}.ax-cell:nth-child(2),.ax-cell:nth-child(3){display:none}.ax-cell-lang{border-left:1px solid var(--line-strong)}.ax-cell-name strong{font-size:19px}}
+
+/* Estante: app de celular para el almacén. Alto contraste y controles grandes; botones en tinta negra y el naranja sólo en la marca,
+   así no se confunde con el rojo de las salidas y los faltantes. La barra de abajo es de la app, no de la cáscara. */
+html:root[data-app=inventario],.ax-inventario,.case-inventario .case-visual,.case-inventario .case-launch{color-scheme:light;
+ --bg:#e9ecee;--surface:#ffffff;--surface-2:#dfe3e6;--line:#9aa4ac;--line-strong:#0e1215;
+ --text:#0e1215;--muted:#3b444c;--accent:#15191c;--accent-ink:#ffffff;
+ --ok:#1b6a2e;--warn:#7f5200;--bad:#b3121b;--k-ok:var(--ok);--k-warn:var(--warn);--k-bad:var(--bad);
+ --font:'IBM Plex Sans Variable',sans-serif;--display:'IBM Plex Sans Variable',sans-serif;--mono:'IBM Plex Mono','IBM Plex Sans Variable',monospace;--radius:6px;
+ --bar-bg:#15191c;--bar-text:#ffffff;--bar-muted:#c3cad0;--logo-bg:#f47a3a;--logo-text:#15191c}
+.ax-inventario{font-size:17px}
+.ax-inventario .ax-bar{border:0}
+.ax-inventario .ax-bar-in{min-height:64px}
+.ax-inventario .ax-logo{width:40px;height:40px}
+.ax-inventario .ax-name strong{font-size:21px}
+.ax-inventario .ax-name small{font-size:13px}
+.ax-inventario .ax-lang button{min-width:52px;min-height:48px;font-size:14px;font-family:var(--font)}
+.ax-inventario .ax-lang button[aria-pressed=true]{color:#15191c;background:#ffffff;box-shadow:none;border-radius:var(--radius)}
+.ax-inventario .case-demo-head h2{font-weight:700}
+@media (max-width:640px){.ax-inventario .ax-bar-in{min-height:56px}.ax-inventario .ax-logo{width:34px;height:34px}.ax-inventario .ax-name strong{font-size:19px}}
+
+/* Casero: terminal amable. Todo en monoespaciada, verde salvia apagado y una sola columna como ventana de consola. */
+html:root[data-app=agente],.ax-agente,.case-agente .case-visual,.case-agente .case-launch{color-scheme:dark;
+ --bg:#0f1714;--surface:#16201c;--surface-2:#1e2a25;--line:#2f3f38;--line-strong:#a9bdb3;
+ --text:#e2ebe6;--muted:#a1b3aa;--accent:#9fd3b0;--accent-ink:#0f1714;
+ --ok:#9fd3b0;--warn:#e3c37c;--bad:#f2917f;--k-ok:var(--ok);--k-warn:var(--warn);--k-bad:var(--bad);
+ --font:'IBM Plex Mono',monospace;--display:'IBM Plex Mono',monospace;--mono:'IBM Plex Mono',monospace;--radius:4px}
+.ax-agente{font-size:15px}
+.ax-agente .ax-bar{border-bottom:1px dashed var(--line)}
+.ax-agente .ax-bar-in,.ax-agente .ax-foot-in{padding-inline:max(16px,calc((100% - 1040px) / 2))}
+.ax-agente .ax-logo{color:var(--accent)}
+.ax-agente .ax-name{flex-direction:row;align-items:baseline;gap:0}
+.ax-agente .ax-name strong{font-size:16px;font-weight:600;text-transform:lowercase;color:var(--accent)}
+.ax-agente .ax-name strong::after{content:' ~';color:var(--muted);font-weight:400}
+.ax-agente .ax-name small{margin-left:10px;font-size:13px}
+.ax-agente .ax-badge{text-transform:lowercase;letter-spacing:0;font-weight:400;color:var(--muted);font-size:12px}
+.ax-agente .ax-badge::before{content:'# '}
+.ax-agente .ax-lang button{text-transform:lowercase}
+.ax-agente .ax-lang button[aria-pressed=true]{color:var(--accent);box-shadow:none}
+.ax-agente .ax-lang button[aria-pressed=true]::before{content:'['}
+.ax-agente .ax-lang button[aria-pressed=true]::after{content:']'}
+.ax-agente .ax-stage>.wrap{max-width:1040px}
+.ax-agente .case-demo-head h2{font-size:24px;font-weight:600}
+.ax-agente .ax-foot{border-top:1px dashed var(--line);font-size:12px}
+@media (max-width:640px){.ax-agente .ax-name small{display:none}}
+
+/* Sellito: un café de noche, madera oscura y caramelo. Es producto de cliente y conserva su marca. */
+html:root[data-app=club],.ax-club,.case-club .case-visual,.case-club .case-launch{color-scheme:dark;--k-hue:120;--k-chroma:.8;--bg:#1b1210;--surface:#251916;--surface-2:#2e201b;--line:#3d2a24;--line-strong:#c4ab98;--text:#f6ebdd;--muted:#c4ab98;--k-1:#e3a26f;--k-1d:#7a4a2a;--k-2:#d98b95;--ok:#9cc59a;--bad:#e07a86;--warn:#e8c27a;--k-ok:var(--ok);--k-bad:var(--bad);--k-warn:var(--warn);--k-ink:#120b09;--radius:20px;--accent:var(--k-1);--accent-ink:var(--k-ink);--lilac:var(--k-1);--violet:var(--k-1);--mint:var(--k-ok);--cyan:var(--k-2);--amber:var(--k-warn);--coral:var(--k-bad);--on-accent:var(--k-ink);--focus:var(--k-1);--font:'IBM Plex Sans Variable',sans-serif;--display:'Source Serif 4 Variable',Georgia,serif;--mono:'IBM Plex Mono',monospace}
+.ax-club{background:radial-gradient(#ffffff0a 1px,transparent 1.3px) 0 0/22px 22px,var(--bg)}
 .ax-club ::selection{background:var(--k-1);color:var(--k-ink)}
-.ax-club .ax-bar{background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.ax-club .ax-logo{background:var(--k-1);color:var(--k-ink);border:0}
-.ax-club .ax-badge{border-radius:999px;font-family:var(--ax-body);text-transform:none;letter-spacing:0;font-size:12px}
-.ax-club .ax-name strong{font-family:var(--display)}
-.ax-club .ax-name small{font-family:var(--ax-body);font-size:12.5px}
-.ax-club .ax-lang button{border:0;border-radius:var(--ax-r);font-family:var(--ax-body)}
-.ax-club .ax-lang button[aria-pressed=true]{background:var(--surface);border:0}
-.ax-club .case-demo-head h2{font-family:var(--display)}
-.ax-club a:focus-visible,.ax-club button:focus-visible{outline-color:var(--k-1)}
+.ax-club .ax-bar{background:var(--bg);border-bottom:1px solid var(--line)}
+.ax-club .ax-logo{background:var(--k-1);color:var(--k-ink);border-radius:50%}
+.ax-club .ax-name strong{font-weight:400;font-size:24px;font-style:italic}
+.ax-club .ax-name small{font-size:12.5px}
+.ax-club .ax-badge{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-family:var(--font);text-transform:none;letter-spacing:0;font-size:12px;font-weight:400;color:var(--muted)}
+.ax-club .ax-lang button{border-radius:var(--radius);font-family:var(--font)}
+.ax-club .ax-lang button[aria-pressed=true]{background:var(--surface);box-shadow:none}
 .ax-club .nfc-tabs{background:var(--k-ink);border-color:var(--line)}
 .ax-club .nfc-tabs button[aria-selected=true]{background:var(--k-1);color:var(--k-ink)}
-/* El regreso a la ficha vive en la barra; el enlace suelto que App pone dentro de la demo duplicaba el destino */
-.ax .app-back{display:none}
