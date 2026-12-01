@@ -8,7 +8,7 @@ import type { KFilter, Mode, Product, Store } from './inventario-logic';
 import type { Paper } from './inventario-qr';
 import './inventario.css';
 
-// Estante: almacén de consumibles en el celular. Escaneas, eliges Entra / Sale / Contar y listo.
+// Anaquel: almacén de consumibles en el celular. Escaneas, eliges Entra / Sale / Contar y listo.
 // No hay servidor: todo se guarda en este teléfono y el kardex en CSV es el respaldo.
 // v4: movimientos con saldo y quién, ubicaciones y conteo por estante. Lo guardado en la v3 se migra al abrir.
 const read = (key: string) => { try { const raw = localStorage.getItem(key); return raw ? migrate(JSON.parse(raw)) : null; } catch { return null; } };

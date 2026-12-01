@@ -1,18 +1,16 @@
 import { useEffect, useState } from 'react';
 
-// Claro u oscuro. La elección del visitante manda; sin elección, las fichas de proyecto salen en oscuro
-// y el resto sigue al sistema. Las apps (/app) y la tarjeta de sellos tienen su propia identidad y no pasan por aquí.
+// Claro u oscuro. La elección del visitante manda; sin elección sale el claro (crema) salvo que el sistema pida oscuro. Las apps (/app) y la tarjeta de sellos tienen su propia identidad y no pasan por aquí.
 const KEY = 'bruno-theme';
 const FIJAS = /^\/(sello|menu)$|^\/proyectos\/[^/]+\/app$/;
-const FICHA = /^\/proyectos\/[^/]+$/;
 type Tema = 'light' | 'dark';
 
 function guardado(): Tema | null { try { const v = localStorage.getItem(KEY); return v === 'light' || v === 'dark' ? v : null; } catch { return null; } }
-function tocaEn(ruta: string): Tema | null { return FIJAS.test(ruta) ? null : guardado() ?? (FICHA.test(ruta) ? 'dark' : null); }
+function tocaEn(ruta: string): Tema | null { return FIJAS.test(ruta) ? null : guardado(); }
 function pintar(t: Tema | null) {
  const raiz = document.documentElement;
  if (t) raiz.dataset.theme = t; else delete raiz.dataset.theme;
- if (t) document.querySelectorAll('meta[name=theme-color]').forEach(m => m.setAttribute('content', t === 'dark' ? '#171815' : '#efece4'));
+ if (t) document.querySelectorAll('meta[name=theme-color]').forEach(m => m.setAttribute('content', t === 'dark' ? '#1b1713' : '#ece3cf'));
 }
 const esOscuro = () => document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
 

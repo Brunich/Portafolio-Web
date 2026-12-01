@@ -24,3 +24,36 @@
 @keyframes nt-wa{0%,50%{transform:translateY(-160%)}58%,82%{transform:none}92%,100%{transform:translateY(-160%)}}
 @media(max-width:640px){.nt-phone{width:36%}.nt-tag{width:44%}}
 @media(prefers-reduced-motion:reduce){.nt *{animation:none!important}.nt-phone{transform:translate(-50%,8%)}.nt-stamps b.new{transform:none}.nt-screen strong,.nt-screen em{opacity:1}.nt-wa{transform:none}}
+
+/* Inicio: vistas vivas de cada app. Las tres están apiladas y se cruzan al cambiar de ficha. */
+.hx .hx-view{background:var(--surface-2)}
+.hx-slide{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .3s ease-out,transform .3s ease-out,visibility 0s linear .3s;background:var(--bg)}
+.hx-slide.on{opacity:1;visibility:visible;transform:none;transition:opacity .3s ease-out,transform .3s ease-out,visibility 0s}
+.hx-slide:not(.on) *{animation-play-state:paused!important}
+.hx-chrome{display:flex;align-items:center;gap:8px;flex:none;min-height:34px;padding:0 14px;border-bottom:1px solid var(--line)}
+.hx-chrome strong{font:700 14px/1 var(--font)}
+.hx-chrome span{margin-left:4px;font:500 12px/1 var(--font);opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hx-body{position:relative;flex:1;min-height:0}
+.hx-body .hx-frame{position:absolute;inset:0}
+.hx-body .hx-frame>*{height:100%}
+.hx-body.flush{position:absolute;inset:0}
+.hx-tabs,.hx-sel{display:none}
+@media(prefers-reduced-motion:reduce){.hx-slide,.hx-slide.on{transition:opacity .01s linear;transform:none}}
+
+/* Celular: la vista va arriba, tres botones la cambian y debajo van sus dos accesos */
+@media(max-width:760px){
+ .hx .hx-view{display:block;aspect-ratio:4/3;min-height:0;border-radius:var(--radius) var(--radius) 0 0}
+ .hx .hx-list{display:none}
+ .hx-tabs{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line-strong);border-top:0}
+ .hx-tabs button{min-height:48px;padding:6px 4px;border:0;border-left:1px solid var(--line);background:transparent;color:var(--muted);font:600 14px/1.2 var(--font);cursor:pointer}
+ .hx-tabs button:first-child{border-left:0}
+ .hx-tabs button[aria-pressed=true]{background:var(--text);color:var(--bg)}
+ .hx-sel{display:block;padding:14px 14px 16px;border:1px solid var(--line-strong);border-top:0;border-radius:0 0 var(--radius) var(--radius)}
+ .hx-sel p{margin:0 0 12px;font-size:15px;line-height:1.4;color:var(--muted)}
+ .hx-sel>div{display:grid;grid-template-columns:1fr auto;gap:10px}
+ .hx-sel .button{min-height:48px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:15px}
+ div.hx{display:flex;flex-direction:column}
+ .hx .hx-label{order:0;margin:0 0 8px}
+ .hx .hx-view{order:1}.hx-tabs{order:2}.hx-sel{order:3}
+}
+

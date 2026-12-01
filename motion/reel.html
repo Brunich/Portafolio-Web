@@ -465,7 +465,7 @@ function label(g) {
 function sInv(g, u, t) {
  backdrop(g);
  const out = seg(u, 5.85, 6.3);
- projectHead(g, u, { kind: 'Almacén · móvil', title: 'Estante', pitch: 'Inventario con la cámara del celular.', metrics: [['27', 'productos en 5 estantes'], ['4', 'secciones: escanear, existencias, contar y más']], facts: ['React · TypeScript · ZXing', 'Kardex, etiquetas QR y modo sin señal', 'Funcional · Android en desarrollo'], out });
+ projectHead(g, u, { kind: 'Almacén · móvil', title: 'Anaquel', pitch: 'Inventario con la cámara del celular.', metrics: [['27', 'productos en 5 estantes'], ['4', 'secciones: escanear, existencias, contar y más']], facts: ['React · TypeScript · ZXing', 'Kardex, etiquetas QR y modo sin señal', 'Funcional · Android en desarrollo'], out });
  g.save(); g.globalAlpha = 1 - out;
  const V = { x: 860, y: 215, w: 500, h: 420 }, LC = [V.x + 250, V.y + 205], kv = E.outExpo(seg(u, .2, .85));
  g.save(); g.globalAlpha *= kv; g.translate(0, (1 - kv) * 60);
@@ -647,7 +647,7 @@ const MORE = [
  ['08', 'Juego · Godot 4', 'IA Rogue', 'Roguelike 3D hecho en Godot 4.', 'Godot 4 · en desarrollo'],
  ['09', 'Hackathon · equipo de 3', 'VibeMap', 'Un proyecto de código como mapa.', 'React · TypeScript'],
  ['10', 'App web y Android', 'Punto U', 'Favores entre estudiantes de la UANL.', 'React · Supabase · Capacitor'],
- ['11', 'IA · atención y datos', 'IA personalizada local sin APIs', 'Corre en el equipo del negocio: bajo costo y los datos no salen.', 'Ollama · Qwen3 · en desarrollo'],
+ ['11', 'IA · atención y datos', 'IA personalizada local sin APIs', 'Corre en el equipo del negocio: sin costo por mensaje y los datos no salen.', 'Ollama · Qwen3 · en desarrollo'],
 ];
 // Gráfica de individuales de Cota: línea central, límites ±3σ y un punto que se sale.
 const CHART = [.1, -.3, .25, .05, -.2, .35, .0, -.1, .3, .15, -.25, .2, 1.25, .1];
