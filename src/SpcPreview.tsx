@@ -14,7 +14,8 @@ export default function SpcPreview({ lang }: { lang: 'es' | 'en' }) {
  return <div className="spcp" aria-hidden="true">
   <svg viewBox={`0 0 ${W} ${H}`}>
    <text className="ttl" x={W / 2} y={10} textAnchor="middle">{es ? 'Individuos' : 'Individuals'}</text>
-   <rect className="zone" x={18} width={W - 36} y={y(2)} height={y(-2) - y(2)}/>
+   {/* Zonas A, B y C como en la app: más tinte mientras más lejos del centro */}
+   {([[2, 3, 'a'], [-3, -2, 'a'], [1, 2, 'b'], [-2, -1, 'b'], [-1, 1, '']] as const).map(([lo, hi, k]) => <rect key={lo} className={`zone ${k}`} x={18} width={W - 36} y={y(hi)} height={y(lo) - y(hi)}/>)}
    <line className="lim" x1={18} x2={W - 18} y1={y(3)} y2={y(3)}/><line className="lim" x1={18} x2={W - 18} y1={y(-3)} y2={y(-3)}/>
    <line className="cl" x1={18} x2={W - 18} y1={y(0)} y2={y(0)}/>
    <text x={18} y={y(3) - 6}>{es ? 'LSC' : 'UCL'}</text><text x={18} y={y(-3) + 14}>{es ? 'LIC' : 'LCL'}</text>

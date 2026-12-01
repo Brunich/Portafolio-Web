@@ -75,7 +75,25 @@ export function exportRows(items: Incident[], es: boolean) {
 }
 
 export const pendingOf = (items: Incident[]) => items.filter(i => i.status !== 'closed').sort((a, b) => RANK[a.sev] - RANK[b.sev] || a.at - b.at);
-export const nextId = (items: Incident[]) => `INC-${Math.max(232, ...items.map(i => Number(i.id.slice(4)) || 0)) + 1}`;
+export const nextId = (items: { id: string }[]) => `INC-${Math.max(232, ...items.map(i => Number(i.id.slice(4)) || 0)) + 1}`;
+
+// Buzón compartido con Línea (Planta): Línea deja excepciones y Relevo las vuelve folios al abrirse.
+// Línea propone el folio; si Relevo ya lo usó, le da el siguiente y lo anota de regreso en el buzón.
+export const TURNO_KEY = 'bruno-turno-v3', INBOX_KEY = 'bruno-relevo-buzon-v1';
+export type InboxItem = { ref: string; folio: string; line: string; lot: string; defect: string; sev: Sev; note: string; at: number; from: string; taken?: number };
+export const proposeFolio = (ids: string[], inbox: InboxItem[]) => nextId([...ids, ...inbox.map(x => x.folio)].map(id => ({ id })));
+export function takeInbox(items: Incident[], inbox: InboxItem[], now = Date.now()) {
+ const all = [...items], added: Incident[] = [];
+ const out = inbox.map(x => {
+  if (x.taken) return x;
+  const id = /^INC-\d+$/.test(x.folio) && !all.some(i => i.id === x.folio) ? x.folio : nextId(all);
+  const inc: Incident = { id, line: x.line, lot: x.lot, defect: x.defect, sev: x.sev in RANK ? x.sev : 'Mayor', status: 'open', owner: '', action: x.note, photo: '', at: x.at || now };
+  all.unshift(inc); added.push(inc);
+  return { ...x, folio: id, taken: now };
+ });
+ // Lo ya recogido hace más de 30 días sale del buzón para que no crezca sin fin.
+ return { items: all, inbox: out.filter(x => !x.taken || now - x.taken < 30 * 24 * H).slice(-100), added };
+}
 // Cada planta numera sus lotes a su manera (4480, A-2311, 26L0457): letras, números y guiones.
 export const validLot = (lot: string) => /^[A-Za-z0-9][A-Za-z0-9-]{2,19}$/.test(lot.trim());
 
