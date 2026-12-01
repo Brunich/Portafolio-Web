@@ -118,7 +118,7 @@ export default function App() {
    return;
   }
   root.classList.remove('is-app'); root.style.background = '';
-  metas.forEach(m => m.setAttribute('content', m.getAttribute('media')?.includes('dark') ? '#171815' : '#efece4'));
+  metas.forEach(m => m.setAttribute('content', m.getAttribute('media')?.includes('dark') ? '#1b1713' : '#ece3cf'));
  }, [location.pathname]);
  useEffect(() => { document.documentElement.lang = lang; try { localStorage.setItem('bruno-language', lang); } catch { /* Preferencia opcional. */ } }, [lang]);
  useEffect(() => { document.documentElement.dataset.motion = paused ? 'paused' : 'active'; }, [paused]);
@@ -200,7 +200,7 @@ function Home({ lang, paused, projects }: { lang: Lang; paused: boolean; project
     </Card></li>; })}
    </ul>
    <p className="others-more">
-    <span><strong>{es ? 'Apps Android' : 'Android apps'}</strong>{es ? 'Ya en Android: La Casa del Ángel, Punto U y Sellito. Estante y Relevo, en desarrollo.' : 'Already on Android: La Casa del Ángel, Punto U and Sellito. Estante and Relevo, in development.'}</span>
+    <span><strong>{es ? 'Apps Android' : 'Android apps'}</strong>{es ? 'Ya en Android: La Casa del Ángel, Punto U y Sellito. Anaquel y Relevo, en desarrollo.' : 'Already on Android: La Casa del Ángel, Punto U and Sellito. Anaquel and Relevo, in development.'}</span>
     <a className="inline-link" href={personal.github} {...EXT}>{es ? 'Más proyectos en GitHub' : 'More projects on GitHub'}<Out es={es} size={16}/></a>
    </p>
   </section>
@@ -276,7 +276,7 @@ function Demo({ lang, project }: { lang: Lang; project: Project }) {
    {project.id === 'planta' && <><div className="case-demo-head"><h2>{es ? 'Reportes de turno de tres líneas.' : 'Shift reports for three lines.'}</h2><p>{es ? 'Empieza con reportes de ejemplo; puedes subir los tuyos en .xlsx o CSV.' : 'It starts with sample reports; you can upload yours as .xlsx or CSV.'}</p></div><Planta lang={lang}/><div className="monitor-live"><div className="case-demo-head"><h2>{es ? 'Y mientras pasa el turno: Monitor de planta.' : 'And while the shift runs: Plant monitor.'}</h2><p>{es ? 'Una app aparte, en tiempo real y con estilo Windows 98: OEE en vivo, lotes que se liberan o retienen y detenciones que tú provocas.' : 'A separate real-time app in Windows 98 style: live OEE, batches released or held, and downtime you trigger.'}</p></div><div className="monitor-shots"><img src="/media/monitor-planta.webp" width={1006} height={705} loading="lazy" alt={es ? 'Monitor de planta con tres líneas, OEE en vivo y cola de lotes' : 'Plant monitor with three lines, live OEE and batch queue'}/><img src="/media/monitor-planta-detencion.webp" width={1006} height={705} loading="lazy" alt={es ? 'Diálogo para registrar la causa de una detención' : 'Dialog to log a downtime cause'}/></div><p className="demo-vibe-links"><a className="inline-link" href="https://monitor-de-planta.vercel.app" {...EXT}>{es ? 'Abrir el monitor' : 'Open the monitor'}<Out es={es}/></a><a className="inline-link" href="https://github.com/Brunich/Monitor-De-Planta" {...EXT}>{es ? 'Ver el código' : 'View the code'}<Out es={es}/></a></p></div></>}
    {project.id === 'agente' && <><div className="case-demo-head"><h2>{es ? 'Así va a trabajar.' : 'This is how it will work.'}</h2><p>{es ? 'Escríbele como cliente o pregúntale a la base de una planta.' : 'Write to it as a customer or ask a plant’s database.'}</p></div><Agente lang={lang}/></>}
    {project.id === 'spc' && <><div className="case-demo-head"><h2>{es ? 'Control estadístico de una cota.' : 'Statistical control of one dimension.'}</h2><p>{es ? 'Diámetro de buje, 25 subgrupos de 5; la herramienta se desgasta al final. Tolerancia editable; acepta .xlsx o CSV.' : 'Bushing diameter, 25 subgroups of 5; the tool wears at the end. Editable tolerance; accepts .xlsx or CSV.'}</p></div><Spc lang={lang}/></>}
-   {/* Estante entra directo a escanear, como una app de celular: sin titular encima */}
+   {/* Anaquel entra directo a escanear, como una app de celular: sin titular encima */}
    {project.id === 'inventario' && <Inventario lang={lang}/>}
    {project.id === 'csv' && <><div className="case-demo-head"><h2>{es ? 'Pruébalo con tu reporte.' : 'Try it with your report.'}</h2><p>{es ? 'CSV o Excel. Todo pasa en tu navegador.' : 'CSV or Excel. It all runs in your browser.'}</p></div><DataWorkbench lang={lang}/></>}
  </>;
@@ -305,6 +305,7 @@ function ProjectPage({ lang, project, next }: { lang: Lang; project: Project; ne
     <div className={`case-visual media-${project.id}`} aria-hidden="true">{project.id === 'club' ? <NfcTap lang={lang}/> : <Media lang={lang} project={project}/>}</div>
    </header>
    <section className="how" data-zone={es ? 'Cómo funciona' : 'How it works'} aria-label={es ? 'Cómo funciona' : 'How it works'}><h2>{es ? 'Cómo funciona' : 'How it works'}</h2><ol style={{ '--n': project.how.length } as React.CSSProperties}>{project.how.map(([title, text], i) => <li key={title}><span>{String(i + 1).padStart(2, '0')}</span><strong>{title}</strong><p>{text}</p></li>)}</ol></section>
+   {project.decisions.length > 0 && <section className="decisions" data-zone={es ? 'Decisiones' : 'Decisions'} aria-label={es ? 'Decisiones' : 'Decisions'}><h2>{es ? 'Decisiones' : 'Decisions'}</h2><ul>{project.decisions.map(([title, why, cost]) => <li key={title}><strong>{title}</strong><p>{why}</p>{cost && <p className="dec-cost"><span>{es ? 'A cambio' : 'Trade-off'}</span>{cost}</p>}</li>)}</ul></section>}
   </div>
   {HAS_APP.includes(project.id) && <section id="demo" className="case-launch wrap" data-zone={es ? 'Pruébalo' : 'Try it'} aria-label={es ? 'Pruébalo' : 'Try it'}>
    <div><span className="case-launch-brand">{brand.name}</span><h2>{es ? 'Pruébalo' : 'Try it'}</h2><p>{es ? (brand.real ? 'Trae productos de ejemplo; lo que registres se guarda en este dispositivo.' : 'Arranca con datos de ejemplo.') : (brand.real ? 'It comes with sample products; what you log is saved on this device.' : 'It starts with sample data.')}</p></div>
