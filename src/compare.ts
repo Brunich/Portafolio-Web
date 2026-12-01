@@ -68,6 +68,27 @@ export function changesByColumn(d: Diff) {
  return [...m].sort((x, y) => y[1] - x[1]);
 }
 
+// La cifra que importa de una celda numérica que cambió: +3, −1.5. null si no son números.
+export function numericDelta(before: string, after: string): number | null {
+ const n = (v: string) => { const t = v.trim().replace(/,(?=\d{3}\b)/g, ''); return t && /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : NaN; };
+ const a = n(before), b = n(after);
+ return Number.isNaN(a) || Number.isNaN(b) ? null : Math.round((b - a) * 1e6) / 1e6;
+}
+
+// El resumen en una línea: de cuántas a cuántas filas, qué entró, qué salió, qué cambió y dónde se concentra.
+export function diffSummary(d: Diff, before: number, after: number) {
+ const cols = changesByColumn(d), cells = cols.reduce((n, [, v]) => n + v, 0);
+ const top = cols[0] ?? null;
+ return { before, after, added: d.added.length, removed: d.removed.length, changed: d.changed.length, same: d.same, cells,
+  top: top ? { column: top[0], cells: top[1], share: cells ? top[1] / cells : 0 } : null };
+}
+
+// Sólo las filas que cambiaron en una columna, con esa celda primero.
+export function changedIn(d: Diff, column: string | null): Changed[] {
+ if (!column) return d.changed;
+ return d.changed.filter(c => c.changes.some(x => x.column === column)).map(c => ({ ...c, changes: [...c.changes].sort((a, b) => (b.column === column ? 1 : 0) - (a.column === column ? 1 : 0)) }));
+}
+
 // Todo el resultado en una tabla, para descargarla: tipo de cambio, llave, columna, antes y después.
 export function diffRows(d: Diff, headersB: string[], headersA: string[]): string[][] {
  const k = (r: string[], hs: string[]) => d.key ? r[hs.findIndex(h => fold(h) === fold(d.key!))] ?? '' : '';

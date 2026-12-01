@@ -1,54 +1,63 @@
-import { useMemo, useRef, useState } from 'react';
-import { exportCsv, parseCsv, profileColumns } from './csv';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { exportCsv, guessHeader, parseCsv, tableAt } from './csv';
+import { fileHint } from './quality';
 import { readTable, TABLE_ACCEPT } from './read-file';
-import type { ColumnProfile, CsvData } from './csv';
-import { detectIssues } from './quality';
-import type { Issue } from './quality';
+import type { CsvData } from './csv';
+import type { Severity } from './quality';
 import { SAMPLES } from './samples';
 import CsvMindMap from './CsvMindMap';
-import Found, { doneOf } from './CsvFound';
-import type { Done } from './CsvFound';
+import Found from './CsvFound';
 import { personal } from './personal';
 import CsvCharts from './CsvCharts';
 import type { Table } from './CsvCharts';
 import CsvCompare from './CsvCompare';
 import CsvSql from './CsvSql';
+import CsvProfile from './CsvProfile';
+import CsvRules from './CsvRules';
+import CsvLog from './CsvLog';
+import CsvGrid from './CsvGrid';
+import { analyze, autoFix } from './csv-engine';
+import type { Analysis, Found as Issue } from './csv-engine';
+import { baseState, changedCells, logRows, logText, materialize } from './csv-log';
+import type { Draft, Op } from './csv-log';
+import type { Rule } from './csv-rules';
+import { dropRecipe, findRecipe, saveRecipe } from './csv-recipe';
+import type { Recipe } from './csv-recipe';
 import './data-workbench.css';
 
-const LIMIT = 20 * 1024 * 1024;
+// Límite medido (ver informe): 20 MB ≈ 200 000 filas de 12 columnas. Arriba de WARN filas
+// la revisión corre aparte pero tarda varios segundos, y SQL y gráficas también.
+const LIMIT = 20 * 1024 * 1024, WARN = 150000;
+// Hasta aquí la revisión cabe en un cuadro de animación; arriba se manda al Web Worker.
+const SYNC_CELLS = 120000;
 
-function ColumnChart({ p, es }: { p: ColumnProfile; es: boolean }) {
- if (p.kind === 'number' && p.numbers && p.min !== undefined && p.max !== undefined) {
-  // Histograma del rango típico (percentil 2 a 98): un valor atípico ya no aplasta todo en la primera barra.
-  const sorted = [...p.numbers].sort((a, b) => a - b), q = (k: number) => sorted[Math.floor(k * (sorted.length - 1))];
-  let lo = q(0.02), hi = q(0.98);
-  if (hi === lo) { lo = p.min; hi = p.max; }
-  const span = hi - lo || 1, bins = Array(8).fill(0);
-  let out = 0;
-  p.numbers.forEach(n => { if (n < lo || n > hi) out++; else bins[Math.min(7, Math.floor((n - lo) / span * 8))]++; });
-  const top = Math.max(1, ...bins), fmt = (n: number) => n.toLocaleString(es ? 'es-MX' : 'en-US', { maximumFractionDigits: 2 });
-  return <><svg className="dw-spark" viewBox="0 0 160 40" preserveAspectRatio="none" aria-hidden="true">{bins.map((b, i) => <rect key={i} x={i * 20 + 1} y={40 - b / top * 38} width="18" height={b / top * 38} rx="2"/>)}</svg>
-   <small className="dw-spark-axis"><span>{fmt(lo)}</span>{out > 0 && <em>{es ? `${out} ${out === 1 ? 'atípico' : 'atípicos'} fuera` : `${out} outlier${out === 1 ? '' : 's'} outside`}</em>}<span>{fmt(hi)}</span></small></>;
- }
- if (p.kind === 'date' && p.perDay) {
-  const top = Math.max(...p.perDay.map(d => d[1])), w = 160 / p.perDay.length;
-  return <svg className="dw-spark" viewBox="0 0 160 40" preserveAspectRatio="none" aria-hidden="true">{p.perDay.map(([d, n], i) => <rect key={d} x={i * w + 1} y={40 - n / top * 38} width={Math.max(2, w - 2)} height={n / top * 38} rx="2"/>)}</svg>;
- }
- if (p.kind === 'category') {
-  const top = p.top[0]?.[1] ?? 1;
-  return <ul className="dw-bars">{p.top.slice(0, 4).map(([v, n]) => <li key={v}><span>{v}</span><i style={{ width: `${n / top * 100}%` }}/><b>{n}</b></li>)}</ul>;
- }
- return null;
+const store = () => { try { return window.localStorage; } catch { return null; } };
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const clock = () => new Date().toTimeString().slice(0, 8);
+const stampAll = (drafts: Draft[], prev: Op[]): Op[] => { let n = prev.reduce((m, o) => Math.max(m, o.n), 0); const at = clock(); return drafts.map(d => ({ ...d, n: ++n, at, on: true })); };
+// Texto de búsqueda por fila, calculado una vez: las filas no cambiadas conservan su arreglo y su caché.
+const hays = new WeakMap<string[], string>();
+const hay = (r: string[]) => { let h = hays.get(r); if (h === undefined) { h = r.join('\u0001').toLowerCase(); hays.set(r, h); } return h; };
+const sigOf = (ops: Op[], rules: Rule[]) => ops.map(o => `${o.n}${o.on ? '+' : '-'}`).join(',') + '|' + JSON.stringify(rules);
+function save(name: string, parts: BlobPart[], type: string) {
+ const url = URL.createObjectURL(new Blob(parts, { type }));
+ const a = document.createElement('a'); a.href = url; a.download = name; a.click();
+ setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export default function DataWorkbench({ lang }: { lang: 'es' | 'en' }) {
  const es = lang === 'es', L = es ? 0 : 1;
  const t = (a: string, b: string) => es ? a : b;
- const [original, setOriginal] = useState<CsvData>(() => parseCsv(SAMPLES[0].csv));
- const [rows, setRows] = useState<string[][]>(() => parseCsv(SAMPLES[0].csv).rows);
+ const loc = es ? 'es-MX' : 'en-US', fmt = (n: number) => n.toLocaleString(loc);
+ // El ejemplo también respeta la receta guardada: así se ve aplicada al volver a la página.
+ const [boot] = useState(() => { const data = parseCsv(SAMPLES[0].csv), r = findRecipe(store(), data.headers); return { data, recipe: r, ops: r?.fixes.length ? stampAll(autoFix(data.headers, baseState(data.rows), r.fixes, 'recipe', fileHint(data.headers, data.rows, data.sep)).drafts, []) : [] }; });
+ const [original, setOriginal] = useState<CsvData>(boot.data);
+ const [ops, setOps] = useState<Op[]>(boot.ops);
+ const [rules, setRules] = useState<Rule[]>(boot.recipe?.rules ?? []);
+ const [recipe, setRecipe] = useState<Recipe | null>(boot.recipe);
+ const [applied, setApplied] = useState(!!boot.recipe);
  const [source, setSource] = useState<string>(SAMPLES[0].id);
  const [fileName, setFileName] = useState(SAMPLES[0].file);
- const [done, setDone] = useState<Done[]>([]);
  const [hover, setHover] = useState<number | null>(null);
  const [focusIssue, setFocusIssue] = useState<string | null>(null);
  const [dragging, setDragging] = useState(false);
@@ -56,41 +65,114 @@ export default function DataWorkbench({ lang }: { lang: 'es' | 'en' }) {
  const [note, setNote] = useState('');
  const [busy, setBusy] = useState('');
  const [book, setBook] = useState<{ file: File; sheets: string[]; sheet: string } | null>(null);
+ const [head, setHead] = useState<{ grid: string[][]; sep?: string; at: number; auto: number; name: string } | null>(null);
  const [query, setQuery] = useState('');
  const [version, setVersion] = useState(0);
- const [showAll, setShowAll] = useState(false);
- const [page, setPage] = useState(0);
+ const [profileOpen, setProfileOpen] = useState(false);
+ const [remote, setRemote] = useState<{ sig: string; analysis: Analysis } | null>(null);
+ const [working, setWorking] = useState(false);
+ const [timing, setTiming] = useState<{ read?: number; first?: number } | null>(null);
  const upload = useRef<HTMLInputElement>(null);
- const tableTop = useRef<HTMLDivElement>(null), found = useRef<HTMLDivElement>(null);
+ const tableTop = useRef<HTMLDivElement>(null);
  const [tab, setTab] = useState<'clean' | 'cols' | 'chart' | 'sql' | 'compare'>('clean');
  const [chartFrom, setChartFrom] = useState<Table | null>(null);
- const headers = original.headers;
+ const headers = original.headers, base = original.rows;
+ const big = base.length * Math.max(1, headers.length) > SYNC_CELLS;
+ // Pista de números y línea real de cada fila: se fijan al abrir el archivo, no tras cada corrección.
+ const num = useMemo(() => fileHint(headers, base, original.sep), [headers, base, original.sep]);
+ const line0 = (original.head ?? 0) + 2;
 
- const issues = useMemo(() => detectIssues(headers, rows), [headers, rows]);
- const whole = useMemo<Table>(() => ({ headers, rows, name: fileName }), [headers, rows, fileName]);
- const profile = useMemo(() => profileColumns(headers, rows), [headers, rows]);
+ const state = useMemo(() => materialize(base, ops), [base, ops]);
+ const rows = state.rows;
+ const day = useMemo(today, []);
+ const sync = useMemo(() => big ? null : analyze(headers, state, rules, day, num, line0), [big, headers, state, rules, day, num, line0]);
+
+ // Web Worker para archivos grandes: recibe el original una vez y luego sólo bitácora y reglas.
+ const worker = useRef<Worker | null>(null), seq = useRef(0), opsRef = useRef(ops), rulesRef = useRef(rules), loadedAt = useRef(0);
+ opsRef.current = ops; rulesRef.current = rules;
+ const stamp = stampAll;
+ const post = useCallback((fix?: string[] | true) => {
+  const w = worker.current; if (!w) return;
+  const id = ++seq.current; setWorking(true);
+  w.onmessage = (e: MessageEvent<{ seq: number; drafts?: Draft[]; analysis?: Analysis; error?: string }>) => {
+   const m = e.data; if (m.seq !== seq.current) return;
+   setWorking(false);
+   if (m.error || !m.analysis) { setError(t('La revisión falló en este archivo. ', 'The review failed on this file. ') + (m.error ?? '')); return; }
+   let next = opsRef.current;
+   if (m.drafts?.length) { next = [...next, ...stamp(m.drafts, next)]; setOps(next); }
+   setRemote({ sig: sigOf(next, rulesRef.current), analysis: m.analysis });
+   if (loadedAt.current) { setTiming(x => ({ ...x, first: Math.round(performance.now() - loadedAt.current) })); loadedAt.current = 0; }
+  };
+  w.postMessage({ t: 'run', seq: id, ops: opsRef.current, rules: rulesRef.current, today: day, fix });
+ }, [day]);
+ useEffect(() => () => worker.current?.terminate(), []);
+ const sig = sigOf(ops, rules);
+ useEffect(() => { if (big && worker.current && remote?.sig !== sig && !working) post(); }, [big, sig, remote, working, post]);
+
+ const analysis = big ? (remote?.analysis ?? null) : sync;
+ const stale = big && (remote?.sig !== sig || working);
+ const issues = analysis?.issues ?? [];
+ const cols = analysis?.cols ?? [];
+ const whole = useMemo<Table>(() => ({ headers, rows, name: fileName, num }), [headers, rows, fileName, num]);
  const flagged = useMemo(() => {
-  const m = new Map<string, Issue['severity']>();
+  const m = new Map<string, Severity>();
+  if (stale) return m; // las celdas marcadas son del análisis anterior: no se pintan sobre filas que ya cambiaron
   issues.filter(i => !focusIssue || i.id === focusIssue).forEach(i => i.cells.forEach(([r, c]) => { const k = `${r},${c}`; if (!m.has(k)) m.set(k, i.severity); }));
   return m;
- }, [issues, focusIssue]);
- const filled = rows.length * headers.length ? Math.round(rows.reduce((n, r) => n + r.filter(v => v.trim()).length, 0) / (rows.length * headers.length) * 1000) / 10 : 0;
+ }, [issues, focusIssue, stale]);
+ const changed = useMemo(() => changedCells(ops), [ops]);
+ const blanks = cols.reduce((n, c) => n + c.blanks, 0);
+ const filled = rows.length * headers.length && cols.length ? Math.round((1 - blanks / (rows.length * headers.length)) * 1000) / 10 : 0;
  const sample = SAMPLES.find(s => s.id === source);
- const matches = useMemo(() => { const q = query.toLocaleLowerCase('es'); return rows.map((r, i) => [r, i] as const).filter(([r]) => !q || r.some(v => v.toLocaleLowerCase('es').includes(q))); }, [rows, query]);
- const focusRows = focusIssue ? new Set(issues.find(i => i.id === focusIssue)?.cells.map(([r]) => r)) : null;
- const listed = focusRows ? matches.filter(([, i]) => focusRows.has(i)) : matches;
- // Con «ver todas», páginas de 100 filas: un archivo de 60 000 se recorre sin trabar el navegador.
- const PAGE = showAll ? 100 : 10, pages = Math.max(1, Math.ceil(listed.length / PAGE)), at = Math.min(page, pages - 1);
- const visible = listed.slice(at * PAGE, at * PAGE + PAGE);
+ const q = useDeferredValue(query);
+ const listed = useMemo(() => {
+  const needle = q.trim().toLowerCase();
+  const focusRows = focusIssue && !stale ? new Set(issues.find(i => i.id === focusIssue)?.cells.map(([r]) => r)) : null;
+  const out: number[] = [];
+  for (let i = 0; i < rows.length; i++) {
+   if (focusRows && !focusRows.has(i)) continue;
+   if (needle && !hay(rows[i]).includes(needle)) continue;
+   out.push(i);
+  }
+  return out;
+ }, [rows, q, focusIssue, issues, stale]);
+ const failing = useMemo(() => Object.fromEntries(issues.filter(i => i.own).map(i => [i.id.slice(4), i.rows?.length ?? i.cells.length])), [issues]);
+ const real = issues.filter(i => i.severity !== 'info');
 
- const load = (data: CsvData, id: string, name: string) => { setOriginal(data); setRows(data.rows); setSource(id); setFileName(name); setDone([]); setFocusIssue(null); setQuery(''); setChartFrom(null); setError(''); setNote(''); setShowAll(false); setPage(0); setBook(null); setVersion(v => v + 1); };
- const apply = (issue: Issue) => { if (!issue.fix) return; setRows(r => issue.fix!(r)); setDone(d => [...d, doneOf(issue)]); setFocusIssue(null); };
- const applyAll = () => { let r = rows; const fixed: Done[] = []; for (let pass = 0; pass < 4; pass++) { const next = detectIssues(headers, r).filter(i => i.fix); if (!next.length) break; next.forEach(i => { r = i.fix!(r); fixed.push(doneOf(i)); }); } setRows(r); setDone(d => [...d, ...fixed]); setFocusIssue(null); };
+ const load = (data: CsvData, id: string, name: string) => {
+  const found = findRecipe(store(), data.headers);
+  const isBig = data.rows.length * Math.max(1, data.headers.length) > SYNC_CELLS;
+  const hint = fileHint(data.headers, data.rows, data.sep);
+  let first: Op[] = [];
+  if (found && found.fixes.length && !isBig) first = stamp(autoFix(data.headers, baseState(data.rows), found.fixes, 'recipe', hint).drafts, []);
+  setOriginal(data); setOps(first); setRules(found?.rules ?? []); setRecipe(found); setApplied(!!found);
+  setSource(id); setFileName(name); setFocusIssue(null); setQuery(''); setChartFrom(null); setError(''); setNote(''); setBook(null); setHead(null); setVersion(v => v + 1);
+  setRemote(null); setWorking(false); seq.current++;
+  if (isBig) {
+   worker.current ??= new Worker(new URL('./csv-worker.ts', import.meta.url), { type: 'module' });
+   worker.current.postMessage({ t: 'load', headers: data.headers, base: data.rows, hint, line0: (data.head ?? 0) + 2 });
+   opsRef.current = []; rulesRef.current = found?.rules ?? []; loadedAt.current = performance.now();
+   post(found?.fixes.length ? found.fixes : undefined);
+  }
+ };
+ const apply = (issue: Issue) => {
+  if (!issue.plan || stale) return;
+  setOps(o => [...o, ...stamp([{ key: issue.key, from: 'auto', title: issue.title, text: issue.fixDone ?? issue.title, edits: issue.plan!.edits, drops: issue.plan!.drops }], o)]);
+  setFocusIssue(null);
+ };
+ const applyAll = () => {
+  if (stale) return;
+  if (big) post(true);
+  else setOps(o => [...o, ...stamp(autoFix(headers, state, true, 'auto', num).drafts, o)]);
+  setFocusIssue(null);
+ };
+ const toggle = (n: number) => setOps(o => o.map(x => x.n === n ? { ...x, on: !x.on } : x));
  function describeError(err: unknown) {
   const [kind, row, expected, actual] = (err instanceof Error ? err.message : 'READ').split(':');
   if (kind === 'ROW_WIDTH') return t(`La fila ${row} tiene ${actual} columnas y el encabezado ${expected}. Revisa separadores y comillas.`, `Row ${row} has ${actual} columns and the header ${expected}. Check delimiters and quotes.`);
   if (kind === 'EMPTY') return t('El archivo está vacío.', 'The file is empty.');
-  if (kind === 'SIZE') return t('El archivo supera 20 MB.', 'The file exceeds 20 MB.');
+  if (kind === 'BINARY') return t('Este archivo no es texto ni una hoja de Excel: trae bytes binarios (¿una imagen o un PDF con otro nombre?). Guárdalo como CSV UTF-8 o .xlsx.', 'This file is neither text nor an Excel sheet: it has binary bytes (an image or PDF renamed?). Save it as UTF-8 CSV or .xlsx.');
+  if (kind === 'SIZE') return t('El archivo supera 20 MB (unas 200 000 filas). Pártelo por mes o por línea.', 'The file exceeds 20 MB (about 200,000 rows). Split it by month or line.');
   if (kind === 'TYPE') return t('Elige un CSV, TSV o Excel (.xlsx, .xls).', 'Choose a CSV, TSV or Excel file (.xlsx, .xls).');
   if (kind === 'UNCLOSED_QUOTE' || kind === 'INVALID_QUOTE') return t(`Comillas inválidas en la fila ${row}.`, `Invalid quotes in row ${row}.`);
   return t('No se pudo leer el archivo. Si es de Excel, prueba guardarlo como .xlsx.', 'Could not read the file. If it comes from Excel, try saving it as .xlsx.');
@@ -98,25 +180,44 @@ export default function DataWorkbench({ lang }: { lang: 'es' | 'en' }) {
  async function loadFile(file: File, sheet?: string) {
   try {
    if (file.size > LIMIT) throw new Error('SIZE');
-   // Aviso antes de leer: un archivo de varios MB tarda un par de segundos y no debe parecer congelado.
+   // Aviso antes de leer: un archivo de varios MB tarda y no debe parecer congelado.
    const mb = file.size / 1048576;
    setBusy(t(`Leyendo ${file.name}${mb >= 1 ? ` (${mb.toFixed(1)} MB)` : ''}…`, `Reading ${file.name}${mb >= 1 ? ` (${mb.toFixed(1)} MB)` : ''}…`));
    await new Promise(r => setTimeout(r, 40));
-   const data = await readTable(file, sheet);
+   const t0 = performance.now();
+   const read = await readTable(file, sheet);
+   // Reportes con título arriba: se busca la fila de encabezados real y se dice cuál se tomó.
+   const at = read.grid ? guessHeader(read.grid) : 0;
+   const data = read.grid && at !== read.head ? tableAt(read.grid, at, read.sep) : read;
    load(data, 'file', file.name);
-   if (data.sheets && data.sheets.length > 1 && data.sheet) setBook({ file, sheets: data.sheets, sheet: data.sheet });
-   const f = data.fixes;
+   setTiming({ read: Math.round(performance.now() - t0) });
+   if (read.sheets && read.sheets.length > 1 && read.sheet) setBook({ file, sheets: read.sheets, sheet: read.sheet });
+   if (read.grid && (at > 0 || data.headers.some(h => /^Column \d+$/.test(h)))) setHead({ grid: read.grid, sep: read.sep, at, auto: at, name: file.name });
+   const f = at > 0 ? null : data.fixes;
    const n = (k: number, one: string, many: string) => k ? `${k} ${k === 1 ? one : many}` : '';
    if (f && (f.short || f.long || f.blank)) setNote(t(
     `Lo abrí ajustando: ${[n(f.blank, 'línea vacía saltada', 'líneas vacías saltadas'), n(f.short, 'fila corta completada', 'filas cortas completadas'), n(f.long, 'fila con datos de más (nueva columna)', 'filas con datos de más (nueva columna)')].filter(Boolean).join(', ')}. No se perdió ningún dato.`,
     `Opened with adjustments: ${[n(f.blank, 'blank line skipped', 'blank lines skipped'), n(f.short, 'short row padded', 'short rows padded'), n(f.long, 'row with extra data (new column)', 'rows with extra data (new column)')].filter(Boolean).join(', ')}. No data was lost.`));
   } catch (err) { setError(describeError(err)); } finally { setBusy(''); }
  }
- function download() {
-  const url = URL.createObjectURL(new Blob(['﻿', exportCsv(headers, rows)], { type: 'text/csv;charset=utf-8' }));
-  const a = document.createElement('a'); a.href = url; a.download = fileName.replace(/\.csv$/i, '') + '_limpio.csv'; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
- }
+ // Cambiar a mano la fila de encabezados: se rearma la tabla desde lo leído, sin volver a abrir el archivo.
+ const reHead = (at: number) => {
+  if (!head) return;
+  const keep = { head, book };
+  load(tableAt(head.grid, at, head.sep), 'file', head.name);
+  setHead({ ...keep.head, at }); setBook(keep.book);
+ };
+ const stem = fileName.replace(/\.\w+$/, '');
+ const downloadCsv = () => save(`${stem}_limpio.csv`, ['﻿', exportCsv(headers, rows)], 'text/csv;charset=utf-8');
+ const logCsv = () => { const lr = logRows(ops, headers, base, es, line0); save(`${stem}_bitacora.csv`, ['﻿', exportCsv(lr[0], lr.slice(1))], 'text/csv;charset=utf-8'); };
+ const logTxt = () => save(`${stem}_bitacora.txt`, [logText(ops, headers, fileName, es, real.filter(i => !i.plan).map(i => `${i.title[L]} (${fmt(i.rows?.length ?? i.cells.length)})`), line0)], 'text/plain;charset=utf-8');
+ const onSave = (name: string, withFixes: boolean) => {
+  const keys = withFixes ? [...new Set(ops.filter(o => o.on).map(o => o.key))] : [];
+  const r: Recipe = { name, columns: headers, rules, fixes: keys, saved: day };
+  const ok = saveRecipe(store(), r);
+  if (ok) { setRecipe(r); setApplied(false); }
+  return ok;
+ };
 
  return <div className={`dw-workbench${dragging ? ' dw-dragging' : ''}`} aria-label={t('Analizador de CSV', 'CSV analyzer')}
   onDragOver={e => { e.preventDefault(); setDragging(true); }} onDragLeave={e => { if (e.currentTarget === e.target) setDragging(false); }}
@@ -124,23 +225,34 @@ export default function DataWorkbench({ lang }: { lang: 'es' | 'en' }) {
   {dragging && <div className="dw-dropveil" aria-hidden="true">{t('Suelta tu CSV aquí', 'Drop your CSV here')}</div>}
 
   <header className="dw-top">
-   <div className="dw-file"><span className="dw-fileicon" aria-hidden="true">CSV</span><div><strong>{fileName}</strong><small>{sample ? <>{t('Ejemplo con datos inventados', 'Sample with made-up data')} · {sample.context[L]} · <a href={`mailto:${personal.email}?subject=${encodeURIComponent(t('CSV para revisar', 'CSV to review'))}`}>{t('¿tienes uno real? mándamelo', 'got a real one? send it')}</a></> : t('Tu archivo · se procesa sólo en este navegador', 'Your file · processed only in this browser')}</small></div></div>
+   <div className="dw-file"><span className="dw-fileicon" aria-hidden="true">CSV</span><div><strong>{fileName}</strong><small>{sample ? <>{t('Ejemplo con datos inventados', 'Sample with made-up data')} · {sample.context[L]} · <a href={`mailto:${personal.email}?subject=${encodeURIComponent(t('CSV para revisar', 'CSV to review'))}`}>{t('enviar un archivo real', 'send a real file')}</a></> : t('Tu archivo · se procesa sólo en este navegador', 'Your file · processed only in this browser')}</small></div></div>
    <div className="dw-sources">
-    {SAMPLES.map(s => <button key={s.id} aria-pressed={source === s.id} onClick={() => { const d = parseCsv(s.csv); load(d, s.id, s.file); }}>{s.title[L]}</button>)}
+    {SAMPLES.map(s => <button key={s.id} aria-pressed={source === s.id} onClick={() => load(parseCsv(s.csv), s.id, s.file)}>{s.title[L]}</button>)}
     <input ref={upload} type="file" accept={TABLE_ACCEPT} hidden onChange={e => { const f = e.target.files?.[0]; if (f) void loadFile(f); e.target.value = ''; }}/>
     <button className="dw-primary" onClick={() => upload.current?.click()}>{t('Subir el tuyo', 'Upload yours')} <span aria-hidden="true">↑</span></button>
    </div>
   </header>
   {busy && <p className="dw-note dw-busy" role="status"><i aria-hidden="true"/>{busy}</p>}
   {book && <div className="dw-sheet"><label>{t('Hoja de Excel', 'Excel sheet')}<select value={book.sheet} onChange={e => void loadFile(book.file, e.target.value)}>{book.sheets.map(n => <option key={n}>{n}</option>)}</select></label><small>{t(`Este libro tiene ${book.sheets.length} hojas; abrí «${book.sheet}».`, `This workbook has ${book.sheets.length} sheets; I opened “${book.sheet}”.`)}</small></div>}
+  {head && <div className="dw-sheet dw-head">
+   <label>{t('Fila de encabezados', 'Header row')}<select value={head.at} onChange={e => reHead(Number(e.target.value))}>
+    {head.grid.slice(0, 30).map((r, i) => r.some(v => v.trim()) && <option key={i} value={i}>{t('Fila', 'Row')} {i + 1} · {r.filter(v => v.trim()).slice(0, 4).join(', ').slice(0, 48)}</option>)}
+   </select></label>
+   <small role="status">{head.at > 0
+    ? t(`Encabezados en la fila ${head.at + 1}; se ignoraron ${head.at} ${head.at === 1 ? 'fila' : 'filas'} de título${head.at === head.auto ? '' : ' (elegida a mano)'}.`, `Headers on row ${head.at + 1}; ${head.at} title ${head.at === 1 ? 'row' : 'rows'} ignored${head.at === head.auto ? '' : ' (chosen by hand)'}.`)
+    : head.auto > 0 ? t(`Encabezados en la fila 1 (elegida a mano); se habían detectado en la fila ${head.auto + 1}.`, `Headers on row 1 (chosen by hand); they had been detected on row ${head.auto + 1}.`)
+    : t('Hay columnas sin nombre: si los encabezados están más abajo, elige su fila.', 'Some columns have no name: if the headers are further down, pick their row.')}</small>
+  </div>}
   {note && <p className="dw-note" role="status">{note}</p>}
   {error && <p className="dw-error" role="alert">{error} {t('Se conserva el análisis anterior.', 'The previous analysis is kept.')}</p>}
+  {big && <p className="wb-big" role="status">{working ? <><i aria-hidden="true"/>{t(`Revisando ${fmt(rows.length)} filas en segundo plano.`, `Reviewing ${fmt(rows.length)} rows in the background.`)}</>
+   : <>{t(`Archivo grande: ${fmt(base.length)} filas.`, `Large file: ${fmt(base.length)} rows.`)}{timing?.read !== undefined && t(` Leído en ${(timing.read / 1000).toFixed(1)} s`, ` Read in ${(timing.read / 1000).toFixed(1)} s`)}{analysis && t(`, revisado en ${(analysis.ms / 1000).toFixed(1)} s aparte.`, `, reviewed in ${(analysis.ms / 1000).toFixed(1)} s off the main thread.`)}{base.length > WARN && t(' Arriba de 150 000 filas, correcciones, SQL y gráficas tardan varios segundos.', ' Above 150,000 rows, fixes, SQL and charts take several seconds.')}</>}</p>}
 
   <dl className="dw-kpis">
-   <div><dt>{t('Filas', 'Rows')}</dt><dd>{rows.length}</dd></div>
+   <div><dt>{t('Filas', 'Rows')}</dt><dd>{fmt(rows.length)}</dd></div>
    <div><dt>{t('Columnas', 'Columns')}</dt><dd>{headers.length}</dd></div>
    <div><dt>{t('Celdas con dato', 'Filled cells')}</dt><dd>{filled}<small>%</small></dd></div>
-   <div className={issues.some(i => i.severity !== 'info') ? 'dw-kpi-warn' : 'dw-kpi-ok'}><dt>{t('Problemas', 'Issues')}</dt><dd>{issues.filter(i => i.severity !== 'info').length}</dd></div>
+   <div className={real.length ? 'dw-kpi-warn' : 'dw-kpi-ok'}><dt>{t('Problemas', 'Issues')}</dt><dd>{analysis ? real.length : '…'}</dd></div>
   </dl>
 
   <div className="dw-tabs" role="tablist" aria-label={t('Qué hacer con el archivo', 'What to do with the file')}>
@@ -150,39 +262,30 @@ export default function DataWorkbench({ lang }: { lang: 'es' | 'en' }) {
   {tab === 'compare' && <CsvCompare key={version} lang={lang} table={whole}/>}
   {tab === 'sql' && <CsvSql key={version} lang={lang} table={whole} onChart={r => { setChartFrom(r); setTab('chart'); }}/>}
   {tab === 'cols' && <div className="dw-colsview">
-  <section className="dw-structure" aria-label={t('Cómo está organizado', 'How it is organized')}>
-   <h3>{t('Cómo está organizado', 'How it is organized')}</h3>
-   <CsvMindMap lang={lang} file={fileName} rows={rows.length} columns={profile} hover={hover} onHover={setHover} runKey={`${version}`}/>
-  </section>
-
-  <section className="dw-columns is-open" style={{ '--cols': Math.ceil(profile.length / Math.ceil(profile.length / 5)) } as React.CSSProperties} aria-label={t('Columnas', 'Columns')}>
-   {profile.map((p, i) => <article key={p.name} className={`dw-col kind-${p.kind}${hover === i ? ' is-hot' : ''}`} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
-    <header><strong>{p.name}</strong><span>{({ number: t('número', 'number'), date: t('fecha', 'date'), category: t('categoría', 'category'), text: t('texto', 'text') })[p.kind]}</span></header>
-    <p>{p.kind === 'number' ? `${t('de', 'from')} ${p.min?.toLocaleString('es-MX')} ${t('a', 'to')} ${p.max?.toLocaleString('es-MX')} · ${t('mediana', 'median')} ${p.median?.toLocaleString('es-MX')}` : p.kind === 'date' ? `${p.from} → ${p.to}` : `${p.unique} ${t('valores distintos', 'distinct values')}`}{p.blanks ? ` · ${p.blanks} ${t(p.blanks === 1 ? 'vacío' : 'vacíos', 'blank')}` : ''}</p>
-    <ColumnChart p={p} es={es}/>
-   </article>)}
-  </section>
-
+   <section className="dw-structure" aria-label={t('Cómo está organizado', 'How it is organized')}>
+    <h3>{t('Cómo está organizado', 'How it is organized')}</h3>
+    <CsvMindMap lang={lang} file={fileName} rows={rows.length} columns={cols} hover={hover} onHover={setHover} runKey={`${version}`}/>
+   </section>
+   <CsvProfile lang={lang} cols={cols} rows={rows.length} open onToggle={() => {}} hover={hover} onHover={setHover}/>
   </div>}
   {tab === 'clean' && <div className="dw-clean">
-  <div ref={found} className="dw-found-wrap"><Found lang={lang} issues={issues} rows={rows.length} done={done} focus={focusIssue} runKey={`${version}`}
-   onFix={apply} onFixAll={applyAll} onUndo={() => { setRows(original.rows); setDone([]); }}
-   onShow={id => { setFocusIssue(id); setPage(0); tableTop.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}/></div>
-  <div className="dw-tabletools" ref={tableTop}>
-   <label className="dw-search"><span className="dw-visually-hidden">{t('Buscar en la tabla', 'Search the table')}</span><input type="search" value={query} onChange={e => { setQuery(e.target.value); setPage(0); }} placeholder={t('Buscar en la tabla…', 'Search the table…')}/></label>
-   {focusIssue && <button onClick={() => { setFocusIssue(null); setPage(0); }}>{t('Ver todas las filas', 'Show all rows')} ✕</button>}
-  </div>
-  <div className="dw-tablewrap" tabIndex={0} role="region" aria-label={t('Datos', 'Data')}><table>
-   <thead><tr><th scope="col" className="dw-rownum">#</th>{headers.map((h, i) => <th key={i} scope="col" className={hover === i ? 'dw-hot' : ''} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>{h}</th>)}</tr></thead>
-   <tbody>{visible.map(([row, r]) => <tr key={r}><td className="dw-rownum">{r + 2}</td>{row.map((v, c) => { const f = flagged.get(`${r},${c}`); return <td key={c} className={`${hover === c ? 'dw-hot' : ''}${f ? ` flag-${f}` : ''}`}>{v.trim() ? <span className="dw-cell">{v}</span> : <span className="dw-empty">{t('vacío', 'blank')}</span>}</td>; })}</tr>)}</tbody>
-  </table></div>
-  <div className="dw-footer">
-   <span className="dw-pager">{visible.length ? t(`Filas ${(at * PAGE + 1).toLocaleString('es-MX')}–${(at * PAGE + visible.length).toLocaleString('es-MX')} de ${listed.length.toLocaleString('es-MX')}`, `Rows ${(at * PAGE + 1).toLocaleString('en-US')}–${(at * PAGE + visible.length).toLocaleString('en-US')} of ${listed.length.toLocaleString('en-US')}`) : t('Ninguna fila coincide', 'No rows match')}{listed.length !== rows.length && <small>{t(` · ${rows.length.toLocaleString('es-MX')} en total`, ` · ${rows.length.toLocaleString('en-US')} in total`)}</small>}
-    {!showAll && listed.length > 10 && <button className="dw-link" onClick={() => { setShowAll(true); setPage(0); }}>{t('ver todas', 'show all')}</button>}
-    {showAll && pages > 1 && <><button className="dw-link" disabled={at === 0} onClick={() => { setPage(at - 1); tableTop.current?.scrollIntoView({ block: 'start' }); }} aria-label={t('Página anterior', 'Previous page')}>‹</button><span>{t(`pág. ${at + 1} de ${pages}`, `page ${at + 1} of ${pages}`)}</span><button className="dw-link" disabled={at >= pages - 1} onClick={() => { setPage(at + 1); tableTop.current?.scrollIntoView({ block: 'start' }); }} aria-label={t('Página siguiente', 'Next page')}>›</button></>}
-   </span>
-   <button className="dw-primary" onClick={download}>{t('Descargar CSV limpio', 'Download clean CSV')} <span aria-hidden="true">↓</span></button>
-  </div>
+   {cols.length > 0 && <CsvProfile lang={lang} cols={cols} rows={rows.length} open={profileOpen} onToggle={setProfileOpen} hover={hover} onHover={setHover}/>}
+   <div className="dw-found-wrap"><Found lang={lang} issues={issues} rows={rows.length} done={ops} focus={focusIssue} runKey={`${version}`} busy={stale}
+    onFix={apply} onFixAll={applyAll} onReset={() => setOps(o => o.map(x => ({ ...x, on: false })))} onUndo={toggle}
+    onShow={id => { setFocusIssue(id); tableTop.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}/></div>
+   <CsvRules key={version} lang={lang} headers={headers} cols={cols} rules={rules} failing={failing} onRules={setRules}
+    fixes={new Set(ops.filter(o => o.on).map(o => o.key)).size} recipe={recipe} applied={applied} fileName={fileName}
+    onSave={onSave} onForget={() => { dropRecipe(store(), headers); setRecipe(null); setApplied(false); }}/>
+   <div className="dw-tabletools" ref={tableTop}>
+    <label className="dw-search"><span className="dw-visually-hidden">{t('Buscar en la tabla', 'Search the table')}</span><input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={t('Buscar en la tabla…', 'Search the table…')}/></label>
+    {focusIssue && <button onClick={() => setFocusIssue(null)}>{t('Ver todas las filas', 'Show all rows')} ✕</button>}
+   </div>
+   <CsvGrid lang={lang} headers={headers} rows={rows} ids={state.ids} listed={listed} flagged={flagged} changed={changed} hover={hover} onHover={setHover} resetKey={`${version}:${q}:${focusIssue}`} line0={line0}/>
+   <div className="dw-footer">
+    <span className="dw-pager">{listed.length ? (listed.length === rows.length ? t(`${fmt(rows.length)} filas · # = línea original`, `${fmt(rows.length)} rows · # = source line`) : t(`${fmt(listed.length)} de ${fmt(rows.length)} filas`, `${fmt(listed.length)} of ${fmt(rows.length)} rows`)) : t('Ninguna fila coincide', 'No rows match')}{changed.size > 0 && <small className="wb-legend"><i aria-hidden="true"/>{t(`${fmt(changed.size)} celdas cambiadas`, `${fmt(changed.size)} changed cells`)}</small>}</span>
+    <button className="dw-primary" onClick={downloadCsv}>{t('Descargar CSV limpio', 'Download clean CSV')} <span aria-hidden="true">↓</span></button>
+   </div>
+   <CsvLog lang={lang} ops={ops} headers={headers} onToggle={toggle} onCsv={logCsv} onText={logTxt} line0={line0}/>
   </div>}
  </div>;
 }
