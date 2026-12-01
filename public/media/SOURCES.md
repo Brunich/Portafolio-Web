@@ -38,7 +38,8 @@ La tarjeta de VibeMap usa un esquema dibujado (VibeSketch.tsx), rotulado «Esque
 
 ## Escenas por cámara (2026-09-27)
 Capturas de la sesión de IA Rogue con `tools/capture_portafolio_v2.gd` (ruta real main_renderer, sin HUD, 2560×1440), en `IA Rogue DEFINITIVE/tmp/portafolio_v2/`:
-- escenas/templo-noche-{pixel,suave}.webp: cámara 1 de frente, misma toma e instante en la pareja; recorte 1600×900 desde (480,0) a tamaño nativo, para dejar fuera el aviso «[E] Open system board» que sale al pie.
+- escenas/templo-noche-{pixel,suave}.webp: cámara 1 de frente, misma toma e instante en la pareja; recorte 1600×900 desde (480,0) a tamaño nativo, para dejar fuera el aviso «[E] Open system board» que sale al pie. Desde el 29-11-2026 la parada «Pixel art» ya no los usa (siguen en la carpeta).
+- escenas/pilares-{pixel,suave}.webp (29-11-2026): la sala «OCHO PILARES» (`pixel_art_calibration.tscn`) con `tools/capture_portafolio_v4.gd` (toma=pilares), cámara 1 a rumbo 0 y caja ortográfica ×1,9, 2560×1440 sin HUD. Las dos salen del mismo cuadro con el juego en pausa; sólo cambia el estilo de render (DEFINITIVE pixel semifino frente a «SIN PIXEL ART · 3D crudo»), en memoria y sin guardar ajustes. Control A/A entre dos tomas con pixel: diferencia media 0,007 (sobre 255); con y sin pixel: 1,71. Recorte 1600×900 desde (380,270) a tamaño nativo, WebP calidad 84 con Pillow.
 Descartadas: bosque_camara_3 (planos de luz translúcidos cruzan la toma) y agua_desde_arriba_espuma (no muestra líneas de espuma).
 - 2026-09-27 (noche): bruno-retrato.jpg es un recorte 4:5 de medio cuerpo (x 55–571, y 0–645 del original, escalado a 640×800) para la tarjeta de Perfil.
 
@@ -46,7 +47,7 @@ Descartadas: bosque_camara_3 (planos de luz translúcidos cruzan la toma) y agua
 Videos y fotos personales de Bruno (WhatsApp, 28-09-2026). `bohemian-rhapsody.mp4` une dos grabaciones del mismo número con un fundido de 0,6 s. Fotos reducidas a 1200 px en WebP.
 
 ## La Casa del Ángel
-Capturas de la página pública https://la-casa-del-angel.vercel.app (12-10-2026): página completa recortada en `casa-angel-web-recorrido.webp` (escritorio) y `casa-angel-movil-recorrido.webp` (celular).
+Capturas de la página pública https://la-casa-del-angel.vercel.app (solo lectura, sin enviar formularios; 29-11-2026), a escala 2 con Edge: `casa-angel-web-portada.webp` (ventana de 820 px, recorte 820×910: cabecera, título y terraza, sin la franja verde) y `casa-angel-movil-portada.webp` (390×823, la barra fija de llamar/WhatsApp se oculta sólo para fotografiar). Sustituyen a las `-recorrido` (1×, página completa con la franja verde).
 
 ## IA Rogue, ficha propia (`rogue/`, 13-11-2026)
 Capturas reales del juego en `IA Rogue DEFINITIVE/tmp/portafolio_v3/` (2560×1440 PNG, sin HUD ni retoque). Sólo se escalan a 1600×900 y 800×450 (Lanczos, sin recorte: se conserva el 16:9) y se guardan en WebP (calidad 84 y 80) y AVIF (calidad 62) con Pillow. No se tocó nada dentro de la carpeta del juego.
@@ -60,6 +61,17 @@ Capturas reales del juego en `IA Rogue DEFINITIVE/tmp/portafolio_v3/` (2560×144
 Quedan fuera las demás de la carpeta (variantes de día, `descartes_*` y `contacto.png`).
 - 14-11-2026: costa-tarde-mirador, agua-tarde-cascada-horizonte y agua-tarde-cascada-epica se rehacen con los mismos encuadres y el mismo método. La costa sale con el pecio nuevo del juego (commit a2615670 en IA Rogue); en las dos tomas de agua el capturador oculta en memoria los mapaches y los recortes de ver a través, sin cambiar escenas.
 - costa-tarde-alto: costa_tarde_alto.png (misma pasada; cámara alta sobre el pecio).
+- 29-11-2026, sección «Desde la cámara 1»: `tools/capture_portafolio_v4.gd` (toma=fotos), cámara 1 ortográfica (cabeceo −33°), 2560×1440 sin HUD, en `tmp/portafolio_v4/`. Mismo método de exportación. c1-templo-tarde-muelle ← c1_templo_tarde_r20.png; c1-costa-tarde-acantilado ← c1_costa_tarde_r90.png.
+- 01-12-2026, misma sección, con tres tamaños de caja ortográfica por lugar (×1,7 general, ×1 medio, ×0,6 cerrado; toma=zooms y toma=pueblo): c1-pueblo-noche-general ← z_pueblo_noche_r45_general.png; c1-pueblo-tarde-general ← z_pueblo_tarde_r45_general.png; c1-pueblo-tarde-cerca ← z_pueblo_tarde_r0_cerrado.png; c1-templo-tarde-general ← z_templo_tarde_r20_general.png; c1-portal-tarde-medio ← z_portal_tarde_r0_medio.png; c1-lago-tarde-portal ← z_lago_tarde_r0_medio.png; c1-excalibur-tarde-medio ← z_excalibur_tarde_r135_medio.png; c1-pilares-general ← z_pilares_r45_general.png; c1-pilares-cerca ← z_pilares_r45_cerrado.png. En las del pueblo se ve el hueco con que el juego deja ver a Null a través de tejados y copas.
+- 01-12-2026, `bodycam-cabezas` y `bodycam-pantalla`: fotogramas fijos de `apertura_es.avi` (41,5 s y 19,5 s), la misma grabación de los vídeos de la apertura, escalados sin recorte.
+- 01-12-2026, vídeo `cementerio-noche` (20 s, .mp4 H.264+AAC 6,8 MB, .webm VP9+Opus 6,4 MB, póster .jpg del último segundo): el pueblo a medianoche (reloj parado en 0,75) grabado con el Movie Maker a 1920×1080 y 60 fps, con la música y el ambiente del juego. 0–11 s cámara 1 girando 28° sobre las tumbas, la reja y la farola; 11–20 s la horizonte sube hasta la luna. Dos cosas se pusieron sólo en memoria para la toma: la luna, girada a 8° sobre el horizonte en la dirección del plano, y la niebla baja del juego (`niebla_baja.gd`) sobre el rectángulo del cementerio, porque el pueblo todavía no la trae. Fundido de sonido de 0,4 s al entrar y 0,8 s al salir; imagen sin retoque.
+- 29-11-2026, vídeos `apertura-cabezas` y `apertura-pantalla` (.mp4 H.264+AAC, .webm VP9+Opus, póster .jpg): el inicio del juego (`diagnostico_inicial.gd`) grabado con el Movie Maker de Godot a 1920×1080 y 60 fps, con el sonido del juego. Cortes de 12 s de la grabación (37–49 s, la ola de cabezas; 16–28 s, la pantalla de alta con NULL 0217, MIEDO y el error de registro), sin montaje ni texto añadido. La caja de diálogo sale en inglés.
 
 ## Retrato
 12-10-2026: en bruno-retrato se reconstruyó con Codex sólo el fondo izquierdo (la mancha donde se difuminó a otra persona). La cara, los lentes y la ropa quedaron idénticos al recorte anterior (comparado píxel a píxel). Se sirve en AVIF y WebP, con JPG de respaldo.
+
+## VibeMap, mapa (`vibemap-mapa.webp`, 29-11-2026)
+Recapturado a escala 2 (2420×700) desde la aplicación real, construida de VibeMap/client/dist y servida en local, soltando una copia de solo lectura de src/ y tests/ de este portafolio. El mapa se muestra con el mismo encuadre que antes (grupo izquierdo en el centro); como el portafolio ya tiene más archivos (104, 11,061 líneas), las cifras difieren de la captura de 1× anterior (66 archivos).
+
+## Reel (`reel.mp4`, `reel-poster.jpg`, `reel-portada.jpg`, 29-11-2026)
+Renderizado de nuevo desde motion/reel.html con motion/render.mjs. Sin cierre de texto: termina en el plano de proyectos y una pantalla con sólo la dirección del sitio. Se retira la escena «Útiles para el mercado» y la frase «Hago aplicaciones que puedes probar…» de la apertura.

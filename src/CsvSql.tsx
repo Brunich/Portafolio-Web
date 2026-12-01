@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Database, SqlJsStatic } from 'sql.js';
 import { profileColumns } from './csv';
 import type { ColumnProfile } from './csv';
-import { toNumber } from './quality';
+import { readNumber } from './quality';
 import type { Table } from './CsvCharts';
 
 // Preguntarle al CSV en SQL: SQLite real (sql.js, WebAssembly) dentro del navegador.
@@ -25,7 +25,7 @@ function examples(p: ColumnProfile[], es: boolean): [string, string][] {
 
 export default function CsvSql({ lang, table, onChart }: { lang: 'es' | 'en'; table: Table; onChart: (t: Table) => void }) {
  const es = lang === 'es', t = (a: string, b: string) => es ? a : b;
- const profile = useMemo(() => profileColumns(table.headers, table.rows), [table]);
+ const profile = useMemo(() => profileColumns(table.headers, table.rows, table.num), [table]);
  const ex = useMemo(() => examples(profile, es), [profile, es]);
  const [sql, setSql] = useState(() => ex[1]?.[1] ?? ex[0][1]);
  const [result, setResult] = useState<{ headers: string[]; rows: string[][]; ms: number } | null>(null);
@@ -44,7 +44,7 @@ export default function CsvSql({ lang, table, onChart }: { lang: 'es' | 'en'; ta
    d.run(`CREATE TABLE datos (${table.headers.map((h, i) => `${q(h)} ${profile[i].kind === 'number' ? 'REAL' : 'TEXT'}`).join(', ')});`);
    const ins = d.prepare(`INSERT INTO datos VALUES (${table.headers.map(() => '?').join(',')})`);
    d.run('BEGIN');
-   table.rows.forEach(r => ins.run(r.map((v, i) => { const k = profile[i].kind; if (!v.trim()) return null; if (k === 'number') { const n = toNumber(v); return Number.isNaN(n) ? v : n; } return k === 'date' ? iso(v) : v.trim(); })));
+   table.rows.forEach(r => ins.run(r.map((v, i) => { const k = profile[i].kind; if (!v.trim()) return null; if (k === 'number') { const n = readNumber(v, profile[i].num?.style); return Number.isNaN(n) ? v : n; } return k === 'date' ? iso(v) : v.trim(); })));
    d.run('COMMIT'); ins.free();
    db.current = d; setReady(true);
    runSql(sql, d);

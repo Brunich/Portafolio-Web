@@ -3,16 +3,74 @@
 import { parseDate, toIso } from './dates.ts';
 export type Severity = 'high' | 'medium' | 'low' | 'info';
 export type Issue = {
- id: string; severity: Severity; column?: number;
+ id: string; severity: Severity; column?: number; own?: boolean;
  title: [string, string]; detail: [string, string]; example?: string;
  cells: [number, number][]; rows?: number[];
  fix?: (rows: string[][]) => string[][]; fixLabel?: [string, string]; fixDone?: [string, string];
 };
 
-const fold = (v: string) => v.trim().toLocaleLowerCase('es').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ');
+const foldRaw = (v: string) => v.trim().toLocaleLowerCase('es').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ');
+// Una columna repite pocos valores: con 100 000 filas normalizar cada celda era lo más caro de la revisión.
+const folded = new Map<string, string>();
+const fold = (v: string) => { let f = folded.get(v); if (f === undefined) { if (folded.size > 50000) folded.clear(); f = foldRaw(v); folded.set(v, f); } return f; };
 const THOUSANDS = /^-?\d{1,3}(,\d{3})+(\.\d+)?$/, PLAIN = /^-?\d+(\.\d+)?$/;
-export const toNumber = (v: string) => { const t = v.trim(); return THOUSANDS.test(t) ? Number(t.replace(/,/g, '')) : PLAIN.test(t) ? Number(t) : NaN; };
-const line = (r: number) => r + 2; // fila en el archivo: la 1 es el encabezado
+const EU_THOUSANDS = /^-?\d{1,3}(\.\d{3})+(,\d+)?$/, EU_PLAIN = /^-?\d+(,\d+)?$/;
+// Dos convenciones: «1,200.5» (México, EE. UU., Excel en .xlsx) y «1.200,5» (España, Excel en español con «;»).
+export type NumStyle = 'us' | 'eu';
+export const readNumber = (v: string, style: NumStyle = 'us') => {
+ const t = v.trim();
+ if (style === 'eu') return EU_THOUSANDS.test(t) || EU_PLAIN.test(t) ? Number(t.replace(/\./g, '').replace(',', '.')) : NaN;
+ return THOUSANDS.test(t) ? Number(t.replace(/,/g, '')) : PLAIN.test(t) ? Number(t) : NaN;
+};
+export const toNumber = (v: string) => readNumber(v, 'us');
+
+// Qué dice un valor de la convención. «1.200» y «1,200» (un separador y tres cifras) caben en las dos:
+// por sí solos no deciden nada, por eso se mira la columna entera y luego el resto del archivo.
+type Shape = 'int' | 'us' | 'eu' | 'dot' | 'comma' | null;
+function shapeOf(t: string): Shape {
+ if (!/^-?[\d.,]+$/.test(t)) return null;
+ if (/^-?\d+$/.test(t)) return 'int';
+ if (/^-?\d{1,3}\.\d{3}$/.test(t)) return 'dot';
+ if (/^-?\d{1,3},\d{3}$/.test(t)) return 'comma';
+ const us = THOUSANDS.test(t) || PLAIN.test(t), eu = EU_THOUSANDS.test(t) || EU_PLAIN.test(t);
+ return us && !eu ? 'us' : eu && !us ? 'eu' : null;
+}
+export type NumScan = { nums: number; us: number; eu: number; dot: number; comma: number; other: number; ambEx?: string };
+export function scanNumbers(values: string[]): NumScan {
+ const s: NumScan = { nums: 0, us: 0, eu: 0, dot: 0, comma: 0, other: 0 };
+ for (const v of values) {
+  const t = v.trim(); if (!t) continue;
+  const k = shapeOf(t);
+  if (!k) { s.other++; continue; }
+  s.nums++;
+  if (k !== 'int') s[k]++;
+  if ((k === 'dot' || k === 'comma') && !s.ambEx) s.ambEx = t;
+ }
+ return s;
+}
+// La pista del archivo: lo que dicen las columnas que sí son claras; si ninguna lo es, el separador.
+// Un CSV con «,» no puede usar coma decimal; uno con «;» suele venir de Excel en español, pero no siempre.
+export type NumHint = { style: NumStyle; why: 'columns' | 'sep' | 'guess' };
+export function numberHint(scans: NumScan[], sep?: string): NumHint {
+ let us = 0, eu = 0;
+ scans.forEach(s => { if (s.us > s.eu) us++; else if (s.eu > s.us) eu++; });
+ if (us !== eu) return { style: eu > us ? 'eu' : 'us', why: 'columns' };
+ // Sin separador conocido (tablas ya armadas, .xlsx) se queda la lectura de siempre: «1,200» son miles.
+ if (sep === ',' || sep === undefined) return { style: 'us', why: 'sep' };
+ return { style: sep === ';' ? 'eu' : 'us', why: 'guess' };
+}
+export const fileHint = (headers: string[], rows: string[][], sep?: string) => numberHint(headers.map((_, c) => scanNumbers(rows.map(r => r[c] ?? ''))), sep);
+// Cómo se lee una columna. `doubt`: valores como «1.200» que se leyeron por suposición, sin pruebas en el archivo.
+export type NumRead = { style: NumStyle; why: 'column' | NumHint['why']; doubt: number; mixed: number; seps: number; ambEx?: string };
+export function decideNumbers(s: NumScan, hint: NumHint): NumRead {
+ const seps = s.us + s.eu + s.dot + s.comma;
+ if (s.us || s.eu) return { style: s.eu > s.us ? 'eu' : 'us', why: 'column', doubt: 0, mixed: Math.min(s.us, s.eu), seps };
+ return { style: hint.style, why: hint.why, doubt: hint.why === 'guess' ? s.dot + s.comma : 0, mixed: 0, seps, ambEx: s.ambEx };
+}
+const plainOf = (v: string, style: NumStyle) => style === 'eu' ? v.trim().replace(/\./g, '').replace(',', '.') : v.trim().replace(/,/g, '');
+// Fila en el archivo: la 1 es el encabezado. Tras quitar repetidas se usa la línea original, no la posición.
+let lineOf: ((r: number) => number) | undefined;
+const line = (r: number) => lineOf ? lineOf(r) : r + 2;
 // En un empate gana la forma «bien escrita»: mayúscula inicial, con acentos y nunca TODO EN MAYÚSCULAS.
 const tidy = (v: string) => (/^\p{Lu}/u.test(v) ? 2 : 0) + (/[À-ſ]/.test(v) ? 1 : 0) - (v === v.toUpperCase() && /\p{L}{2}/u.test(v) ? 3 : 0);
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -38,7 +96,13 @@ const MX: { col: RegExp; name: [string, string]; bad: string; rule: [string, str
   ok: v => /^\d{5}$/.test(v), fmt: v => /^\d{4}$/.test(v) ? '0' + v : v.replace(/\s/g, '') },
 ];
 
-export function detectIssues(headers: string[], rows: string[][]): Issue[] {
+// `hint` viene del archivo tal como se abrió: si se calculara de nuevo tras convertir una columna,
+// las demás cambiarían de lectura a medio camino.
+export function detectIssues(headers: string[], rows: string[][], lines?: (r: number) => number, hint?: NumHint): Issue[] {
+ lineOf = lines;
+ try { return detect(headers, rows, hint ?? fileHint(headers, rows)); } finally { lineOf = undefined; }
+}
+function detect(headers: string[], rows: string[][], hint: NumHint): Issue[] {
  const issues: Issue[] = [];
  const col = (c: number) => rows.map(r => r[c] ?? '');
 
@@ -97,14 +161,43 @@ export function detectIssues(headers: string[], rows: string[][]): Issue[] {
     fix: rs => rs.map(r => r.map((v, j) => j === c && v.trim() ? toIso(v) ?? v : v)),
     fixLabel: ['Convertir', 'Convert'], fixDone: [`Convertí ${plural(n, 'fecha', 'fechas')} a AAAA-MM-DD`, `Converted ${plural(n, 'date', 'dates')} to YYYY-MM-DD`] });
   }
-  // 5. Números con separador de miles, guardados como texto.
-  const thousands = values.map((v, i) => [i, v] as const).filter(([, v]) => THOUSANDS.test(v.trim()));
-  if (thousands.length && present.every(v => THOUSANDS.test(v.trim()) || PLAIN.test(v.trim()))) {
-   issues.push({ id: `num-${c}`, severity: 'low', column: c, title: [`Separador de miles en «${h}»`, `Thousands separator in “${h}”`],
-    detail: [`Excel lo mostraría como texto y no lo sumaría. Se quita la coma.`, `Excel would treat it as text and not add it up. The comma is removed.`],
-    example: `${thousands[0][1]} → ${thousands[0][1].replace(/,/g, '')}`, cells: thousands.map(([i]) => [i, c] as [number, number]),
-    fix: rs => rs.map(r => r.map((v, j) => j === c && THOUSANDS.test(v.trim()) ? v.trim().replace(/,/g, '') : v)),
-    fixLabel: ['Quitar comas', 'Remove commas'], fixDone: [`Normalicé ${plural(thousands.length, 'número', 'números')} en «${h}»`, `Normalized ${plural(thousands.length, 'number', 'numbers')} in “${h}”`] });
+  // 5. Números: convención de cada columna, valores ambiguos, dos formatos mezclados y texto entre números.
+  const scan = scanNumbers(values), seps = scan.us + scan.eu + scan.dot + scan.comma;
+  // Una columna de puros enteros (folios, conteos) no tiene nada que revisar aquí: con 100 000 filas se nota.
+  if (scan.nums && scan.nums >= scan.other * 2 && (seps || scan.other)) {
+   const read = decideNumbers(scan, hint), { style } = read;
+   const parsed = values.map(v => v.trim() ? readNumber(v, style) : NaN);
+   const odd = values.map((v, i) => [i, v.trim()] as const).filter(([i, v]) => v && Number.isNaN(parsed[i]));
+   const rewrite = seps ? values.map((v, i) => [i, v] as const).filter(([i, v]) => !Number.isNaN(parsed[i]) && plainOf(v, style) !== v.trim()) : [];
+   const cellsOf = (l: readonly (readonly [number, string])[]) => l.map(([i]) => [i, c] as [number, number]);
+   if (read.mixed) {
+    const minority = scan.us > scan.eu ? ['1.234,5', '1,234.5'] : ['1,234.5', '1.234,5'];
+    issues.push({ id: `nummix-${c}`, severity: 'medium', column: c, title: [`Números en dos formatos en «${h}»`, `Numbers in two formats in “${h}”`],
+     detail: [`${plural(read.mixed, 'valor está escrito', 'valores están escritos')} como ${minority[0]} y el resto como ${minority[1]}. No se puede saber cuál es el bueno: no se convierte nada; revísalo en el archivo.`, `${plural(read.mixed, 'value is', 'values are')} written like ${minority[0]} and the rest like ${minority[1]}. There is no way to tell which is right: nothing is converted; check the file.`],
+     example: odd[0]?.[1], cells: cellsOf(odd) });
+   } else if (read.doubt) {
+    const ex = read.ambEx ?? '', n = readNumber(ex, style);
+    issues.push({ id: `numamb-${c}`, severity: 'medium', column: c, title: [`Números ambiguos en «${h}»`, `Ambiguous numbers in “${h}”`],
+     detail: [`${plural(read.doubt, 'valor como', 'valores como')} «${ex}» pueden ser miles o decimales y en el archivo nada lo aclara. Se leyó «${ex}» como ${n} (${style === 'eu' ? 'decimal «,», por el separador «;»' : 'decimal «.»'}). No se cambió nada: si es al revés, corrígelo en el archivo.`,
+      `${plural(read.doubt, 'value like', 'values like')} “${ex}” could be thousands or decimals and nothing in the file settles it. “${ex}” was read as ${n} (${style === 'eu' ? 'decimal “,”, from the “;” delimiter' : 'decimal “.”'}). Nothing was changed: if it is the other way round, fix it in the file.`],
+     example: `${ex} → ${n}`, cells: cellsOf(values.map((v, i) => [i, v.trim()] as const).filter(([, v]) => /^-?\d{1,3}[.,]\d{3}$/.test(v))) });
+   } else if (rewrite.length) {
+    const eu = style === 'eu';
+    issues.push({ id: `num-${c}`, severity: 'low', column: c, title: eu ? [`Números con coma decimal en «${h}»`, `Decimal comma in “${h}”`] : [`Separador de miles en «${h}»`, `Thousands separator in “${h}”`],
+     detail: eu ? [`Separador de miles «.» y decimal «,» detectado${read.why === 'columns' ? ' (como en el resto del archivo)' : ''}. Se pasan a punto decimal para que sumen en SQL, gráficas y Excel.`, `Thousands “.” and decimal “,” detected${read.why === 'columns' ? ' (as in the rest of the file)' : ''}. Converted to a decimal point so they add up in SQL, charts and Excel.`]
+      : [`Excel lo mostraría como texto y no lo sumaría. Se quita la coma.`, `Excel would treat it as text and not add it up. The comma is removed.`],
+     example: `${rewrite[0][1].trim()} → ${plainOf(rewrite[0][1], style)}`, cells: cellsOf(rewrite),
+     fix: rs => rs.map(r => r.map((v, j) => j === c && v.trim() && !Number.isNaN(readNumber(v, style)) ? plainOf(v, style) : v)),
+     fixLabel: eu ? ['Convertir', 'Convert'] : ['Quitar comas', 'Remove commas'], fixDone: [`Normalicé ${plural(rewrite.length, 'número', 'números')} en «${h}»`, `Normalized ${plural(rewrite.length, 'number', 'numbers')} in “${h}”`] });
+   }
+   // Un «n/a» entre números hace que la columna entera se lea como texto: suma, promedio y gráfica se pierden.
+   const words = odd.filter(([, v]) => shapeOf(v) === null);
+   if (!read.mixed && words.length && scan.nums >= 2) {
+    const kinds = [...new Set(words.map(([, v]) => v))].slice(0, 3).map(v => `«${v}»`).join(', ');
+    issues.push({ id: `numtext-${c}`, severity: 'medium', column: c, title: [`Texto en una columna de números: «${h}»`, `Text in a number column: “${h}”`],
+     detail: [`${plural(words.length, 'celda no es número', 'celdas no son número')} (${kinds}; fila ${words.map(([i]) => line(i)).slice(0, 12).join(', ')}). Mientras estén, la columna no suma ni se grafica. Decide si van vacías o con otro valor.`, `${plural(words.length, 'cell is not a number', 'cells are not numbers')} (${kinds}; row ${words.map(([i]) => line(i)).slice(0, 12).join(', ')}). While they stay, the column cannot be added up or charted. Decide whether they should be blank or another value.`],
+     example: words[0][1], cells: cellsOf(words) });
+   }
   }
   // 6. Vacíos: se señalan, no se inventan.
   const blanks = values.map((v, i) => [i, v] as const).filter(([, v]) => !v.trim());

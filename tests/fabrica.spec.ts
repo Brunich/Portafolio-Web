@@ -11,6 +11,8 @@ test('Línea: an Excel with a title, totals and a duplicate batch is read right,
   'Total,,,,1130,1102,1350,'].join('\n');
  await page.locator('.pl-file').first().locator('input[type=file]').setInputFiles({ name: 'produccion_planta_norte.csv', mimeType: 'text/csv', buffer: Buffer.from(prod) });
  await expect(page.locator('.pl-file').first()).toContainText('3 filas');
+ // Un archivo propio saca a los de ejemplo: calidad también va la de la planta.
+ await page.locator('.pl-file').nth(1).locator('input[type=file]').setInputFiles({ name: 'calidad_planta_norte.csv', mimeType: 'text/csv', buffer: Buffer.from('fecha,turno,linea,lote,revisadas,rechazadas\n2026-03-09,Matutino,Línea 1,4411,392,2\n2026-03-09,Matutino,L-2,4412,318,3') });
  await expect(page.locator('.pl-fit')).toContainText('Empecé en la fila 3');
  await expect(page.locator('.pl-fit')).toContainText('sin la fila de totales');
  await expect(page.locator('.pl-filter')).toContainText('Lote repetido');

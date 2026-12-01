@@ -16,13 +16,14 @@ th{border-bottom:1.5px solid #1c1d1a;font:700 10px 'JetBrains Mono',Consolas,mon
 .sign{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px}.sign div{border-top:1px solid #1c1d1a;padding-top:4px;font:10.5px 'JetBrains Mono',Consolas,monospace;color:#4a4c46}
 tr,li{break-inside:avoid}`;
 
-export function printDoc(title: string, body: string, lang: 'es' | 'en' = 'es') {
+// `extraCss` se añade al final: sirve para cambiar el tamaño de hoja o la rejilla sin tocar el formato base.
+export function printDoc(title: string, body: string, lang: 'es' | 'en' = 'es', extraCss = '') {
  document.querySelector('iframe.print-doc')?.remove();
  const f = document.createElement('iframe');
  f.className = 'print-doc'; f.title = title; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
  document.body.append(f);
  const d = f.contentDocument!;
- d.open(); d.write(`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${CSS}</style></head><body>${body}</body></html>`); d.close();
+ d.open(); d.write(`<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${CSS}${extraCss}</style></head><body>${body}</body></html>`); d.close();
  setTimeout(() => { f.contentWindow?.focus(); f.contentWindow?.print(); }, 120);
 }

@@ -110,8 +110,8 @@
 .others-top h2,.about-copy h2,.motion-copy h2,.contact-top h2,.gd-side h3{font-size:40px;line-height:1.08}
 .others-top p{max-width:52ch;font-size:17px;color:var(--muted)}
 .others-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:0;padding:0;list-style:none}
-.others-grid a{display:grid;gap:0}
-.others-media{position:relative;display:block;height:clamp(220px,calc(var(--zone) - 400px),400px);overflow:hidden;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface-2)}
+.others-grid .others-card{display:grid;gap:0}
+.others-media{position:relative;display:block;height:clamp(220px,calc(var(--zone) - 400px),440px);overflow:hidden;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--surface-2)}
 .others-media>*{height:100%}
 .others-media .vibe-shot{height:100%!important;object-fit:cover;object-position:6% center}
 /* El mapa es apaisado (1210×350): se muestra entero el grupo de la izquierda (x 20-400, y 25-315 del original),
@@ -186,6 +186,28 @@ html.paged{scroll-behavior:auto}
 .paged .hx-view{min-height:0}
 .paged .projects-intro,.paged .others,.paged .about-grid,.paged .motion-section{height:var(--zone)}
 .paged .about-grid{align-content:center}
+/* CV: experiencia y cursos lado a lado y las herramientas debajo en una fila; así ninguna columna deja un hueco bajo las otras */
+@media(min-width:761px){
+ .paged .cv-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .paged .cv-summary>div:last-child{grid-column:1/-1}
+ .paged .cv-summary .cv-tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));column-gap:20px}
+ .paged .cv-summary .cv-tools li{align-content:start;padding-block:12px 0;border-bottom:0}
+ .paged .cv-summary .cv-tools small{margin-top:4px}
+}
+/* Con alto de sobra (900 o más) las filas del CV respiran más */
+@media(min-height:860px){
+ .paged .cv-summary{gap:36px 40px;margin-top:40px}
+ .paged .cv-summary li{padding-block:15px}
+ .paged .cv-summary strong{font-size:15.5px}
+ .paged .cv-summary small{font-size:14px}
+ .paged .cv-summary .cv-tools li{padding-block:16px 0}
+ .paged .languages-line{margin-top:28px}
+}
+/* Motion: el título arriba con su texto y el video debajo, tan ancho como deje el alto de la parada (16:9) */
+.paged .motion-section{grid-template-columns:minmax(0,1fr);align-content:center;gap:24px;padding-block:40px}
+.paged .motion-copy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px clamp(32px,5vw,72px);align-items:baseline}
+.paged .motion-copy p{margin-top:0}
+.paged .motion-main{justify-self:end;width:min(100%,calc((var(--zone) - 80px - 24px - 96px - 42px) * 16 / 9))}
 /* En pantallas de 768 el CV no cabe con el aire de las demás paradas: se aprietan las filas, no el margen */
 @media(max-height:820px){.paged .cv-summary{margin-top:20px}.paged .cv-summary li{padding-block:6px}.paged .cv-summary .cv-tools small{margin-top:0}.paged .about-copy>p{margin-top:12px}}
 .paged .row{height:var(--zone);padding-block:clamp(28px,5vh,48px);align-items:stretch}
@@ -194,6 +216,9 @@ html.paged{scroll-behavior:auto}
 .paged .others{display:flex;flex-direction:column;justify-content:center}
 /* Contacto y pie comparten la última parada: no queda un paso de 60 px para ver el pie */
 .paged #contact{min-height:calc(var(--zone) - var(--foot));height:calc(var(--zone) - var(--foot));display:flex;flex-direction:column;justify-content:center}
+.paged .contact-top{padding-bottom:40px}
+.paged .contact-links{grid-auto-rows:minmax(clamp(76px,calc((var(--zone) - 360px) / 3),160px),auto)}
+.paged .contact-links>a>span{font-size:21px}
 .paged .site-footer{height:var(--foot);padding-block:0}
 
 @media(max-width:980px){
@@ -283,7 +308,7 @@ html.paged{scroll-behavior:auto}
  .others-top p{font-size:16px}
  .others-grid{gap:0;border-top:1px solid var(--line-strong)}
  .others-grid li{border-bottom:1px solid var(--line)}
- .others-grid a{grid-template-columns:56px minmax(0,1fr);column-gap:14px;align-items:center;min-height:72px;padding:8px 0}
+ .others-grid .others-card{grid-template-columns:56px minmax(0,1fr);column-gap:14px;align-items:center;min-height:72px;padding:8px 0}
  .others-media{grid-row:1/span 3;width:56px;height:56px}
  .others-media .hold{width:340px;height:340px;transform:scale(.165);transform-origin:0 0}
  .others-media .phones{padding:0;gap:0}
