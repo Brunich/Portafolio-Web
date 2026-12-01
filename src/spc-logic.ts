@@ -23,21 +23,23 @@ export const RULES: Record<Rule, [string, string]> = {
  2: ['2 de 3 puntos seguidos cerca del límite, del mismo lado', '2 of 3 points near the limit, same side'],
  3: ['4 de 5 puntos seguidos alejados del centro, del mismo lado', '4 of 5 points away from the center, same side'],
  4: ['8 puntos seguidos del mismo lado del centro', '8 points in a row on one side of the center'],
- 5: ['6 puntos seguidos subiendo o bajando', '6 points in a row rising or falling'],
+ 5: ['6 puntos seguidos subiendo o bajando (tendencia, Nelson)', '6 points in a row rising or falling (trend, Nelson)'],
 };
+// De dónde sale cada regla: las 1 a 4 son las de Western Electric; la 5 no es de ellas, es la de tendencia de Nelson.
+export const RULE_SET: [string, string] = ['4 reglas de Western Electric y tendencia de 6 puntos (Nelson)', '4 Western Electric rules and a 6-point trend (Nelson)'];
 // Qué suele significar cada señal en el piso, para saber qué revisar primero.
 export const MEANING: Record<Rule, [string, string]> = {
- 1: ['Algo puntual: un cambio de material, un golpe, un error de medición.', 'Something one-off: a material change, a knock, a measuring error.'],
- 2: ['El proceso se está yendo hacia un lado; revisa el ajuste antes de que salga pieza mala.', 'The process is drifting to one side; check the setting before a bad part comes out.'],
- 3: ['Un corrimiento pequeño pero sostenido: desgaste, temperatura o un ajuste mal hecho.', 'A small but steady shift: wear, temperature or a bad adjustment.'],
- 4: ['El centro del proceso se movió: otro lote de material, otro operador, otra herramienta.', 'The process center moved: another material batch, operator or tool.'],
- 5: ['Tendencia: desgaste de herramienta o calentamiento de la máquina.', 'A trend: tool wear or the machine warming up.'],
+ 1: ['Causa puntual: cambio de material, golpe o error de medición.', 'Assignable one-off cause: material change, knock or measuring error.'],
+ 2: ['Desplazamiento hacia un lado: revisar el ajuste de la máquina.', 'Shift to one side: check the machine setting.'],
+ 3: ['Corrimiento pequeño y sostenido: desgaste, temperatura o ajuste.', 'Small sustained shift: wear, temperature or setting.'],
+ 4: ['Cambio de media: lote de material, operador o herramienta.', 'Mean shift: material batch, operator or tool.'],
+ 5: ['Tendencia: desgaste de herramienta o calentamiento de máquina.', 'Trend: tool wear or machine warm-up.'],
 };
 
 const avg = (v: number[]) => v.reduce((s, x) => s + x, 0) / (v.length || 1);
 const std = (v: number[]) => { const m = avg(v); return Math.sqrt(v.reduce((s, x) => s + (x - m) ** 2, 0) / Math.max(1, v.length - 1)); };
 
-// Reglas de Western Electric sobre los puntos de la gráfica. Se marca el punto con el que se completa la señal.
+// Reglas 1 a 4 de Western Electric y la de tendencia de Nelson. Se marca el punto con el que se completa la señal.
 export function applyRules(values: number[], cl: number, sigma: number): Rule[][] {
  const out: Rule[][] = values.map(() => []);
  if (!(sigma > 0)) return out;
@@ -87,25 +89,48 @@ export function buildChart(groups: { label: string; values: number[] }[], base?:
 export function capability(c: Chart, all: number[], lsl?: number, usl?: number): Capability | null {
  const hasL = Number.isFinite(lsl), hasU = Number.isFinite(usl);
  if (!hasL && !hasU) return null;
+ // Una tolerancia al revés daría un Cp negativo que parece dato: mejor no calcular.
+ if (hasL && hasU && (lsl as number) >= (usl as number)) return null;
  const L = lsl as number, U = usl as number, s = c.sigma, S = c.sd || s, m = c.mean;
  const side = (sig: number) => Math.min(hasU ? (U - m) / (3 * sig) : Infinity, hasL ? (m - L) / (3 * sig) : Infinity);
  const outside = all.filter(v => (hasU && v > U) || (hasL && v < L)).length;
  return { cp: hasL && hasU ? (U - L) / (6 * s) : NaN, cpk: side(s), pp: hasL && hasU ? (U - L) / (6 * S) : NaN, ppk: side(S), outside, outsidePct: outside / (all.length || 1) };
 }
 
+// La tolerancia tal como la escribe el supervisor: vacía, con coma decimal o al revés.
+export type SpecError = '' | 'empty' | 'bad-lsl' | 'bad-usl' | 'order';
+export function readSpec(lslText: string, uslText: string): { lsl?: number; usl?: number; error: SpecError } {
+ const one = (s: string) => { const v = s.trim().replace(/^(-?\d+),(\d+)$/, '$1.$2'); return !v ? undefined : /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : NaN; };
+ const l = one(lslText), u = one(uslText);
+ if (Number.isNaN(l)) return { error: 'bad-lsl' };
+ if (Number.isNaN(u)) return { error: 'bad-usl' };
+ if (l === undefined && u === undefined) return { error: 'empty' };
+ if (l !== undefined && u !== undefined && l >= u) return { lsl: l, usl: u, error: 'order' };
+ return { lsl: l, usl: u, error: '' };
+}
+export const SPEC_MSG: Record<Exclude<SpecError, ''>, [string, string]> = {
+ empty: ['Sin tolerancia: captura LIE y LSE para calcular Cp y Cpk.', 'No tolerance: enter LSL and USL to compute Cp and Cpk.'],
+ 'bad-lsl': ['La tolerancia mínima (LIE) no es un número.', 'The lower spec (LSL) is not a number.'],
+ 'bad-usl': ['La tolerancia máxima (LSE) no es un número.', 'The upper spec (USL) is not a number.'],
+ order: ['La tolerancia mínima (LIE) debe ser menor que la máxima (LSE). Revisa si están invertidas; no se calcula la capacidad.', 'The lower spec (LSL) must be below the upper spec (USL). Check whether they are swapped; capability is not computed.'],
+};
+
 // Veredicto en palabras: lo primero que lee el supervisor.
 export function verdict(c: Chart, cap: Capability | null, es: boolean) {
  const signals = c.points.filter(p => p.rules.length).length + c.rangeOut.length;
  const control = signals === 0;
- const capable = cap ? cap.cpk >= 1.33 ? 'yes' : cap.cpk >= 1 ? 'tight' : 'no' : null;
+ // Cp y Cpk usan la σ de la gráfica, que sólo representa al proceso si está bajo control (AIAG SPC).
+ // Con señales no se declara capaz ni no capaz: se dice que no se puede evaluar y el Ppk queda como desempeño del periodo.
+ const capable = !cap ? null : !control ? 'unstable' : cap.cpk >= 1.33 ? 'yes' : cap.cpk >= 1 ? 'tight' : 'no';
  const a = control ? (es ? 'Bajo control' : 'In control') : (es ? `Fuera de control · ${signals} ${signals === 1 ? 'señal' : 'señales'}` : `Out of control · ${signals} signal${signals === 1 ? '' : 's'}`);
- // Control y capacidad son cosas distintas: un proceso puede avisar que cambió y todavía cumplir la tolerancia.
- const still = !control && capable !== 'no', and = still ? (es ? 'aunque todavía' : 'though it still') : (es ? 'y' : 'and');
- const b = capable === null ? '' : capable === 'yes' ? (es ? `${and} cumple la tolerancia con margen.` : `${and} meets the tolerance with room.`) : capable === 'tight' ? (es ? `${and} cumple la tolerancia, pero justo.` : `${and} meets the tolerance, barely.`) : (es ? 'y no alcanza la tolerancia: saldrán piezas malas.' : 'and cannot hold the tolerance: bad parts will come out.');
+ const f2 = (n: number) => Number.isFinite(n) ? n.toFixed(2) : '—';
+ const cond = capable === null ? '' : capable === 'unstable' ? (es ? `capacidad no evaluable: proceso fuera de control · Ppk del periodo ${f2(cap!.ppk)}` : `capability not assessable: process out of control · period Ppk ${f2(cap!.ppk)}`)
+  : capable === 'yes' ? (es ? 'capaz (Cpk ≥ 1.33)' : 'capable (Cpk ≥ 1.33)') : capable === 'tight' ? (es ? 'capacidad marginal (1.00 ≤ Cpk < 1.33)' : 'marginal capability (1.00 ≤ Cpk < 1.33)') : (es ? 'no capaz (Cpk < 1.00)' : 'not capable (Cpk < 1.00)');
+ const b = cond ? `· ${cond}` : '';
  const title = control ? (es ? 'Bajo control' : 'In control') : (es ? 'Fuera de control' : 'Out of control');
- const parts = [control ? '' : (es ? `${signals} ${signals === 1 ? 'señal' : 'señales'}` : `${signals} signal${signals === 1 ? '' : 's'}`),
-  capable === null ? '' : capable === 'yes' ? (es ? 'cumple la tolerancia con margen' : 'meets the tolerance with room') : capable === 'tight' ? (es ? 'cumple la tolerancia, pero justo' : 'meets the tolerance, barely') : (es ? 'no alcanza la tolerancia' : 'cannot hold the tolerance')].filter(Boolean);
- return { control, capable, signals, text: b ? `${a} ${b}` : a, title, detail: parts.join(' · ') };
+ const parts = [control ? '' : (es ? `${signals} ${signals === 1 ? 'señal' : 'señales'}` : `${signals} signal${signals === 1 ? '' : 's'}`), cond].filter(Boolean);
+ const advice = capable === 'unstable' ? (es ? 'Quita la causa de las señales y recalcula con un periodo estable (en «Límites con», sólo muestras sin señales).' : 'Remove the cause of the signals and recompute with a stable period ("Limits from", samples with no signals only).') : '';
+ return { control, capable, signals, text: b ? `${a} ${b}` : a, title, detail: parts.join(' · '), advice };
 }
 
 // Las exportaciones de la máquina de medición traen arriba el nombre de la pieza, la fecha y el operador.

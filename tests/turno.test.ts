@@ -62,6 +62,26 @@ test('cierre promedio y Excel del mes: horas desde que se registró hasta que se
  assert.deepEqual(rows.find(r => r[0] === 'INC-226')!.slice(-2), [1.6, 'sí']);
 });
 
+test('buzón de Línea: el folio propuesto se respeta y, si ya se usó, se da el siguiente', async () => {
+ const { proposeFolio, takeInbox } = await import('../src/turno-logic.ts');
+ const base = { line: 'L2', lot: '4415', defect: 'Rechazo de 5.8 % · Fuga en sello de parabrisas', sev: 'Mayor' as const, note: '', at: now, from: 'Línea' };
+ const folio = proposeFolio(items.map(i => i.id), []);
+ assert.equal(folio, 'INC-233');
+ // Dos mandadas seguidas no proponen el mismo folio.
+ assert.equal(proposeFolio(items.map(i => i.id), [{ ref: 'a', folio, ...base }]), 'INC-234');
+ const r = takeInbox(items, [{ ref: 'a', folio, ...base }], now);
+ assert.equal(r.added.length, 1); assert.equal(r.added[0].id, 'INC-233'); assert.equal(r.added[0].status, 'open'); assert.equal(r.added[0].owner, '');
+ assert.equal(r.items.length, items.length + 1); assert.equal(r.inbox[0].taken, now);
+ // Abrir Relevo otra vez no duplica.
+ assert.equal(takeInbox(r.items, r.inbox, now).added.length, 0);
+ // Relevo ya creó el INC-233 a mano: el de Línea pasa a INC-234 y el buzón lo anota.
+ const mine = [{ ...items[1], id: 'INC-233' }, ...items];
+ const c = takeInbox(mine, [{ ref: 'a', folio, ...base }], now);
+ assert.equal(c.added[0].id, 'INC-234'); assert.equal(c.inbox[0].folio, 'INC-234');
+ // Lo recogido hace más de 30 días sale del buzón.
+ assert.equal(takeInbox(items, [{ ref: 'v', folio: 'INC-1', ...base, taken: now - 31 * 24 * H }], now).inbox.length, 0);
+});
+
 test('un defecto que vuelve en la misma línea se marca para causa raíz', async () => {
  const { repeats, defectKey } = await import('../src/turno-logic.ts');
  assert.equal(defectKey('Burbuja en pintura del cofre'), defectKey('burbuja  en la pintura de cofre.'));
