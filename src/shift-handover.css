@@ -254,7 +254,8 @@ html[data-motion=paused] .shp *{animation-play-state:paused!important}
  .shp-card b{font-size:13px}
  /* Sin la barra de plazo la tarjeta de tres renglones ya no se sale de su columna */
  .shp-sla{display:none}
- .shp-card.k1{top:36%}
+ /* Con tres renglones la tarjeta del medio se asomaba bajo su columna: aquí van todas a la misma altura */
+ .shp-card.k1{top:22%}
  .shp-log{font-size:12px;line-height:1.45}
  /* A este ancho la segunda entrada no cabe en un renglón: parte en dos en vez de cortarse */
  .shp-log li{white-space:normal}
