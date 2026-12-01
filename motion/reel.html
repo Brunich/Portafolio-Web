@@ -11,8 +11,10 @@ html,body{margin:0;background:#efece4}canvas{display:block;max-width:100vw;heigh
 // Abrir reel.html lo reproduce; reel.html?t=12.5 congela ese instante.
 // Mismo papel, tinta y acento petróleo que la web (src/styles.css); verde, ámbar y rojo sólo marcan estado en los datos.
 // Cifras y nombres salen de las demos: la planta ficticia (Líneas 1–3, lotes 4411–4428, INC-232), no de vitrina.
+// Cada app usa su color de identidad (BRANDS en src/AppShell.tsx) como acento mientras está en pantalla; el resto, el petróleo del sitio.
 const W = 1920, H = 1080, C = document.getElementById('c'), X = C.getContext('2d');
-const P = { bg: '#efece4', surface: '#f6f4ee', surface2: '#e6e2d7', line: '#cdc8bb', ink: '#1c1d1a', muted: '#5d5f58', acc: '#1d5a6e', accOn: '#7dbccb', ok: '#357044', warn: '#856010', bad: '#a8322a' };
+const SITE = '#1d5a6e';
+const P = { bg: '#efece4', surface: '#f6f4ee', surface2: '#e6e2d7', line: '#cdc8bb', ink: '#1c1d1a', muted: '#5d5f58', acc: SITE, accOn: '#7dbccb', ok: '#357044', warn: '#856010', bad: '#a8322a' };
 
 // Tiempo y curvas
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -181,7 +183,7 @@ function sIntro(g, u, t) {
  if (swap < 1) plantView(g, VX, VY, VW, VH, u, 1 - swap);
  if (swap > 0) turnoView(g, VX, VY, VW, VH, u - 3.5, swap);
  g.restore();
- const rows = [['Planta y OEE', 'Tres reportes, un OEE, cero copiar y pegar.', 'Abrir la app'], ['Entrega de turno', 'Nada se pierde entre turnos.', 'Abrir la app'], ['La Casa del Ángel', 'Página y portal para una residencia real.', 'Abrir la página']];
+ const rows = [['Línea', 'Reportes de turno y OEE', 'Abrir la app'], ['Relevo', 'Incidencias de calidad entre turnos', 'Abrir la app'], ['La Casa del Ángel', 'Página y portal para una residencia', 'Abrir la página']];
  const on = swap > .5 ? 1 : 0, RH = 76, LY = VY + VH;
  rows.forEach(([n, line, go], i) => {
   const kr = E.outExpo(seg(u, 1.1 + i * .12, 1.7 + i * .12)), y = LY + i * RH;
@@ -236,7 +238,7 @@ function incCard(g, c, x, y, u, o) {
 function sTurno(g, u, t) {
  backdrop(g);
  const out = seg(u, 6.65, 7.1);
- projectHead(g, u, { kind: 'Automatización · calidad', title: 'Entrega de turno', pitch: 'Nada se pierde entre turnos.', metrics: [['3', 'estados por incidencia']], facts: ['React · TypeScript', 'Demo: registrar, asignar y cerrar con foto', 'Funcional · Android en desarrollo'], out });
+ projectHead(g, u, { kind: 'Calidad · turnos', title: 'Relevo', pitch: 'Incidencias de calidad entre turnos.', facts: ['React · TypeScript', 'Demo: registrar, asignar y cerrar con foto', 'Funcional · Android en desarrollo'], out });
  const kh = E.outExpo(seg(u, .2, .8)), done = u > 5.05;
  g.save(); g.globalAlpha = kh * (1 - out);
  T(g, clockAt(u), 1790, 262, { size: 50, f: 'Mono', w: 600, al: 'right', c: done ? P.ok : P.ink });
@@ -306,7 +308,7 @@ const QUERY = 'SELECT linea, SUM(piezas_rechazadas) FROM datos GROUP BY linea OR
 function sCSV(g, u, t) {
  backdrop(g);
  const out = seg(u, 6.85, 7.3);
- projectHead(g, u, { kind: 'Datos', title: 'Analizador de CSV', pitch: 'Tu reporte, limpio en un clic.', metrics: [['9', 'tipos de problema'], ['8', 'tipos de gráfica']], facts: ['TypeScript · React · SQLite en el navegador', 'Demo con tu archivo o uno de ejemplo', 'Funcional · el archivo no sale de tu equipo'], out });
+ projectHead(g, u, { kind: 'Datos · archivos', title: 'Cuadro', pitch: 'Revisión de CSV y Excel.', metrics: [['9', 'tipos de problema'], ['8', 'tipos de gráfica']], facts: ['TypeScript · React · SQLite en el navegador', 'Demo con tu archivo o uno de ejemplo', 'Funcional · el archivo no sale de tu equipo'], out });
  const X0 = 860, Y0 = 215, CW = 930, CH = 650, kc = E.outExpo(seg(u, .2, .95));
  g.save(); g.globalAlpha = kc * (1 - out); g.translate(0, (1 - kc) * 60);
  box(g, X0, Y0, CW, CH, P.surface, P.ink);
@@ -385,7 +387,7 @@ function sCSV(g, u, t) {
 function sPlanta(g, u, t) {
  backdrop(g);
  const out = seg(u, 6.05, 6.5);
- projectHead(g, u, { kind: 'Automatización · manufactura', title: ['Planta: consolidador', 'y OEE'], pitch: 'Tres reportes, un OEE, cero copiar y pegar.', metrics: [['3', 'reportes cruzados'], ['8', 'reglas de excepción'], ['5', 'hojas en el reporte']], facts: ['React · TypeScript · SheetJS', 'Demo con tres reportes de ejemplo o los tuyos', 'Funcional · reporte en Excel'], out });
+ projectHead(g, u, { kind: 'Manufactura · reportes', title: 'Línea', pitch: 'Reportes de turno y OEE.', metrics: [['3', 'reportes cruzados'], ['8', 'reglas de excepción'], ['6', 'hojas en el reporte']], facts: ['React · TypeScript · SheetJS', 'Demo con tres reportes de ejemplo o los tuyos', 'Funcional · reporte en Excel'], out });
  g.save(); g.globalAlpha = 1 - out;
  const M = [1215, 395];
  // Conteos reales de la muestra: 18 lotes (4411–4428), 17 inspecciones, 11 detenciones.
@@ -463,7 +465,7 @@ function label(g) {
 function sInv(g, u, t) {
  backdrop(g);
  const out = seg(u, 5.85, 6.3);
- projectHead(g, u, { kind: 'Almacén · móvil', title: ['Inventario con', 'la cámara'], pitch: 'La cámara del celular como lector de códigos.', metrics: [['3', 'modos: entrada, salida y conteo']], facts: ['React · TypeScript · ZXing', 'Demo con la cámara de tu celular', 'Funcional · Android en desarrollo'], out });
+ projectHead(g, u, { kind: 'Almacén · móvil', title: 'Estante', pitch: 'Inventario con la cámara del celular.', metrics: [['27', 'productos en 5 estantes'], ['4', 'secciones: escanear, existencias, contar y más']], facts: ['React · TypeScript · ZXing', 'Kardex, etiquetas QR y modo sin señal', 'Funcional · Android en desarrollo'], out });
  g.save(); g.globalAlpha = 1 - out;
  const V = { x: 860, y: 215, w: 500, h: 420 }, LC = [V.x + 250, V.y + 205], kv = E.outExpo(seg(u, .2, .85));
  g.save(); g.globalAlpha *= kv; g.translate(0, (1 - kv) * 60);
@@ -525,7 +527,29 @@ function sInv(g, u, t) {
 // Tarjeta y menú de ejemplo de la demo: «El Cerro», 8 sellos (quedan 5), premio «postre de la casa», mesa 7.
 const STAMP = 2.95;
 function nfcGlyph(g, x, y, s, c) { g.save(); g.translate(x, y); g.strokeStyle = c; g.lineWidth = 3 * s / 40; g.lineCap = 'round'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(-s * .3, 0, s * (.18 + i * .2), -.9, .9); g.stroke(); } g.restore(); }
-function phone(g, x, y, rot, draw) {
+// Sticker NTAG del sitio (NfcSticker en src/Stamp.tsx): disco blanco translúcido, bobina cuadrada de cobre fino y un chip pequeño a la izquierda.
+const COIL = (() => {
+ const L = 19, T = 19, R = 81, B = 81, p = 2.9, n = 8, yS = 44, g = 5; let d = '';
+ for (let k = 0; k < n; k++) {
+  const x0 = L + k * p, y0 = T + k * p, x1 = R - k * p, y1 = B - k * p, r = Math.max(1.6, 7 - k * .7);
+  d += `${k ? 'L' : 'M'}${x0} ${yS}L${x0} ${y0 + r}Q${x0} ${y0} ${x0 + r} ${y0}L${x1 - r} ${y0}Q${x1} ${y0} ${x1} ${y0 + r}L${x1} ${y1 - r}Q${x1} ${y1} ${x1 - r} ${y1}L${x0 + r} ${y1}Q${x0} ${y1} ${x0} ${y1 - r}L${x0} ${yS + g}`;
+  if (k < n - 1) d += `L${x0 + p} ${yS}`;
+ }
+ return { path: new Path2D(d), inner: L + (n - 1) * p, yS, g };
+})();
+function sticker(g, cx, cy, r) {
+ const s = r / 50, { path, inner, yS, g: gap } = COIL;
+ g.save(); g.translate(cx - r, cy - r); g.scale(s, s); g.lineJoin = 'round'; g.lineCap = 'round';
+ g.beginPath(); g.arc(50, 50, 49, 0, 7); g.fillStyle = 'rgba(244,241,234,.93)'; g.fill();
+ g.save(); g.translate(.35, .45); g.strokeStyle = 'rgba(109,65,25,.35)'; g.lineWidth = 1.1; g.stroke(path); g.restore();
+ g.strokeStyle = '#b9763d'; g.lineWidth = 1.1; g.stroke(path);
+ g.beginPath(); g.moveTo(inner, yS + gap + 1.6); g.lineTo(13, yS + gap + 1.6); g.strokeStyle = '#d9cdb7'; g.lineWidth = 3.4; g.stroke();
+ g.beginPath(); g.moveTo(20, yS); g.lineTo(13.5, yS); g.strokeStyle = '#b9763d'; g.lineWidth = 1.1; g.stroke();
+ g.beginPath(); g.roundRect(8.6, yS - 3.4, 6.4, 10.8, .8); g.fillStyle = '#2a2420'; g.fill(); g.strokeStyle = '#8e6a44'; g.lineWidth = .6; g.stroke();
+ g.beginPath(); g.moveTo(17, 13); g.bezierCurveTo(30, 5, 52, 3, 68, 9); g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 5; g.stroke();
+ g.beginPath(); g.arc(50, 50, 48.6, 0, 7); g.strokeStyle = 'rgba(70,50,30,.22)'; g.lineWidth = .7; g.stroke();
+ g.restore();
+}function phone(g, x, y, rot, draw) {
  g.save(); g.translate(x, y); g.rotate(rot);
  g.beginPath(); g.roundRect(-155, -315, 310, 630, 46); g.fillStyle = P.ink; g.fill();
  g.save(); g.beginPath(); g.roundRect(-143, -303, 286, 606, 36); g.clip(); g.translate(-143, -303); g.fillStyle = P.bg; g.fillRect(0, 0, 286, 606); draw(g); g.restore();
@@ -533,39 +557,52 @@ function phone(g, x, y, rot, draw) {
  g.restore();
 }
 function check(g, cx, cy, c, lw = 3) { g.beginPath(); g.moveTo(cx - 8, cy); g.lineTo(cx - 2, cy + 6); g.lineTo(cx + 9, cy - 7); g.strokeStyle = c; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); }
+// La tarjeta es cartulina (#f3ebdc) con tinta marrón, como stamp.css; cada sello es un anillo de tinta, un poco girado y desigual.
+const CARD = { paper: '#f3ebdc', brand: '#7a4a2a', print: '#5e3820' };
+function inkStamp(g, cx, cy, i) {
+ g.save(); g.translate(cx + ((i * 7) % 5 - 2) * .7, cy + ((i * 3) % 5 - 2) * .7); g.rotate(((i * 37) % 11 - 5) * .035);
+ g.strokeStyle = CARD.brand; g.fillStyle = CARD.brand; g.globalAlpha *= .82;
+ g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 21, 0, 7); g.stroke();
+ g.lineWidth = 1.2; g.beginPath(); g.arc(0, 0, 16, 0, 7); g.stroke();
+ g.beginPath(); g.arc(0, 0, 5, 0, 7); g.fill();
+ g.restore();
+}
 function stampCard(g, x, y, u) {
  const w = 254, h = 262, got = u >= STAMP + .1;
- box(g, x, y, w, h, P.surface, P.ink);
- T(g, 'El Cerro', x + 18, y + 38, { size: 21, f: 'Disp' }); T(g, 'TARJETA DE SELLOS', x + 18, y + 58, { size: 11, w: 700, c: P.muted, sp: 1.2 });
- T(g, `${got ? 5 : 4}/8`, x + w - 18, y + 40, { size: 20, f: 'Mono', w: 700, al: 'right', c: got ? P.acc : P.ink });
- rule(g, x + 18, y + 72, w - 36);
+ box(g, x, y, w, h, CARD.paper, '#d9ccb4');
+ T(g, 'El Cerro', x + 18, y + 38, { size: 21, f: 'Disp', c: CARD.print }); T(g, 'TARJETA DE SELLOS', x + 18, y + 58, { size: 11, w: 700, c: CARD.print, a: .7, sp: 1.2 });
+ T(g, `${got ? 5 : 4}/8`, x + w - 18, y + 40, { size: 20, f: 'Mono', w: 700, al: 'right', c: CARD.print });
+ rule(g, x + 18, y + 72, w - 36, A(CARD.print, .3));
  for (let i = 0; i < 8; i++) {
   const cx = x + 37 + (i % 4) * 60, cy = y + 112 + Math.floor(i / 4) * 62;
-  const empty = (c = P.line) => { g.beginPath(); g.arc(cx, cy, 21, 0, 7); g.strokeStyle = c; g.lineWidth = 1.5; g.stroke(); };
-  if (i < 4) { g.beginPath(); g.arc(cx, cy, 22, 0, 7); g.fillStyle = P.ink; g.fill(); check(g, cx, cy, P.bg); }
+  const empty = (c = A(CARD.print, .3), dash = true) => { g.save(); if (dash) g.setLineDash([3, 4]); g.beginPath(); g.arc(cx, cy, 21, 0, 7); g.strokeStyle = c; g.lineWidth = 1.5; g.stroke(); g.restore(); };
+  if (i < 4) inkStamp(g, cx, cy, i);
   else if (i === 4) {
    // El sello cae como un golpe de goma: entra grande y girado y se asienta.
    const k = seg(u, STAMP, STAMP + .22);
    if (k <= 0) empty();
-   else { const s = lerp(1.9, 1, E.inCubic(k)); g.save(); g.globalAlpha = seg(u, STAMP, STAMP + .05); g.translate(cx, cy); g.scale(s, s); g.rotate((1 - k) * -.35);
-    g.beginPath(); g.arc(0, 0, 22, 0, 7); g.fillStyle = P.acc; g.fill(); check(g, 0, 0, '#ffffff'); g.restore(); }
-  } else if (i === 7) { g.save(); g.setLineDash([4, 4]); empty(P.acc); g.restore(); }
+   else { const s = lerp(1.9, 1, E.inCubic(k)); g.save(); g.globalAlpha = seg(u, STAMP, STAMP + .05); g.translate(cx, cy); g.scale(s, s); g.rotate((1 - k) * -.35); inkStamp(g, 0, 0, i); g.restore(); }
+  } else if (i === 7) empty(CARD.brand, false);
   else empty();
  }
- T(g, 'Al llenarla: postre de la casa', x + 18, y + h - 22, { size: 14, w: 500 });
+ T(g, 'Al llenarla: postre de la casa', x + 18, y + h - 22, { size: 14, w: 500, c: CARD.print });
 }
 const ITEMS = [['Al pastor (4)', 'Con piña, cebolla y cilantro.', 89], ['De bistec (4)', 'Con frijoles charros.', 95], ['De nopales (4)', 'Nopal asado con queso fresco.', 79]];
+// El menú es oscuro, como menu.css: fondo #1b1210, texto crema y el ámbar de Sellito.
 function menuScreen(g, u) {
- T(g, 'El Cerro', 20, 76, { size: 23, f: 'Disp' }); T(g, 'Menú · Mesa 7', 20, 100, { size: 14, c: P.muted });
- let px = 16; [['Entradas', 0], ['Tacos', 1], ['Postres', 0]].forEach(([l, on]) => { const w = TW(g, l, { size: 13.5, w: 600 }) + 24; box(g, px, 118, w, 30, on ? P.ink : null, on ? P.ink : P.line); T(g, l, px + 12, 138, { size: 13.5, w: 600, c: on ? P.bg : P.muted }); px += w + 6; });
+ const BG = '#1b1210', CR = '#f6ebdd', MU = '#b59a82', AM = '#e3a26f', LN = '#3d2c24';
+ g.fillStyle = BG; g.fillRect(0, 0, 286, 606);
+ T(g, '14:10', 26, 34, { size: 14, f: 'Mono', w: 600, c: CR });
+ T(g, 'El Cerro', 20, 76, { size: 23, f: 'Disp', c: CR }); T(g, 'Menú · Mesa 7', 20, 100, { size: 14, c: MU });
+ let px = 16; [['Entradas', 0], ['Tacos', 1], ['Postres', 0]].forEach(([l, on]) => { const w = TW(g, l, { size: 13.5, w: 600 }) + 24; box(g, px, 118, w, 30, on ? AM : null, on ? AM : LN); T(g, l, px + 12, 138, { size: 13.5, w: 600, c: on ? BG : MU }); px += w + 6; });
  ITEMS.forEach(([n, d, p], i) => {
   const y = 166 + i * 92, k = E.outExpo(seg(u, 4.35 + i * .06, 4.8 + i * .06));
   g.save(); g.globalAlpha = k; g.translate((1 - k) * 30, 0);
-  rule(g, 16, y + 82, 254);
-  T(g, n, 20, y + 28, { size: 17, w: 600 }); T(g, d, 20, y + 50, { size: 12.5, w: 400, c: P.muted });
-  T(g, `$${p}`, 20, y + 72, { size: 14, f: 'Mono', w: 600 });
+  rule(g, 16, y + 82, 254, LN);
+  T(g, n, 20, y + 28, { size: 17, w: 600, c: CR }); T(g, d, 20, y + 50, { size: 12.5, w: 400, c: MU });
+  T(g, `$${p}`, 20, y + 72, { size: 14, f: 'Mono', w: 600, c: CR });
   const tap = i === 0 ? 4.85 : i === 1 ? 5.15 : 99, kt = seg(u, tap, tap + .3), bs = 1 - .12 * Math.sin(Math.PI * kt), on = u > tap + .1;
-  g.save(); g.translate(246, y + 46); g.scale(bs, bs); box(g, -16, -16, 32, 32, on ? P.acc : P.surface, on ? P.acc : P.ink); T(g, on ? '1' : '+', 0, 6, { size: 17, f: 'Mono', w: 700, c: on ? '#ffffff' : P.ink, al: 'center' }); g.restore();
+  g.save(); g.translate(246, y + 46); g.scale(bs, bs); box(g, -16, -16, 32, 32, on ? AM : null, on ? AM : MU); T(g, on ? '1' : '+', 0, 6, { size: 17, f: 'Mono', w: 700, c: on ? BG : CR, al: 'center' }); g.restore();
   g.restore();
  });
  const kb = E.outExpo(seg(u, 5.35, 5.8)), by = lerp(650, 520, kb);
@@ -574,7 +611,7 @@ function menuScreen(g, u) {
 function nfcScreen(g, u, t) {
  T(g, '14:10', 26, 34, { size: 14, f: 'Mono', w: 600 });
  const pre = 1 - seg(u, 2.0, 2.25);
- if (pre > 0) { g.save(); g.globalAlpha = pre; nfcGlyph(g, 160, 250, 70, P.muted); T(g, 'Acerca el celular', 143, 350, { size: 18, w: 500, c: P.muted, al: 'center' }); T(g, 'al chip', 143, 376, { size: 18, w: 500, c: P.muted, al: 'center' }); g.restore(); }
+ if (pre > 0) { g.save(); g.globalAlpha = pre; T(g, 'Acerca el celular', 143, 300, { size: 18, w: 500, c: P.muted, al: 'center' }); T(g, 'al chip', 143, 326, { size: 18, w: 500, c: P.muted, al: 'center' }); g.restore(); }
  const m = E.inOutExpo(seg(u, 4.0, 4.55));
  g.save(); g.translate(-286 * m, 0);
  const kc = E.outCubic(seg(u, 2.05, 2.7));
@@ -587,14 +624,13 @@ function nfcScreen(g, u, t) {
 function sNFC(g, u, t) {
  backdrop(g);
  const out = seg(u, 6.25, 6.75);
- projectHead(g, u, { kind: 'Atención a clientes', title: 'NFC para negocios', pitch: 'Que vuelvan, sin quitarles tiempo.', facts: ['React · TypeScript · Web NFC · QR', 'Demo, armador de tarjeta y de menú', 'Funcional · APK para Android'], out });
+ projectHead(g, u, { kind: 'Atención a clientes', title: 'Sellito', pitch: 'Tarjeta de sellos y menú con NFC.', facts: ['React · TypeScript · Web NFC · QR', 'Demo, armador de tarjeta y de menú', 'Funcional · APK para Android'], out });
  // El chip real: sticker NTAG215 redondo de 25 mm, pegado en la carpeta de la cuenta.
  const chip = { x: 1180, y: 805 }, kc = E.outCubic(seg(u, .2, .7));
  if (kc > 0) {
   g.save(); g.translate(chip.x, chip.y + E.inExpo(out) * 400); g.globalAlpha = kc;
   box(g, -190, -150, 380, 300, P.surface2, null); T(g, 'CUENTA · MESA 7', -170, -118, { size: 12, w: 700, c: P.muted, sp: 1.5 });
-  g.beginPath(); g.arc(0, 10, 92, 0, 7); g.fillStyle = P.surface; g.fill(); g.strokeStyle = P.ink; g.lineWidth = 1.5; g.stroke();
-  nfcGlyph(g, 14, 0, 70, P.ink); T(g, 'NTAG215 · 25 mm', 0, 78, { size: 12.5, w: 600, c: P.muted, al: 'center', sp: .5 });
+  sticker(g, 0, 10, 92); T(g, 'NTAG215 · 25 mm', 0, 128, { size: 12.5, w: 600, c: P.muted, al: 'center', sp: .5 });
   g.restore();
  }
  for (let i = 0; i < 2; i++) { const k = seg(u, 2.0 + i * .18, 2.9 + i * .18); if (k > 0 && k < 1) { g.beginPath(); g.arc(chip.x, chip.y + 10, 92 + E.outCubic(k) * 200, 0, 7); g.strokeStyle = A(P.acc, 1 - k); g.lineWidth = 1.5; g.stroke(); } }
@@ -606,13 +642,25 @@ function sNFC(g, u, t) {
 // ——— El resto del portafolio ———
 // Número, tipo, nombre, frase y tecnología, tal como salen en la portada (los cinco de arriba no se repiten).
 const MORE = [
- ['03', 'Calidad · manufactura', 'Gráficas de control (SPC)', 'Saber si la máquina se desajusta antes de la pieza mala.', 'Python · PySide6 · React'],
+ ['03', 'Calidad · manufactura', 'Cota', 'Gráficas de control (SPC).', 'Python · PySide6 · React'],
  ['06', 'Cliente · web y app', 'La Casa del Ángel', 'Página y portal de cuidados para una residencia en Celaya.', 'React · Supabase · Capacitor'],
- ['08', 'Juego · Godot 4', 'IA Rogue', 'Un roguelike 3D donde una IA busca su libertad.', 'Godot 4 · en desarrollo'],
- ['09', 'Hackathon · equipo de 3', 'VibeMap', 'Cualquier código, de un vistazo.', 'React · TypeScript'],
- ['10', 'App web y Android', 'Punto U', 'El campus, cambiando favores.', 'React · Supabase · Capacitor'],
+ ['08', 'Juego · Godot 4', 'IA Rogue', 'Roguelike 3D hecho en Godot 4.', 'Godot 4 · en desarrollo'],
+ ['09', 'Hackathon · equipo de 3', 'VibeMap', 'Un proyecto de código como mapa.', 'React · TypeScript'],
+ ['10', 'App web y Android', 'Punto U', 'Favores entre estudiantes de la UANL.', 'React · Supabase · Capacitor'],
  ['11', 'IA · atención y datos', 'IA personalizada local sin APIs', 'Corre en el equipo del negocio: bajo costo y los datos no salen.', 'Ollama · Qwen3 · en desarrollo'],
 ];
+// Gráfica de individuales de Cota: línea central, límites ±3σ y un punto que se sale.
+const CHART = [.1, -.3, .25, .05, -.2, .35, .0, -.1, .3, .15, -.25, .2, 1.25, .1];
+function controlChart(g, x, y, w, h, u) {
+ const k = seg(u, 0, 1.4), my = y + h / 2, sc = h / 2 / 1.5, step = w / (CHART.length - 1);
+ g.save(); g.strokeStyle = A('#1f5fa8', .45); g.lineWidth = 1; g.setLineDash([5, 4]);
+ [-1, 1].forEach(s => { g.beginPath(); g.moveTo(x, my - s * sc); g.lineTo(x + w, my - s * sc); g.stroke(); });
+ g.setLineDash([]); g.strokeStyle = P.line; g.beginPath(); g.moveTo(x, my); g.lineTo(x + w, my); g.stroke();
+ g.strokeStyle = '#1f5fa8'; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath();
+ const n = Math.floor(k * (CHART.length - 1)); for (let i = 0; i <= n; i++) { const px = x + i * step, py = my - CHART[i] * sc; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke();
+ for (let i = 0; i <= n; i++) { const out = CHART[i] > 1, px = x + i * step, py = my - CHART[i] * sc; g.beginPath(); g.arc(px, py, out ? 5 : 2.8, 0, 7); g.fillStyle = out ? P.bad : '#1f5fa8'; g.fill(); }
+ g.restore();
+}
 function sMore(g, u, t) {
  backdrop(g);
  rise(g, 'Y en el portafolio,', 150, 290, seg(u, .15, .8), { f: 'Disp', size: 96 });
@@ -627,6 +675,7 @@ function sMore(g, u, t) {
   T(g, n, 24, 40, { size: 15, f: 'Mono', w: 700, c: P.acc }); T(g, kind.toUpperCase(), 24 + TW(g, n, { size: 15, f: 'Mono', w: 700 }) + 14, 39, { size: 12, w: 700, c: P.muted, sp: 1 }); rule(g, 24, 58, 312);
   const tl = wrap(g, name, 312, { size: 29, f: 'Disp' }); tl.forEach((l, j) => T(g, l, 24, 104 + j * 34, { size: 29, f: 'Disp' }));
   wrap(g, pitch, 312, { size: 19 }).forEach((l, j) => T(g, l, 24, 104 + tl.length * 34 + 16 + j * 27, { size: 19, c: P.muted }));
+  if (name === 'Cota') controlChart(g, 24, 214, 312, 112, u - .9);
   rule(g, 24, 344, 312); T(g, fact, 24, 376, { size: 14.5, c: P.muted });
   g.restore();
  });
@@ -647,11 +696,11 @@ function sOutro(g, u, t) {
 const TR = .6;
 const SCENES = [
  { d: 6.2, f: sIntro },
- { d: 7.2, f: sTurno, tr: 'rows', hud: ['01 / 07', 'entrega-de-turno'] },
- { d: 6.6, f: sPlanta, tr: 'diag', hud: ['02 / 07', 'planta'] },
- { d: 6.4, f: sInv, tr: 'rows', hud: ['04 / 07', 'inventario'] },
- { d: 7.4, f: sCSV, tr: 'slats', hud: ['05 / 07', 'analizador-csv'] },
- { d: 7.0, f: sNFC, tr: 'slats', hud: ['07 / 07', 'club-nfc'] },
+ { d: 7.2, f: sTurno, tr: 'rows', hud: ['01 / 07', 'entrega-de-turno'], acc: '#9c3b26' },
+ { d: 6.6, f: sPlanta, tr: 'diag', hud: ['02 / 07', 'planta'], acc: SITE },
+ { d: 6.4, f: sInv, tr: 'rows', hud: ['04 / 07', 'inventario'], acc: '#d9602a' },
+ { d: 7.4, f: sCSV, tr: 'slats', hud: ['05 / 07', 'analizador-csv'], acc: '#1e6b45' },
+ { d: 7.0, f: sNFC, tr: 'slats', hud: ['07 / 07', 'club-nfc'], acc: '#7a4a2a' },
  { d: 4.2, f: sMore, tr: 'diag' },
  { d: 3.4, f: sOutro, tr: 'rows' },
 ];
@@ -672,7 +721,7 @@ function wipeEdge(g, kind, k) {
  if (kind === 'diag') { const x = lerp(-700, W + 40, E.inOutExpo(k)); g.beginPath(); g.moveTo(x + 660, -10); g.lineTo(x, H + 10); g.stroke(); }
  g.restore();
 }
-function drawScene(g, s, t) { s.f(g, t - s.a, t); }
+function drawScene(g, s, t) { P.acc = s.acc ?? SITE; s.f(g, t - s.a, t); P.acc = SITE; }
 // Cabecera y pie de la hoja mientras pasan los proyectos: quién, qué lugar ocupa y en qué ruta del sitio vive.
 function hud(g, t) {
  const s0 = SECTIONS[0].a, s1 = SECTIONS[SECTIONS.length - 1].b;
