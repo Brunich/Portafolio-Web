@@ -77,7 +77,7 @@ type Access = { id: string; slug: string; title: [string, string]; line: [string
 const ACCESS: Access[] = [
  { id: 'planta', slug: 'planta', title: ['Línea', 'Línea'], line: ['Reportes de turno y OEE por línea.', 'Shift reports and OEE per line.'], href: '/proyectos/planta/app', hold: 3000, brand: 'planta', view: l => <PlantaPreview lang={l}/> },
  { id: 'turno', slug: 'entrega-de-turno', title: ['Relevo', 'Relevo'], line: ['Incidencias de calidad entre turnos.', 'Quality incidents across shifts.'], href: '/proyectos/entrega-de-turno/app', hold: 4500, brand: 'turno', view: l => <TurnoPreview lang={l}/> },
- { id: 'casa', slug: 'la-casa-del-angel', title: ['La Casa del Ángel', 'La Casa del Ángel'], line: ['Página y portal de una residencia en Celaya.', 'Website and portal for a care home in Celaya.'], href: 'https://la-casa-del-angel.vercel.app', external: true, hold: 0, view: l => <CasaPreview lang={l} live/> },
+ { id: 'casa', slug: 'la-casa-del-angel', title: ['La Casa del Ángel', 'La Casa del Ángel'], line: ['Página y portal de una residencia en Celaya.', 'Website and portal for a care home in Celaya.'], href: 'https://la-casa-del-angel.vercel.app', external: true, hold: 0, view: l => <CasaPreview lang={l}/> },
 ];
 
 export default function HeroAccess({ lang }: { lang: 'es' | 'en' }) {
