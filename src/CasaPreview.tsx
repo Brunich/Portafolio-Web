@@ -1,12 +1,21 @@
 import './casa-preview.css';
 
-// Portada de La Casa del Ángel: capturas de la página real en su modo oscuro (el que trae su botón «Modo oscuro»).
-// Cada una va en dos tamaños (srcset) para que en pantallas de 2× y 3× no se reescale.
-// `live`: en el inicio la computadora y el celular se asoman por abajo y la página corre sola; en las tarjetas, sólo la portada.
-export default function CasaPreview({ lang, live = false }: { lang: 'es' | 'en'; live?: boolean }) {
+// Portada de La Casa del Ángel: una captura de la página real en su modo oscuro (el de su botón «Modo oscuro»).
+// En computadora, el inicio con titular y terraza capturado a 1024 px para que la letra no quede diminuta.
+// En celular, la captura móvil del sitio a tamaño real: el titular y, después, la terraza.
+export default function CasaPreview({ lang }: { lang: 'es' | 'en' }) {
  const es = lang === 'es';
- return <div className={`cap${live ? ' cap-live' : ''}`}>
-  <div className="cap-web"><span className="cap-dots" aria-hidden="true"><i/><i/><i/><b>la-casa-del-angel.vercel.app</b></span><img src="/media/casa-angel-web-portada-1440.webp" srcSet="/media/casa-angel-web-portada-1440.webp 1440w, /media/casa-angel-web-portada.webp 2880w" sizes={live ? '(max-width:760px) 90vw, 520px' : '(max-width:980px) 90vw, 640px'} width="2880" height="3200" alt={es ? 'Página de La Casa del Ángel en computadora' : 'La Casa del Ángel website on desktop'} loading="lazy" decoding="async"/></div>
-  <div className="cap-phone"><img src="/media/casa-angel-movil-portada-780.webp" srcSet="/media/casa-angel-movil-portada-780.webp 780w, /media/casa-angel-movil-portada.webp 1170w" sizes="(max-width:760px) 30vw, 160px" width="1170" height="3180" alt={es ? 'La misma página en el celular' : 'The same page on a phone'} loading="lazy" decoding="async"/></div>
- </div>;
+ const movil = (n: string) => `/media/casa-hero-movil${n}-780.webp 780w, /media/casa-hero-movil${n}-1170.webp 1170w`;
+ return <figure className="cap">
+  <figcaption aria-hidden="true">la-casa-del-angel.vercel.app</figcaption>
+  <div className="cap-stage">
+   <picture>
+    <source media="(max-width:760px)" srcSet={movil('')} sizes="100vw"/>
+    <img src="/media/casa-hero-1280.webp" srcSet="/media/casa-hero-1280.webp 1280w, /media/casa-hero-2048.webp 2048w" sizes="(max-width:980px) 90vw, 1010px" width="2048" height="1500" alt={es ? 'Inicio de la página de La Casa del Ángel: «Sentirse en casa. Saberse cuidado.» y la terraza' : 'Home of the La Casa del Ángel website: “Sentirse en casa. Saberse cuidado.” and the terrace'} loading="lazy" decoding="async"/>
+   </picture>
+   <picture className="cap-b" aria-hidden="true">
+    <img src="/media/casa-hero-movil-foto-780.webp" srcSet={movil('-foto')} sizes="100vw" width="1170" height="879" alt="" loading="lazy" decoding="async"/>
+   </picture>
+  </div>
+ </figure>;
 }

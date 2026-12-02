@@ -24,12 +24,8 @@
 .case-visual .vibe-shot{display:block;width:100%;height:auto;padding:clamp(16px,3vw,32px);object-fit:contain}
 .case-visual.media-vibe{align-self:center;min-height:0;aspect-ratio:auto;max-height:none}
 .case-visual .nt-phone{width:21%}.case-visual .nt-tag{width:26%}.case-visual .nt-wave{width:22%}
-/* La Casa: la captura real de la portada llena la columna y el teléfono apenas pisa su esquina */
-.case-visual.media-casa{overflow:visible;border:0;background:none}
-.case-visual.media-casa .cap{display:block;position:relative;height:100%}
-.case-visual.media-casa .cap-web{position:absolute;inset:0;aspect-ratio:auto}
-.case-visual.media-casa .cap img{animation:none;object-position:50% 0}
-.case-visual.media-casa .cap-phone{position:absolute;right:-12px;bottom:-12px;width:15%;height:auto;margin:0;aspect-ratio:9/19}
+/* La Casa: una sola captura de la portada real; el marco es el fondo de la propia página */
+.case-visual.media-casa{background:#19251e}
 .case-head .web-note{margin:14px 0 0;font:400 14px/1.5 var(--font);color:var(--muted)}
 .native-note{display:flex;align-items:center;justify-content:space-between;gap:14px;max-width:520px;margin:18px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
 .native-note strong{font-weight:600}
@@ -147,7 +143,6 @@ a.native-note:hover span{color:var(--accent)}
  .case-head .pitch{font-size:18px}
  .case-head p{font-size:16px}
  .case-visual.media-casa{aspect-ratio:4/3;max-height:none;overflow:hidden;border:1px solid var(--frame)}
- .case-visual.media-casa .cap-phone{display:none}
  .case-action,.case-launch .button,.case-cta .button,.club-real-links .button{display:flex;width:100%;min-height:48px}
  .case-code{width:100%}
  .case-launch,.case-cta{flex-direction:column;align-items:stretch}
