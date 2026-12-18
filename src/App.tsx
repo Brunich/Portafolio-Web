@@ -113,7 +113,7 @@ export default function App() {
    return;
   }
   root.classList.remove('is-app'); root.style.background = '';
-  metas.forEach(m => m.setAttribute('content', m.getAttribute('media')?.includes('dark') ? '#1b1713' : '#eae0ca'));
+  metas.forEach(m => m.setAttribute('content', m.getAttribute('media')?.includes('dark') ? '#1b1713' : '#efe6d4'));
  }, [location.pathname]);
  useEffect(() => { document.documentElement.lang = lang; try { localStorage.setItem('bruno-language-choice', lang); } catch { /* Preferencia opcional. */ } }, [lang]);
  useEffect(() => { document.documentElement.dataset.motion = paused ? 'paused' : 'active'; }, [paused]);
