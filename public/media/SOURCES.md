@@ -47,7 +47,7 @@ Descartadas: bosque_camara_3 (planos de luz translúcidos cruzan la toma) y agua
 Videos y fotos personales de Bruno (WhatsApp, 28-09-2026). `bohemian-rhapsody.mp4` une dos grabaciones del mismo número con un fundido de 0,6 s. Fotos reducidas a 1200 px en WebP.
 
 ## La Casa del Ángel
-La portada actual muestra `android/casa-residentes.webp` con datos ficticios sobre `casa-terraza.webp`, la fotografía pública `images/terraza-retocada-1024.webp` de La Casa del Ángel.
+La portada actual muestra las capturas de Dirección y su menú sobre `casa-terraza.webp`, la fotografía pública `images/terraza-retocada-1024.webp` de La Casa del Ángel.
 
 Capturas anteriores de la página pública https://la-casa-del-angel.vercel.app en su modo oscuro (se activa con su botón «Modo oscuro»; solo lectura, sin enviar formularios; 01-12-2026), WebP calidad 88 con Edge. `casa-hero-1280/2048.webp`: ventana de 1024 px a escala 2, recorte 1024×750 (cabecera, titular y terraza, sin la franja verde de abajo). `casa-hero-movil-780/1170.webp`: 390 px a escala 3, recorte 390×293 desde y=156 (titular, texto y botón). `casa-hero-movil-foto-780/1170.webp`: mismo ancho, recorte desde y=630 (la terraza). La barra fija de llamar/WhatsApp se oculta sólo para fotografiar. Sustituyen a las `casa-angel-*-portada`.
 
@@ -91,4 +91,5 @@ La interpretación de Bruno en `about/bohemian-rhapsody.mp4` conserva los primer
 ### Capturas verticales para celular
 
 - `android/mobile/vibe-explorador.webp` y `android/mobile/vibe-red.webp` proceden de la demostración integrada de VibeMap en Edge con Pixel 7 emulado a doble densidad.
-- `android/mobile/casa-residentes.webp` procede de la captura móvil anterior de La Casa del Ángel `simulacion-enfermeria-movil-final.jpg`, en modo de simulación con datos ficticios. La vista de escritorio se conserva en horizontal. El registro de cuidados sigue disponible en su formato original.
+- `casa-direccion.webp` y `casa-menu-direccion.webp` muestran el inicio y el menú del portal móvil de Dirección antes del ajuste de color. Se excluyeron las pantallas con información de personal y residentes.
+- Las capturas públicas de acceso, servicios, espacios, presentación del portal e instalación proceden de las versiones 0.3.130 y 0.3.131 a 390 × 844 con doble densidad. Las capturas de enfermería y cuidados usan los datos ficticios del proyecto.

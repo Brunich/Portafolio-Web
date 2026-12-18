@@ -9,7 +9,7 @@ export function usePortraitPhotos(){
  return useSyncExternalStore(subscribe,()=>portrait.matches);
 }
 
-const variants=new Set(['casa-residentes','vibe-explorador','vibe-red']);
+const variants=new Set(['vibe-explorador','vibe-red']);
 export function imagePath(id:string,file:string,mobile:boolean){
  const key=id+'-'+file;
  return '/media/android/'+(mobile && variants.has(key)?'mobile/':'')+key+'.webp';

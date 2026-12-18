@@ -316,7 +316,7 @@ test('control charts: the sample flags the tool wear, and a plain column of read
 
 test('local AI assistant (in development): only a progress note without a demo', async ({ page }) => {
  await page.goto('/');
- const card = page.locator('#otros header', { hasText: 'Asistente de IA' });
+ const card = page.locator('#otros .assistant-note', { hasText: 'Asistente de IA' });
  await expect(card).toBeVisible();
  await expect(card.locator('a')).toHaveCount(0);
  await expect(page.locator('a[href*=asistente-ia-local]')).toHaveCount(0);

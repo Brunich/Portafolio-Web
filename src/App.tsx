@@ -43,11 +43,10 @@ import AppShell, { loadFonts } from './AppShell';
 
 type Native = { es: string; en: string; href?: string; android?: boolean };
 
-// La portada sigue la historia de la planta (incidencia, OEE, control, almacén y reporte suelto),
-// luego lo de negocio pequeño, el juego y una fila corta de otros trabajos.
-const MAIN = ['casa', 'club', 'vibe', 'punto', 'inventario', 'csv', 'turno', 'planta', 'spc'];
+const ORDER = ['casa', 'club', 'vibe', 'punto', 'inventario', 'csv', 'turno', 'planta', 'spc'];
+const IN_PROGRESS = ['planta','spc'];
 // Cuánto corre cada vista previa antes de quedarse quieta (el cuadro donde se entiende qué hace la app).
-const HOLD: Partial<Record<string, number>> = { turno: 4500, planta: 3000, spc: 3500, csv: 6000, casa: 0 };
+const HOLD: Partial<Record<string, number>> = { turno: 4500, csv: 6000, casa: 0 };
 const ROGUE = { id: 'rogue', slug: 'null-rogue', title: 'Null Rogue' };
 type Project = ReturnType<typeof professional>['projects'][number];
 const unfinished = (status: string) => /^(Funcional|Working|Publicad[oa]|Published)$/.test(status) ? null : <em>{status}</em>;
@@ -99,7 +98,9 @@ export default function App() {
  useNavigation();
  usePaging(location.pathname === '/' || location.pathname === '', `${location.pathname}:${lang}`);
  const es = lang === 'es', p = professional(lang), c = copy[lang], r = route();
- const projects = [...p.projects].sort((a, b) => MAIN.indexOf(a.id) - MAIN.indexOf(b.id));
+ const projects = [...p.projects].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
+ const main = projects.filter(x=>!IN_PROGRESS.includes(x.id));
+ const inProgress = projects.filter(x=>IN_PROGRESS.includes(x.id));
  const project = r.page === 'project' ? projects.find(x => x.slug === r.slug) : undefined;
  const rogue = r.page === 'project' && (r.slug === ROGUE.slug || r.slug === 'ia-rogue') && !r.app;
  const home = !project && !rogue && r.page === 'home';
@@ -127,7 +128,7 @@ export default function App() {
  // La app va sola en su pestaña; el único camino a la ficha es el crédito del pie.
  if (project && r.app && HAS_APP.includes(project.id)) return <AppShell id={project.id} lang={lang} setLang={setLang}><Suspense fallback={<p className="case-loading">{es ? 'Cargando…' : 'Loading…'}</p>}><Demo lang={lang} project={project}/></Suspense></AppShell>;
 
- return <Gallery projects={[...projects,ROGUE]} lang={lang}>
+ return <Gallery projects={[...main,ROGUE,...inProgress]} lang={lang}>
   <a className="skip-link" href="#main">{c.skip}</a>
   <header className="topbar" aria-label={es ? 'Navegación del portafolio' : 'Portfolio navigation'}><div className="topbar-inner wrap">
    <a className="brand" href="/" data-title="Bruno Salas" aria-label="Bruno Salas — inicio"><span className="brand-name"><b>Bruno Salas</b><small>{es ? 'Ingeniería en Software · UANL' : 'Software Engineering · UANL'}</small></span></a>
@@ -139,18 +140,17 @@ export default function App() {
     <a className="topbar-cta" href={at('contact')}>{es ? 'Contacto' : 'Contact'}</a>
    </div>
   </div></header>
-  {r.page === 'about' ? <Hobbies lang={lang}/> : r.page === 'nfc' ? <NfcPage lang={lang}/> : rogue ? <RoguePage lang={lang}/> : project ? <ProjectPage lang={lang} project={project}/> : <Home lang={lang} paused={paused} projects={projects}/>}
+  {r.page === 'about' ? <Hobbies lang={lang}/> : r.page === 'nfc' ? <NfcPage lang={lang}/> : rogue ? <RoguePage lang={lang}/> : project ? <ProjectPage lang={lang} project={project}/> : <Home lang={lang} paused={paused} main={main} inProgress={inProgress}/>}
   <footer className="site-footer wrap" aria-label={es ? 'Pie del portafolio' : 'Portfolio footer'}>© {new Date().getFullYear()} Bruno Salas Rodríguez <span>{c.location}</span></footer>
  </Gallery>;
 }
 
-function Home({ lang, paused, projects }: { lang: Lang; paused: boolean; projects: Project[] }) {
+function Home({ lang, paused, main, inProgress }: { lang: Lang; paused: boolean; main: Project[]; inProgress: Project[] }) {
  const c = copy[lang], p = professional(lang), es = lang === 'es';
  const cv = es ? '/cv/Bruno-Salas-ES.pdf' : '/cv/Bruno-Salas-EN.pdf';
  const jump = (id: string) => () => void glideTo(document.getElementById(id));
  // En móvil el índice va plegado; en escritorio el botón no se ve y la lista siempre está abierta.
  const [fold, setFold] = useState(false);
- const main = projects;
  const index = [
   ...main.map(x => ({ ...x, to: `p-${x.id}` })),
   { ...ROGUE, kind: es ? 'Juego · Godot 4' : 'Game · Godot 4', to: 'graphics' },
@@ -199,7 +199,21 @@ function Home({ lang, paused, projects }: { lang: Lang; paused: boolean; project
   <Motion lang={lang}/>
   <Contact lang={lang}/>
   <section id="otros" className="wrap others" data-zone={es ? 'Trabajo en progreso' : 'Work in progress'}>
-   <header className="others-top"><h2>{es ? 'Trabajo en progreso' : 'Work in progress'}</h2><p>{es ? 'Asistente de IA para pequeños negocios. Está en etapa de diseño y aún no hay una prueba disponible.' : 'An AI assistant for small businesses. It is still in the design stage and has no public demo yet.'}</p></header>
+   <h2>{es ? 'Trabajo en progreso' : 'Work in progress'}</h2>
+   <ul className="others-grid">
+    {inProgress.map(x=><li key={x.id}>
+     <a href={`/proyectos/${x.slug}`} data-title={x.title}>
+      <div><h3>{x.title}</h3><p>{x.id==='planta'
+       ? (es?'Producción, calidad y paros por turno.':'Output, quality and downtime by shift.')
+       : (es?'Mediciones y alertas de variación del proceso.':'Measurements and alerts for changes in the process.')}</p></div>
+      <span>{es?'Ver proyecto':'View project'} <ArrowRight size={16} aria-hidden="true"/></span>
+     </a>
+    </li>)}
+    <li className="assistant-note">
+     <div><h3>{es?'Asistente de IA':'AI assistant'}</h3><p>{es?'Chatbot para pequeños negocios.':'Chatbot for small businesses.'}</p></div>
+     <span>{es?'En diseño':'In design'}</span>
+    </li>
+   </ul>
    <p className="others-more">
     <span><strong>{es ? 'Apps Android' : 'Android apps'}</strong>{es ? 'Ya en Android: La Casa del Ángel, Punto U y Tarjeta de sellos. Inventario móvil e Incidencias por turno están en desarrollo.' : 'Already on Android: La Casa del Ángel, Punto U and Loyalty card. Mobile inventory and Shift incidents are in development.'}</span>
     <a className="inline-link" href={personal.github} {...EXT}>{es ? 'Más proyectos en GitHub' : 'More projects on GitHub'}<Out es={es} size={16}/></a>
@@ -263,12 +277,14 @@ function ProjectPage({ lang, project }: { lang: Lang; project: Project }) {
  useEffect(() => { const d = location.hash && document.getElementById(location.hash.slice(1)); if (d) d.scrollIntoView(); else scrollTo(0, 0); }, [project.id]);
  useEffect(() => { if (HAS_APP.includes(project.id)) loadFonts(project.id); }, [project.id]);
  const live = useLive(['vibe', 'punto'].includes(project.id) ? project.link : '');
+ const developing=IN_PROGRESS.includes(project.id);
+ const back=developing ? (es?'Trabajo en progreso':'Work in progress') : (es?'Todos los proyectos':'All projects');
  const native = project.id==='club'?undefined:NATIVE[project.id];
  return <main id="main" data-c className={`case case-${project.id} project-${project.id}`} aria-label={project.title}>
   <div className="wrap">
-   <a className="case-back" href="/#projects" data-title={es ? 'Proyectos' : 'Projects'}><ArrowLeft size={18}/>{es ? 'Todos los proyectos' : 'All projects'}</a>
+   <a className="case-back" href={developing?'/#otros':'/#projects'} data-title={back}><ArrowLeft size={18}/>{back}</a>
    <header className="case-head" data-zone={project.title}>
-    <div><span className="project-kind">{project.kind}{unfinished(project.status)}</span><h1>{project.title}</h1><p className="pitch">{project.pitch}</p><p>{project.lead||project.desc}</p>
+    <div><span className="project-kind">{project.kind}{developing?<em>{es?'En desarrollo':'In development'}</em>:unfinished(project.status)}</span><h1>{project.title}</h1><p className="pitch">{project.pitch}</p><p>{project.lead||project.desc}</p>
      {project.id==='club'&&<div className="club-choices">
       <a className="button primary case-action" href={app} {...APP_TAB}>{es?'Ver como cliente':'View as customer'}<Out es={es}/></a>
       <a className="button club-settings" href="/nfc">{es?'Probar configuración del negocio':'Try business settings'}<ArrowRight size={17}/></a>

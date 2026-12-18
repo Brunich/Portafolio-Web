@@ -1,14 +1,11 @@
-import {usePortraitPhotos} from './mobile-photos';
 import './casa-preview.css';
 
 export default function CasaPreview({lang}: {lang:'es'|'en'}) {
- if(usePortraitPhotos()) return <figure className="cap">
-  <div className="phones">
-   <img src="/media/android/mobile/casa-residentes.webp" width="381" height="825" alt={lang==='es'?'Enfermería en el portal de simulación':'Nursing simulation portal'}/>
-   <img src="/media/android/casa-acceso.webp" width="824" height="1768" alt={lang==='es'?'Acceso al portal':'Portal sign-in'}/>
-  </div>
- </figure>;
+ const es=lang==='es';
  return <figure className="cap">
-  <img src="/media/android/casa-residentes.webp" width="1271" height="715" alt={lang==='es'?'Panel de enfermería de La Casa del Ángel con residentes ficticios':'La Casa del Ángel nursing dashboard with fictional residents'}/>
+  <div className="phones">
+   <img src="/media/android/casa-direccion.webp" width="451" height="730" alt={es?'Inicio de Dirección':'Management dashboard'}/>
+   <img src="/media/android/casa-menu-direccion.webp" width="383" height="863" alt={es?'Menú de Dirección':'Management menu'}/>
+  </div>
  </figure>;
 }

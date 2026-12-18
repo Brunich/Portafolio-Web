@@ -10,7 +10,18 @@ import type {Lang} from './content';
 
 type Shot = [file: string, es: string, en: string];
 const screens: Record<string, Shot[]> = {
- casa: [['residentes','Panel de enfermería','Nursing dashboard'],['cuidados','Registro de cuidados','Care log'],['inicio','La residencia','The residence'],['acceso','Acceso al portal','Portal sign-in'],['menu','Menú de enfermería','Nursing menu'],['espacios','Espacios de la residencia','Residence spaces'],['servicios','Servicios de enfermería','Nursing services']],
+ casa: [
+  ['direccion','Inicio de Dirección','Management dashboard'],
+  ['menu-direccion','Menú de Dirección','Management menu'],
+  ['residentes','Panel de enfermería','Nursing dashboard'],
+  ['cuidados','Registro de cuidados','Care log'],
+  ['acceso','Acceso al portal','Portal sign-in'],
+  ['portal','Portal para familias','Family portal'],
+  ['instalar','Acceso desde el celular','Mobile setup'],
+  ['acceso-noche','Acceso en modo oscuro','Sign-in in dark mode'],
+  ['espacios','Espacios de la residencia','Residence spaces'],
+  ['servicios','Servicios de enfermería','Nursing services']
+ ],
  club: [['tarjeta','Sello recibido','Stamp received'],['cliente','Tarjeta del cliente','Customer card'],['panel','Panel del negocio','Business dashboard'],['negocio','Configuración','Settings']],
  vibe: [['explorador','Archivos y código','Files and code'],['alertas','Alertas del proyecto','Project alerts'],['flujo','Orden de carga','Load order'],['funciones','Llamadas entre funciones','Function calls'],['bucles','Bucles paso a paso','Loops step by step'],['red','Mapa de dependencias','Dependency map']],
  punto: [['mapa','Mapa del campus','Campus map'],['mision','Nueva misión','New mission'],['social','Misiones','Missions'],['detalle','Detalle de misión','Mission details'],['perfil','Perfil del estudiante','Student profile'],['inicio','Acceso al campus','Campus sign-in']],
@@ -29,7 +40,7 @@ export default function Screens({id, lang}: {id: string; lang: Lang}) {
  const es = lang === 'es', title = es ? 'Pantallas de la aplicación' : 'App screens';
  return <section className={`screens screens-${id}`} data-zone={title} aria-label={title}>
   <h2>{id==='casa' ? (es?'La residencia y el portal de cuidados':'The residence and care portal') : title}</h2>
-  {id==='casa' && <p className="portal-note">{es?'Las pantallas de enfermería muestran residentes ficticios.':'The nursing screens show fictional residents.'}</p>}
+  {id==='casa' && <p className="portal-note">{es?'El registro de cuidados muestra un expediente de prueba.':'The care log uses a sample record.'}</p>}
   <div className="screens-grid">
    {screens[id].map(([file, spanish, english]) => {
     const src = imagePath(id,file,mobile);

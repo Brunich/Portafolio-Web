@@ -45,10 +45,10 @@ test('landing stays a summary: heavy demos live on their own pages', async ({pag
  await expect(page.locator('.ld-stage')).toHaveCount(0);
  await expect(page.locator('.sh')).toHaveCount(0);
 
- await expect(page.locator('.project-index li')).toHaveCount(10);
+ await expect(page.locator('.project-index li')).toHaveCount(8);
  const order = await page.locator('#projects .row').evaluateAll(rows=>rows.map(r=>r.id));
- expect(order).toEqual(['p-casa','p-club','p-vibe','p-punto','p-inventario','p-csv','p-turno','p-planta','p-spc']);
- await expect(page.locator('#p-casa .row-num')).toHaveText('01 / 09');
+ expect(order).toEqual(['p-casa','p-club','p-vibe','p-punto','p-inventario','p-csv','p-turno']);
+ await expect(page.locator('#p-casa .row-num')).toHaveText('01 / 07');
  await expect(page.locator('#otros')).toContainText('Trabajo en progreso');
  await expect(page.locator('main a[href$="/app"], .hx a[href^="http"], #projects a[href^="http"]')).toHaveCount(0);
  // Sin lemas viejos de folleto.
@@ -71,8 +71,23 @@ test('landing stays a summary: heavy demos live on their own pages', async ({pag
  await access.first().locator('.hx-open').click();
  await expect(page).toHaveURL(/\/proyectos\/la-casa-del-angel$/);
  await expect(page.locator('.case-action')).toHaveAttribute('href','https://la-casa-del-angel.vercel.app');
- await expect(page.locator('.screens img')).toHaveCount(7);
- await expect(page.locator('.screens img').first()).toHaveAttribute('src',/casa-residentes/);
+ await expect(page.locator('.screens img')).toHaveCount(10);
+ await expect(page.locator('.screens img').first()).toHaveAttribute('src',/casa-direccion/);
+});
+
+test('reports and charts sit after contact with working links to each demo',async({page})=>{
+ await page.goto('/');
+ const section=page.locator('#contact + #otros');
+ await expect(section.locator('h3')).toHaveText(['Reportes de producción','Gráficas de control','Asistente de IA']);
+ for(const slug of ['planta','graficas-de-control']){
+  const path='/proyectos/'+slug;
+  await expect(page.locator(`#projects a[href="${path}"]`)).toHaveCount(0);
+  await section.locator(`a[href="${path}"]`).click();
+  await expect(page.locator('.project-kind')).toContainText('En desarrollo');
+  await expect(page.locator('.case-action')).toHaveAttribute('href',path+'/app');
+  await page.locator('.case-back').click();
+  await expect(section).toBeInViewport();
+ }
 });
 
 test('pages stay in the tab; apps and external sites open a new one and say so', async ({page})=>{
@@ -268,15 +283,15 @@ test('about me lives on its own page, reached from the contact section', async (
 
 test.describe('mobile gallery',()=>{
  test.use({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
- test('portrait captures switch to widescreen on rotation and 3D waits for a tap',async({page})=>{
+ test('portrait captures stay correctly selected on rotation and 3D waits for a tap',async({page})=>{
   const requests:string[]=[];
   page.on('request',r=>requests.push(r.url()));
   await page.goto('/');
   await page.locator('.hx-view').tap();
   const photo=page.locator('.gallery-stage img');
-  await expect(photo).toHaveAttribute('src','/media/android/mobile/casa-residentes.webp');
+  await expect(photo).toHaveAttribute('src','/media/android/casa-direccion.webp');
   await page.setViewportSize({width:844,height:390});
-  await expect(photo).toHaveAttribute('src','/media/android/casa-residentes.webp');
+  await expect(photo).toHaveAttribute('src','/media/android/casa-direccion.webp');
   await page.locator('.gallery-close').tap();
   await page.setViewportSize({width:390,height:844});
   await page.locator('.hx-tabs button').last().tap();
@@ -342,14 +357,14 @@ test.describe('mobile gallery',()=>{
   await touch('touchMove',-90);
   await touch('touchEnd');
   await expect.poll(async()=>(await bounds()).x).toBeLessThan(before.x-20);
-  await expect(photo).toHaveAttribute('src',/casa-residentes/);
+  await expect(photo).toHaveAttribute('src',/casa-direccion/);
   await pinch(130,15);
   await expect(zoomed).toHaveCount(0);
   await expect.poll(async()=>(await bounds()).width).toBeCloseTo(initial.width,0);
   await touch('touchStart',80);
   await touch('touchMove',-60);
   await touch('touchEnd');
-  await expect(photo).toHaveAttribute('src',/casa-cuidados/);
+  await expect(photo).toHaveAttribute('src',/casa-menu-direccion/);
  });
 });
 
@@ -358,18 +373,18 @@ test('gallery enlarges the selected photo first and keeps navigation inside each
  const dialog=page.locator('dialog.gallery');
  const albums=dialog.locator('.album');
  await page.locator('.hx-view').click();
- await expect(dialog.locator('.gallery-stage img')).toHaveAttribute('src',/casa-residentes/);
+ await expect(dialog.locator('.gallery-stage img')).toHaveAttribute('src',/casa-direccion/);
  await dialog.locator('.gallery-back').click();
  await expect(albums).toHaveCount(10);
  await expect(dialog.locator('.album-casa img')).toHaveCount(4);
  await expect(dialog.locator('.album-casa')).toBeFocused();
  await dialog.locator('.album-casa').click();
  await expect(dialog.getByRole('heading')).toHaveText('La Casa del Ángel');
- await expect(dialog.locator('.gallery-rail button')).toHaveCount(7);
+ await expect(dialog.locator('.gallery-rail button')).toHaveCount(10);
  await page.keyboard.press('ArrowLeft');
  await expect(dialog.locator('.gallery-stage img')).toHaveAttribute('src',/casa-servicios/);
  await page.keyboard.press('ArrowRight');
- await expect(dialog.locator('.gallery-stage img')).toHaveAttribute('src',/casa-residentes/);
+ await expect(dialog.locator('.gallery-stage img')).toHaveAttribute('src',/casa-direccion/);
  await dialog.locator('.gallery-back').click();
  await dialog.locator('.album-club').click();
  await expect(dialog.getByRole('heading')).toHaveText('Tarjeta de sellos');
@@ -381,7 +396,7 @@ test('gallery enlarges the selected photo first and keeps navigation inside each
  await expect(dialog.locator('.album-punto')).toBeFocused();
  await dialog.locator('.gallery-close').click();
  await page.goto('/proyectos/la-casa-del-angel');
- await page.locator('.screens button').nth(1).click();
+ await page.locator('.screens button').nth(3).click();
  await expect(dialog.locator('.gallery-stage img')).toHaveAttribute('src',/casa-cuidados/);
  await page.keyboard.press('Escape');
  await page.goto('/proyectos/null-rogue');
