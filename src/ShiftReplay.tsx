@@ -71,7 +71,11 @@ export default function ShiftReplay({es}:{es:boolean}){
  <p>{t('Reproduce un turno con tus registros de producción. El archivo se procesa en este navegador.','Replay a shift from your production records. Your file stays in this browser.')}</p>
  <details open><summary>{t('Cargar turno','Load shift')}</summary>
  <p>{t('CSV o Excel en orden de hora. Indica las piezas de cada intervalo, incluidos los rechazos. Usa horas de 24 h, con al menos dos registros distintos.','CSV or Excel in time order. Enter pieces per interval, including rejects. Use a 24-hour clock and at least two distinct times.')}</p>
- <div className="replay-tools"><input aria-label={title} type="file" accept={TABLE_ACCEPT} onChange={e=>{void load(e.target.files?.[0]);e.target.value=''}}/>
+ <div className="replay-tools">
+ <label className="replay-file">
+  {source?t('Cambiar archivo','Change file'):t('Elegir archivo','Choose file')}
+  <input aria-label={title} type="file" accept={TABLE_ACCEPT} onChange={e=>{void load(e.target.files?.[0]);e.target.value=''}}/>
+ </label>
  <a className="inline-link" download="turno.csv" href={'data:text/csv;charset=utf-8,'+encodeURIComponent(t('hora,linea,piezas,rechazos','time,line,pieces,rejects')+'\n06:00:00,L1,25,1\n06:02:00,L2,30,0\n06:05:00,L1,50,2')}>{t('Descargar plantilla','Download template')}</a></div>
  {source&&<p className="replay-source">{source.name}</p>}
  {sheets.length>1&&<label className="replay-tools">{t('Hoja de Excel','Excel sheet')}
