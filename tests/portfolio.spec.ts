@@ -283,7 +283,7 @@ test('about me lives on its own page, reached from the contact section', async (
 
 test.describe('mobile gallery',()=>{
  test.use({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
- test('portrait captures stay correctly selected on rotation and 3D waits for a tap',async({page})=>{
+ test('portrait captures stay correctly selected on rotation and 3D starts automatically',async({page})=>{
   const requests:string[]=[];
   page.on('request',r=>requests.push(r.url()));
   await page.goto('/');
@@ -302,11 +302,11 @@ test.describe('mobile gallery',()=>{
   await page.locator('#p-club').scrollIntoViewIfNeeded();
   await expect(previews).toHaveCount(2);
   await previews.evaluateAll(images=>Promise.all(images.map(img=>(img as HTMLImageElement).decode())));
-  const load=page.locator('.ml-load');
-  await load.scrollIntoViewIfNeeded();
   expect(requests.some(url=>url.endsWith('.glb'))).toBe(false);
-  await load.tap();
-  await expect(page.locator('.ml-stage canvas')).toBeAttached({timeout:15000});
+  await page.locator('.ml-stage').scrollIntoViewIfNeeded();
+  await expect(page.locator('.ml-stage canvas')).toBeVisible({timeout:20000});
+  await expect(page.locator('.ml-status')).toHaveCount(0,{timeout:20000});
+  expect(requests.some(url=>url.endsWith('/media/models/null.glb'))).toBe(true);
  });
  test('single tap hides controls and double tap zooms at the touched point',async({page})=>{
   await page.goto('/');

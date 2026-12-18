@@ -15,7 +15,3 @@
 
 /* Con la portada por zonas el comparador tiene que caber entero en la pantalla, si no la rueda lo deja a medias. */
 .paged .ml-stage{width:100%;aspect-ratio:auto;height:min(calc(100vh - 380px),696px)}
-
-.ml-stage[data-idle=true]{touch-action:pan-y pinch-zoom}
-.ml-load{min-height:46px;padding:10px 18px;border:1px solid #fff9;border-radius:var(--radius);background:#1c1d1a;color:#fffaf0;font:600 15px var(--font);cursor:pointer}
-.ml-load:focus-visible{outline:3px solid white;outline-offset:3px}
