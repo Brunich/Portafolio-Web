@@ -1,7 +1,7 @@
 import {Inquiry,Sound} from './PortfolioTools';
 import ShiftReplay from './ShiftReplay';
 import {projectNames} from './project-names';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Images, ArrowUpRight, ArrowDown, ArrowLeft, ArrowRight, DownloadSimple, Pause, Play } from '@phosphor-icons/react';
 import { copy, certificates } from './content';
@@ -390,9 +390,21 @@ const HAS_APP = ['club', 'csv', 'planta', 'spc', 'inventario', 'turno'];
 // Videos de motion design: hoy el reel del portafolio; el espacio está listo para los que sigan.
 function Motion({ lang }: { lang: Lang }) {
  const es = lang === 'es';
+ const video=useRef<HTMLVideoElement>(null);
+ useEffect(()=>{
+  const node=video.current;
+  if(!node) return;
+  const near=new IntersectionObserver(([entry])=>{
+   if(!entry.isIntersecting) return;
+   node.poster='/media/reel-portada.jpg';
+   near.disconnect();
+  },{rootMargin:'360px'});
+  near.observe(node);
+  return ()=>near.disconnect();
+ },[]);
  return <section id="motion" className="wrap motion-section" data-zone="Motion">
   <header className="motion-copy"><h2>{es ? 'También en movimiento.' : 'In motion, too.'}</h2><p>{es ? 'Videos cortos para presentar un producto, un proyecto o un juego. El reel recorre cinco demos con sus datos de ejemplo; cada cuadro sale de código.' : 'Short videos to present a product, a project or a game. The reel walks through five demos with their sample data; every frame comes from code.'}</p></header>
-  <figure className="motion-main"><video src="/media/reel.mp4" poster="/media/reel-portada.jpg" controls playsInline preload="none" width="1920" height="1080" aria-label={es ? 'Reel del portafolio' : 'Portfolio reel'}/><figcaption><strong>{es ? 'Reel del portafolio' : 'Portfolio reel'}</strong><span>44 s · 1080p · 60 fps</span></figcaption></figure>
+  <figure className="motion-main"><video ref={video} src="/media/reel.mp4" controls playsInline preload="none" width="1920" height="1080" aria-label={es ? 'Reel del portafolio' : 'Portfolio reel'}/><figcaption><strong>{es ? 'Reel del portafolio' : 'Portfolio reel'}</strong><span>44 s · 1080p · 60 fps</span></figcaption></figure>
  </section>;
 }
 

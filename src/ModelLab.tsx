@@ -11,6 +11,7 @@ const PAIRS: [Style, Style][] = [['pixel', 'pbr'], ['cel', 'pbr'], ['pixel', 'ce
 export default function ModelLab({ lang, paused }: { lang: 'es' | 'en'; paused: boolean }) {
  const es = lang === 'es', L = es ? 0 : 1;
  const host = useRef<HTMLDivElement>(null);
+ const [enabled,setEnabled]=useState(()=>!matchMedia('(pointer:coarse), (max-width:760px)').matches);
  const [pair, setPair] = useState(0);
  const [split, setSplit] = useState(50);
  const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -21,7 +22,7 @@ export default function ModelLab({ lang, paused }: { lang: 'es' | 'en'; paused: 
 
  useEffect(() => {
   const el = host.current;
-  if (!el) return;
+  if (!el || !enabled) return;
   let disposed = false, cleanup = () => {};
   const boot = async () => {
    setStatus('loading');
@@ -164,7 +165,7 @@ export default function ModelLab({ lang, paused }: { lang: 'es' | 'en'; paused: 
   const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); void boot(); } }, { rootMargin: '400px' });
   near.observe(el);
   return () => { disposed = true; near.disconnect(); cleanup(); };
- }, []);
+ }, [enabled]);
 
  const [a, b] = PAIRS[pair];
  const dragSplit = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -172,17 +173,22 @@ export default function ModelLab({ lang, paused }: { lang: 'es' | 'en'; paused: 
   setSplit(Math.round(Math.max(0, Math.min(100, (e.clientX - bounds.left) / bounds.width * 100))));
  };
  return <div className="model-lab">
-  <div className="original-toolbar"><h3>{es ? 'Null, en tres estilos' : 'Null, in three styles'}</h3><div className="original-pairs">{PAIRS.map(([x, y], i) => <button key={i} aria-pressed={pair === i} onClick={() => setPair(i)}>{NAMES[x][L]} <span aria-hidden="true">↔</span> {NAMES[y][L]}</button>)}</div></div>
-  <div className="ml-stage" ref={host}>
+  {enabled && <div className="original-toolbar"><h3>{es ? 'Null, en tres estilos' : 'Null, in three styles'}</h3><div className="original-pairs">{PAIRS.map(([x, y], i) => <button key={i} aria-pressed={pair === i} onClick={() => setPair(i)}>{NAMES[x][L]} <span aria-hidden="true">↔</span> {NAMES[y][L]}</button>)}</div></div>}
+  <div className="ml-stage" ref={host} data-idle={!enabled}>
+   {!enabled && <div className="ml-status">
+    <button className="ml-load" type="button" onClick={()=>setEnabled(true)}>{es?'Explorar modelo 3D':'Explore 3D model'}</button>
+   </div>}
+   {enabled && <>
    {status !== 'ready' && <p className="ml-status">{status === 'error' ? (es ? 'Tu navegador no pudo iniciar WebGL.' : 'Your browser could not start WebGL.') : (es ? 'Cargando modelo…' : 'Loading model…')}</p>}
    <div className="ml-split" style={{ left: `${split}%` }} onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); dragSplit(e); }} onPointerMove={e => { if (e.currentTarget.hasPointerCapture(e.pointerId)) dragSplit(e); }}><span aria-hidden="true">↔</span></div>
    <div className="original-side-labels"><span>{NAMES[a][L]}</span><span>{NAMES[b][L]}</span></div>
    <div className="ml-zoom"><button onClick={() => api.current?.zoom(0.8)} aria-label={es ? 'Acercar' : 'Zoom in'}>+</button><button onClick={() => api.current?.zoom(1.25)} aria-label={es ? 'Alejar' : 'Zoom out'}>−</button><button onClick={() => api.current?.reset()} aria-label={es ? 'Volver al encuadre inicial' : 'Reset view'}>⟲</button></div>
+   </>}
   </div>
-  <div className="ml-controls">
+  {enabled && <div className="ml-controls">
    <label>{es ? 'División' : 'Divider'}<input type="range" min="0" max="100" value={split} onChange={e => setSplit(Number(e.target.value))} aria-label={es ? 'Comparación de estilos sobre el modelo' : 'Style comparison on the model'}/></label>
    <label>{es ? 'Tamaño del píxel' : 'Pixel size'}<input type="range" min="2" max="6" step="0.25" value={pixelSize} onChange={e => setPixelSize(Number(e.target.value))}/></label>
-  </div>
+  </div>}
   <p className="original-caption">{es ? 'Null, protagonista de Null Rogue. Los estilos del juego, recreados en WebGL.' : 'Null, Null Rogue’s protagonist. The game’s styles, recreated in WebGL.'}</p>
  </div>;
 }

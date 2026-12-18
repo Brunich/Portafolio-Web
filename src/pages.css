@@ -192,3 +192,11 @@ a.native-note:hover span{color:var(--accent)}
 .club-choices .club-settings{color:var(--text);background:transparent;border:1px solid var(--line-strong,var(--frame))}
 .club-choices .club-settings:hover{background:var(--surface-2)}
 @media(max-width:650px){.club-choices .button{width:100%;justify-content:center;white-space:normal;text-align:center}}
+
+@media(max-width:760px) and (orientation:portrait){
+ .screens-vibe figure:is(:first-child,:last-child){grid-column:auto}
+ .screens-grid:has(>figure:nth-child(3):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .screens-grid:has(>figure:nth-child(3):last-child)>figure:first-child{grid-column:1/-1;width:min(72%,250px);justify-self:center}
+ .screens-casa figure:first-child{width:min(100%,270px);justify-self:center}
+ .screens-casa figure:nth-child(5){width:min(100%,295px);justify-self:center}
+}

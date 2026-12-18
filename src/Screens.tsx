@@ -3,6 +3,7 @@ import {SquaresFour, ArrowLeft, ArrowRight, MagnifyingGlassPlus, MagnifyingGlass
 import {COVER, PLACES, WATER, TOP, BODY} from './Rogue';
 import {GalleryContext, useGallery} from './gallery-context';
 import {usePhotoZoom} from './usePhotoZoom';
+import {imagePath,usePortraitPhotos} from './mobile-photos';
 import './gallery.css';
 
 import type {Lang} from './content';
@@ -20,9 +21,10 @@ const screens: Record<string, Shot[]> = {
  spc: [['inicio','Mediciones','Measurements'],['control','Gráficas de control','Control charts'],['capacidad','Capacidad del proceso','Process capability']],
 };
 
-const imagePath = (id:string,file:string) => `/media/android/${id}-${file}.webp`;
+
 
 export default function Screens({id, lang}: {id: string; lang: Lang}) {
+ const mobile=usePortraitPhotos();
  const open = useGallery();
  const es = lang === 'es', title = es ? 'Pantallas de la aplicación' : 'App screens';
  return <section className={`screens screens-${id}`} data-zone={title} aria-label={title}>
@@ -30,7 +32,7 @@ export default function Screens({id, lang}: {id: string; lang: Lang}) {
   {id==='casa' && <p className="portal-note">{es?'Las pantallas de enfermería muestran residentes ficticios.':'The nursing screens show fictional residents.'}</p>}
   <div className="screens-grid">
    {screens[id].map(([file, spanish, english]) => {
-    const src = imagePath(id,file);
+    const src = imagePath(id,file,mobile);
     const label = es ? spanish : english;
     return <figure key={file}>
      <button type="button" onClick={()=>open(id,file)} aria-label={`${es ? 'Ampliar' : 'Enlarge'} · ${label}`}><img loading="lazy" src={src} alt={label}/></button>
@@ -45,13 +47,14 @@ type Project = {id: string; title: string};
 
 export function Gallery({projects, lang, children}: {projects: Project[]; lang: Lang; children: ReactNode}) {
  const es = lang === 'es', L = es ? 0 : 1;
+ const mobile=usePortraitPhotos();
  const allPhotos = projects.flatMap(({id,title}) => {
   if (id === 'rogue') return [COVER, ...PLACES, ...WATER, ...TOP, ...BODY].map(s => ({
    id, title, file:s.file, label:[s.place[L],s.cam[L],s.hour[L]].join(' · '), alt:s.alt[L],
    src:`/media/rogue/${s.file}-${s.max ?? 2560}.webp`, thumb:`/media/rogue/${s.file}-640.webp`
   })).concat({id,title,file:'pilares',label:es?'Ocho pilares':'Eight pillars',alt:es?'Los ocho pilares y la fuente':'Eight pillars around a fountain',src:'/media/escenas/pilares-pixel.webp',thumb:'/media/escenas/pilares-pixel-1280.webp'});
   return screens[id].map(([file, spanish, english]) => {
-   const src = imagePath(id,file), label = es ? spanish : english;
+   const src = imagePath(id,file,mobile), label = es ? spanish : english;
    return {id,title,file,label,alt:label,src,thumb:src};
   });
  });
@@ -97,7 +100,7 @@ export function Gallery({projects, lang, children}: {projects: Project[]; lang: 
   if(index<0) return;
   rail.current?.children[index]?.scrollIntoView({block:'nearest',inline:'center',behavior:'instant'});
  },[index]);
- const {stage,image,zoom,gestures,toggle}=usePhotoZoom(current?.src,move);
+ const {stage,image,zoom,gestures,toggle,controlsHidden}=usePhotoZoom(current?.src,move);
  return <GalleryContext.Provider value={open}>
   {children}
   <dialog ref={modal} className="gallery" aria-labelledby="gallery-title" onClose={()=>{setActive(false);setIndex(-1)}}
@@ -130,7 +133,7 @@ export function Gallery({projects, lang, children}: {projects: Project[]; lang: 
      })}
     </div>
    </div>}
-   {current && <div className="gallery-body">
+   {current && <div className="gallery-body" data-hidden={controlsHidden}>
     <header>
      <button className="gallery-close" type="button" aria-label={es?'Cerrar':'Close'} onClick={()=>modal.current?.close()}><X size={24}/></button>
      <div aria-live="polite" aria-atomic="true"><h2 id="gallery-title">{current.title}</h2><p>{current.label}</p></div>
@@ -141,7 +144,7 @@ export function Gallery({projects, lang, children}: {projects: Project[]; lang: 
       <img ref={image} draggable={false} key={current.src}
        onLoad={({currentTarget:img})=>{img.dataset.wide=String(img.naturalWidth>img.naturalHeight*1.2)}} src={current.src} alt={current.alt}/>
      </button>
-     <span className="photo-tip">{es?'Separa dos dedos para ampliar o gira el celular':'Pinch to zoom or turn your phone sideways'}</span>
+     <span className="photo-tip">{es?'Toca para ocultar los controles. Toca dos veces para ampliar.':'Tap to hide controls. Double-tap to zoom.'}</span>
     </div>
     <div className="gallery-nav">
      <button type="button" aria-label={es?'Foto anterior':'Previous photo'} onClick={()=>move(-1)}><ArrowLeft size={22}/></button>

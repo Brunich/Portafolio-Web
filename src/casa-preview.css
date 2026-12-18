@@ -7,3 +7,6 @@
  border-radius:8px;box-shadow:0 8px 28px #07191050;
 }
 @media(max-width:600px){.cap img{max-width:96%;border-radius:5px}}
+
+.cap .phones{background:transparent}
+.cap .phones img{max-height:none;max-width:none}

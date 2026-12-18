@@ -23,8 +23,8 @@ export default function ClubPreview({lang}: {lang:'es'|'en'}) {
    </div>
    <i className="nt-wave"/><i className="nt-wave second"/>
    <div className="nt-phone">
-    <img src={`/media/nfc-${lang}-5.webp`} width="780" height="1560" alt=""/>
-    <img className="nt-after" src={es?'/media/android/club-tarjeta.webp':'/media/nfc-en-6.webp'} width="780" height="1560" alt=""/>
+    <img loading="lazy" src={`/media/nfc-${lang}-5.webp`} width="780" height="1560" alt=""/>
+    <img loading="lazy" className="nt-after" src={es?'/media/android/club-tarjeta.webp':'/media/nfc-en-6.webp'} width="780" height="1560" alt=""/>
     <div className="nt-wa">
      <WhatsappLogo weight="fill"/>
      <div><b>El Cerro</b><span>{es?'¿Cómo estuvo la comida? Califícanos.':'How was your meal? Leave a review.'}</span></div>

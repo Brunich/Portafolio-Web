@@ -87,3 +87,8 @@ Las nueve fichas reúnen 41 capturas WebP en `android/`. Hay 36 vistas móviles,
 El reel se genera con `node motion/render.mjs` a partir de `motion/reel.html`. Dura 44,2 segundos y presenta las fichas y sus nombres actualizados. La portada corresponde a La Casa del Ángel.
 
 La interpretación de Bruno en `about/bohemian-rhapsody.mp4` conserva los primeros 120 segundos, con un fundido de audio de 650 ms al final.
+
+### Capturas verticales para celular
+
+- `android/mobile/vibe-explorador.webp` y `android/mobile/vibe-red.webp` proceden de la demostración integrada de VibeMap en Edge con Pixel 7 emulado a doble densidad.
+- `android/mobile/casa-residentes.webp` procede de la captura móvil anterior de La Casa del Ángel `simulacion-enfermeria-movil-final.jpg`, en modo de simulación con datos ficticios. La vista de escritorio se conserva en horizontal. El registro de cuidados sigue disponible en su formato original.

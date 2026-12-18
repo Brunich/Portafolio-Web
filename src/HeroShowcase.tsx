@@ -50,26 +50,31 @@ const ACCESS = [
 export default function HeroAccess({ lang }: { lang: 'es' | 'en' }) {
  const es = lang === 'es', L = es ? 0 : 1;
  const [on, setOn] = useState(0);
+ const [visited,setVisited]=useState([0]);
+ function select(i:number){
+  setOn(i);
+  setVisited(prev=>prev.includes(i)?prev:[...prev,i]);
+ }
  const a = ACCESS[on];
  const open = useGallery();
  return <div className="hx">
-  {/* Las tres vistas están montadas a la vez: al cambiar de ficha se cruzan (opacidad y un corrimiento corto) en vez de saltar */}
+  {/* Cada vista se monta al seleccionarla y permanece disponible para las transiciones. */}
   <button type="button" className={`hx-view media-${a.id}`} onClick={e=>open(a.id,previewFile(e.currentTarget,a.id,e.clientX,e.clientY))} aria-label={`${a.title[lang]} · ${es ? "Ver fotos" : "View photos"}`}>
-   {ACCESS.map((x, i) => <div key={x.id + lang} className={`hx-slide media-${x.id}${i === on ? ' on' : ''}`}>
+   {ACCESS.map((x, i) => visited.includes(i) && <div key={x.id + lang} className={`hx-slide media-${x.id}${i === on ? ' on' : ''}`}>
     <Live ms={x.hold}>{x.id === 'casa' ? <CasaPreview lang={lang}/> : x.id === 'club' ? <ClubPreview lang={lang}/> : <VibePreview lang={lang}/>}</Live>
    </div>)}
   </button>
   {/* Móvil: no hay lista con ratón; tres botones eligen la vista y debajo van su ficha */}
   <p className="hx-label" aria-hidden="true">{es ? 'Proyectos destacados' : 'Featured projects'}</p>
   <div className="hx-tabs" role="group" aria-label={es ? 'Elegir app' : 'Choose an app'}>
-   {ACCESS.map((x, i) => <button key={x.id} type="button" aria-pressed={i === on} onClick={() => setOn(i)}>{x.title[lang]}</button>)}
+   {ACCESS.map((x, i) => <button key={x.id} type="button" aria-pressed={i === on} onClick={() => select(i)}>{x.title[lang]}</button>)}
   </div>
   <div className="hx-sel">
    <p>{a.line[L]}</p>
    <a className="button primary" href={`/proyectos/${a.slug}`} data-title={a.title[lang]}>{es ? 'Ver proyecto' : 'View project'}<ArrowRight size={16}/></a>
   </div>
   <ul className="hx-list" aria-label={es ? 'Apps para probar' : 'Apps to try'}>
-   {ACCESS.map((x, i) => <li key={x.id} className={i === on ? 'on' : undefined} onMouseEnter={() => setOn(i)} onFocus={() => setOn(i)}>
+   {ACCESS.map((x, i) => <li key={x.id} className={i === on ? 'on' : undefined} onMouseEnter={() => select(i)} onFocus={() => select(i)}>
     <a className="hx-open" href={`/proyectos/${x.slug}`} data-title={x.title[lang]}>
      <span className="hx-name">{x.title[lang]}</span>
      <span className="hx-line">{x.line[L]}</span>

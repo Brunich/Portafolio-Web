@@ -268,6 +268,51 @@ test('about me lives on its own page, reached from the contact section', async (
 
 test.describe('mobile gallery',()=>{
  test.use({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
+ test('portrait captures switch to widescreen on rotation and 3D waits for a tap',async({page})=>{
+  const requests:string[]=[];
+  page.on('request',r=>requests.push(r.url()));
+  await page.goto('/');
+  await page.locator('.hx-view').tap();
+  const photo=page.locator('.gallery-stage img');
+  await expect(photo).toHaveAttribute('src','/media/android/mobile/casa-residentes.webp');
+  await page.setViewportSize({width:844,height:390});
+  await expect(photo).toHaveAttribute('src','/media/android/casa-residentes.webp');
+  await page.locator('.gallery-close').tap();
+  await page.setViewportSize({width:390,height:844});
+  await page.locator('.hx-tabs button').last().tap();
+  await page.locator('.hx-slide.on img[src$="vibe-red.webp"]').tap();
+  await expect(photo).toHaveAttribute('src','/media/android/mobile/vibe-red.webp');
+  await page.locator('.gallery-close').tap();
+  const load=page.locator('.ml-load');
+  await load.scrollIntoViewIfNeeded();
+  expect(requests.some(url=>url.endsWith('.glb'))).toBe(false);
+  await load.tap();
+  await expect(page.locator('.ml-stage canvas')).toBeAttached({timeout:15000});
+ });
+ test('single tap hides controls and double tap zooms at the touched point',async({page})=>{
+  await page.goto('/');
+  await page.locator('.hx-view').tap();
+  const photo=page.locator('.gallery-stage img'), nav=page.locator('.gallery-nav');
+  await photo.evaluate((img:HTMLImageElement)=>img.decode());
+  await photo.tap();
+  await expect(nav).toBeHidden();
+  const bounds=()=>photo.evaluate(img=>img.getBoundingClientRect().toJSON());
+  const box=await bounds(), x=Math.round(box.x+box.width/3), y=Math.round(box.y+box.height/2);
+  const twice=async()=>{
+   await page.touchscreen.tap(x,y);
+   await page.touchscreen.tap(x,y);
+  };
+  await twice();
+  await expect.poll(async()=>(await bounds()).width).toBeGreaterThan(box.width*2);
+  const enlarged=await bounds();
+  expect(Math.abs(enlarged.x+enlarged.width/3-x)).toBeLessThan(3);
+  await expect(nav).toBeHidden();
+  await twice();
+  await expect.poll(async()=>(await bounds()).width).toBeCloseTo(box.width,0);
+  await photo.tap();
+  await expect(nav).toBeVisible();
+  await expect(page.locator('.gallery-stage.is-zoomed')).toHaveCount(0);
+ });
  test('pinch zoom, pan, return to fit and change photo',async({page,browserName})=>{
   test.skip(browserName!=='chromium','Touch input via CDP');
   await page.goto('/');

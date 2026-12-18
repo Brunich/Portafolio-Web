@@ -133,9 +133,13 @@ html[data-motion=paused] .gallery :is(.album,.gallery-body,.gallery-stage img){a
 }
 
 .photo-tip{display:none}
+.gallery-body[data-hidden=true]{padding:0;gap:0;grid-template:1fr / minmax(0,1fr)}
+.gallery-body[data-hidden=true] :is(header,.gallery-nav,.gallery-rail,.photo-tip){display:none}
+.gallery-body[data-hidden=true] .gallery-stage{grid-area:1/1;margin:0;border:0;border-radius:0}
+.gallery-body[data-hidden=true] .gallery-zoom{padding:0}
 @media(max-width:600px) and (min-aspect-ratio:1/3) and (max-aspect-ratio:2/3) and (min-height:610px){
  .gallery-stage{position:relative}
- .gallery-stage:not(.is-zoomed):has(img[data-wide=true]) .photo-tip{
+ .gallery-body:not([data-hidden=true]) .gallery-stage:not(.is-zoomed):has(img[data-wide=true]) .photo-tip{
   display:block;position:absolute;bottom:6%;inset-inline:14px;
   color:#c1bcb4;font-size:13px;text-align:center;pointer-events:none
  }

@@ -7,12 +7,20 @@ const midpoint = (a:Point,b:Point)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
 
 export function usePhotoZoom(src:string|undefined, move:(step:number)=>void) {
  const [zoom,setZoom]=useState(false);
+ const [controlsHidden,setControlsHidden]=useState(false);
+ const pending=useRef<{point:Point;timer:number}|null>(null);
+ const touch=useRef(false);
  const stage=useRef<HTMLDivElement>(null);
  const image=useRef<HTMLImageElement>(null);
  const view=useRef(fit);
  const fingers=useRef(new Map<number,Point>()).current;
  const swipe=useRef<Point|null>(null);
  const dragged=useRef(false);
+
+ function cancelTap(){
+  if(pending.current) window.clearTimeout(pending.current.timer);
+  pending.current=null;
+ }
 
  function apply(scale:number,x:number,y:number) {
   const box=stage.current, img=image.current;
@@ -33,11 +41,15 @@ export function usePhotoZoom(src:string|undefined, move:(step:number)=>void) {
   swipe.current=null;
   view.current=fit;
   setZoom(false);
+  if(!src) setControlsHidden(false);
   const box=stage.current;
   if(!box) return;
-  const resize=new ResizeObserver(()=>apply(1,0,0));
+  const resize=new ResizeObserver(()=>{
+   const {scale,x,y}=view.current;
+   apply(scale,x,y);
+  });
   resize.observe(box);
-  return ()=>resize.disconnect();
+  return ()=>{resize.disconnect();cancelTap()};
  },[src,fingers]);
 
  // Keep the same image point under the midpoint as the fingers move apart.
@@ -55,8 +67,10 @@ export function usePhotoZoom(src:string|undefined, move:(step:number)=>void) {
   e.currentTarget.setPointerCapture(e.pointerId);
   const p=point(e);
   fingers.set(e.pointerId,p);
+  touch.current=e.pointerType==='touch';
   dragged.current=fingers.size>1;
-  swipe.current=fingers.size===1 && view.current.scale===1 ? p : null;
+  if(!touch.current || fingers.size>1) cancelTap();
+  swipe.current=fingers.size===1 ? p : null;
  }
  function drag(e:PointerEvent<HTMLButtonElement>){
   const prev=fingers.get(e.pointerId);
@@ -68,7 +82,7 @@ export function usePhotoZoom(src:string|undefined, move:(step:number)=>void) {
    const scale=v.scale*distance(next,other)/Math.max(1,distance(prev,other));
    focus(midpoint(prev,other),midpoint(next,other),Math.max(1,Math.min(6,scale)));
   }else if(v.scale>1){
-   if(distance(prev,next)>0) dragged.current=true;
+   if(swipe.current && distance(swipe.current,next)>6) dragged.current=true;
    apply(v.scale,v.x+next.x-prev.x,v.y+next.y-prev.y);
   }else if(swipe.current && distance(swipe.current,next)>8) dragged.current=true;
  }
@@ -78,18 +92,33 @@ export function usePhotoZoom(src:string|undefined, move:(step:number)=>void) {
   swipe.current=null;
   if(!start || e.type!=='pointerup') return;
   const dx=e.clientX-start.x, dy=e.clientY-start.y;
-  if(Math.abs(dx)>42 && Math.abs(dx)>Math.abs(dy)){
+  if(!dragged.current && touch.current && Math.hypot(dx,dy)<9){
+   const p=point(e);
+   const twice=pending.current && distance(pending.current.point,p)<36;
+   cancelTap();
+   if(twice){
+    if(view.current.scale>1) toggle();
+    else focus(p,p,2.5);
+   }else{
+    pending.current={point:p,timer:window.setTimeout(()=>{
+     pending.current=null;
+     setControlsHidden(hidden=>!hidden);
+    },300)};
+   }
+  }else if(view.current.scale===1 && Math.abs(dx)>42 && Math.abs(dx)>Math.abs(dy)){
    dragged.current=true;
    move(dx<0?1:-1);
   }
  }
- function toggle(){apply(view.current.scale>1?1:2.5,0,0)}
+ function toggle(){cancelTap();apply(view.current.scale>1?1:2.5,0,0)}
  function click(e:MouseEvent<HTMLButtonElement>){
-  if(e.detail && dragged.current) return;
+  if(e.detail && (touch.current || dragged.current)) return;
+  setControlsHidden(false);
   if(!e.detail || view.current.scale>1) toggle();
   else focus(point(e),point(e),2.5);
  }
- return {stage,image,zoom,toggle,gestures:{
+ return {stage,image,zoom,toggle,controlsHidden,gestures:{
+  onKeyDown:()=>setControlsHidden(false),
   onPointerDown:down,onPointerMove:drag,onPointerUp:end,onPointerCancel:end,onLostPointerCapture:end,onClick:click
  }};
 }

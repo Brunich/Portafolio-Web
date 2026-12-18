@@ -10,7 +10,7 @@ export function useGallery() {
 export function previewFile(button: HTMLButtonElement, id: string, x:number, y:number) {
  const prefix = '/media/android/' + id + '-';
  for (const img of button.querySelectorAll('img')) {
-  const src=img.getAttribute('src');
+  const src=img.getAttribute('src')?.replace('/android/mobile/','/android/');
   if (!src?.startsWith(prefix)) continue;
   const box=img.getBoundingClientRect();
   if (box.width && x>=box.left && x<=box.right && y>=box.top && y<=box.bottom)
