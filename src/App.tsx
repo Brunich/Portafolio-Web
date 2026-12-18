@@ -1,3 +1,4 @@
+import {useNearScreen} from './useNearScreen';
 import {Inquiry,Sound} from './PortfolioTools';
 import ShiftReplay from './ShiftReplay';
 import {projectNames} from './project-names';
@@ -391,20 +392,10 @@ const HAS_APP = ['club', 'csv', 'planta', 'spc', 'inventario', 'turno'];
 function Motion({ lang }: { lang: Lang }) {
  const es = lang === 'es';
  const video=useRef<HTMLVideoElement>(null);
- useEffect(()=>{
-  const node=video.current;
-  if(!node) return;
-  const near=new IntersectionObserver(([entry])=>{
-   if(!entry.isIntersecting) return;
-   node.poster='/media/reel-portada.jpg';
-   near.disconnect();
-  },{rootMargin:'360px'});
-  near.observe(node);
-  return ()=>near.disconnect();
- },[]);
+ const near=useNearScreen(video);
  return <section id="motion" className="wrap motion-section" data-zone="Motion">
   <header className="motion-copy"><h2>{es ? 'También en movimiento.' : 'In motion, too.'}</h2><p>{es ? 'Videos cortos para presentar un producto, un proyecto o un juego. El reel recorre cinco demos con sus datos de ejemplo; cada cuadro sale de código.' : 'Short videos to present a product, a project or a game. The reel walks through five demos with their sample data; every frame comes from code.'}</p></header>
-  <figure className="motion-main"><video ref={video} src="/media/reel.mp4" controls playsInline preload="none" width="1920" height="1080" aria-label={es ? 'Reel del portafolio' : 'Portfolio reel'}/><figcaption><strong>{es ? 'Reel del portafolio' : 'Portfolio reel'}</strong><span>44 s · 1080p · 60 fps</span></figcaption></figure>
+  <figure className="motion-main"><video ref={video} src="/media/reel.mp4" poster={near?'/media/reel-portada.jpg':undefined} controls playsInline preload="none" width="1920" height="1080" aria-label={es ? 'Reel del portafolio' : 'Portfolio reel'}/><figcaption><strong>{es ? 'Reel del portafolio' : 'Portfolio reel'}</strong><span>44 s · 1080p · 60 fps</span></figcaption></figure>
  </section>;
 }
 

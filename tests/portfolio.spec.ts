@@ -283,6 +283,10 @@ test.describe('mobile gallery',()=>{
   await page.locator('.hx-slide.on img[src$="vibe-red.webp"]').tap();
   await expect(photo).toHaveAttribute('src','/media/android/mobile/vibe-red.webp');
   await page.locator('.gallery-close').tap();
+  const previews=page.locator('#p-club .nt-phone img');
+  await page.locator('#p-club').scrollIntoViewIfNeeded();
+  await expect(previews).toHaveCount(2);
+  await previews.evaluateAll(images=>Promise.all(images.map(img=>(img as HTMLImageElement).decode())));
   const load=page.locator('.ml-load');
   await load.scrollIntoViewIfNeeded();
   expect(requests.some(url=>url.endsWith('.glb'))).toBe(false);
