@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Moon, Sun } from '@phosphor-icons/react';
 import { Barcode, Package, ListChecks, SquaresFour, CaretRight, ArrowDownLeft, ArrowUpRight, FileCsv, ShoppingCart, ClockCounterClockwise, QrCode, HardDrives, CameraSlash, ImageSquare, Plus, Minus, X, MagnifyingGlass, DownloadSimple, Printer, WhatsappLogo, UploadSimple, ArrowCounterClockwise, Trash } from '@phosphor-icons/react';
-import { SAMPLE, catalogCsv, applyCatalog, OLD_KEY, STORE_KEY, applyCycle, codeFromScan, codeKind, cycleRows, freshStore, importCatalog, inLoc, isLocationCode, kardexCsv, kardexRows, labelSvg, locationsOf, migrate, normalizeCode, pname, printable, recordCount, recordMove, scanUrl, shopping, suggestedMin } from './inventario-logic';
+import { SAMPLE, catalogCsv, applyCatalog, OLD_KEY, STORE_KEY, applyCycle, codeFromScan, codeKind, cycleRows, freshStore, importCatalog, inLoc, isLocationCode, kardexCsv, kardexRows, labelSvg, locationsOf, migrate, normalizeCode, pname, printable, parseQuantity, recordCount, recordMove, scanUrl, shopping, suggestedMin } from './inventario-logic';
 import { labelSheetHtml, locationLabels, productLabels, qrSvg } from './inventario-qr';
 import { printDoc } from './print-doc';
 import { readTable, TABLE_ACCEPT } from './read-file';
@@ -46,8 +46,10 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
  const [camErr, setCamErr] = useState('');
  const [manual, setManual] = useState('');
  const [sel, setSel] = useState<string | null>(fromLink);
- const [qty, setQty] = useState(1);
+ const [rawQty, setQty] = useState('1');
  const [counting, setCounting] = useState(false);
+ const qty = parseQuantity(rawQty, counting);
+ function editQty(value: string) { setQty(value); setMsg(null); }
  const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
  const [unknown, setUnknown] = useState<string | null>(null);
  const [newName, setNewName] = useState('');
@@ -115,7 +117,7 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
  const when = (at: number) => new Date(at).toLocaleString(loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
  const sign = (n: number) => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0';
  const kindName = (m: Mode) => m === 'in' ? t('Entrada', 'In') : m === 'out' ? t('Salida', 'Out') : t('Conteo', 'Count');
- const open = (code: string) => { setSel(code); setQty(1); setCounting(false); setMsg(null); setUnknown(null); };
+ const open = (code: string) => { setSel(code); setQty('1'); setCounting(false); setMsg(null); setUnknown(null); };
 
  // Un solo camino para cámara, foto, QR y búsqueda: abre la hoja del producto.
  function resolve(raw: string) {
@@ -156,18 +158,22 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
  }
  const commit = (s: Store) => { storeRef.current = s; setStore(s); };
  function move(mode: 'in' | 'out') {
-  if (!product) return;
+  if (!product || qty === null) return;
+  if (mode === 'out' && qty > product.stock) {
+   setMsg({ text: t(`Hay ${product.stock} piezas disponibles. Revisa la cantidad.`, `Only ${product.stock} units available. Check the quantity.`), ok: false });
+   return;
+  }
   const r = recordMove(storeRef.current, product.code, mode, qty, Date.now());
-  if (!r.move) { setMsg({ text: t('No hay existencia para sacar.', 'Nothing in stock to take out.'), ok: false }); return; }
-  commit(r.store); setQty(1);
+  if (!r.move) { setMsg({ text: t('Revisa la cantidad y el saldo disponible.', 'Check the quantity and stock on hand.'), ok: false }); return; }
+  commit(r.store); setQty('1');
   setMsg({ text: `${r.move.delta > 0 ? t('Entraron', 'In') : t('Salieron', 'Out')} ${Math.abs(r.move.delta)} · ${t('quedan', 'left')} ${r.move.balance}`, ok: true });
  }
- function startCount() { if (!product) return; setCounting(true); setQty(product.stock); setMsg(null); }
+ function startCount() { if (!product) return; setCounting(true); setQty(String(product.stock)); setMsg(null); }
  function confirmCount() {
-  if (!product) return;
+  if (!product || qty === null) return;
   const r = recordCount(storeRef.current, product.code, qty, Date.now());
   if (r.move) commit(r.store);
-  setCounting(false); setQty(1);
+  setCounting(false); setQty('1');
   setMsg({ text: r.move ? t(`Contado: hay ${r.move.balance} (${sign(r.move.delta)})`, `Counted: ${r.move.balance} on hand (${sign(r.move.delta)})`) : t('Cuadra con el sistema.', 'Matches the system.'), ok: true });
  }
  function addProduct(e: React.FormEvent) {
@@ -412,13 +418,14 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
    <h3>{pname(product, es)}</h3>
    <p className="inv-onhand"><b>{product.stock}</b><span>{t('en existencia', 'on hand')}{product.loc ? ` · ${product.loc}` : ''} · {t('mín', 'min')} {product.min}</span></p>
    <div className="inv-qty" role="group" aria-label={t('Cantidad', 'Quantity')}>
-    <button aria-label={t('Menos', 'Less')} onClick={() => setQty(q => Math.max(counting ? 0 : 1, q - 1))}><Minus size={26} weight="bold"/></button>
-    <input type="number" inputMode="numeric" min={0} value={qty} aria-label={t('Cantidad', 'Quantity')} onChange={e => setQty(Math.max(0, Math.min(9999, Math.floor(+e.target.value) || 0)))}/>
-    <button aria-label={t('Más', 'More')} onClick={() => setQty(q => Math.min(9999, q + 1))}><Plus size={26} weight="bold"/></button>
+    <button aria-label={t('Menos', 'Less')} disabled={qty === null || qty <= (counting ? 0 : 1)} onClick={() => qty !== null && editQty(String(qty - 1))}><Minus size={26} weight="bold"/></button>
+    <input type="number" inputMode="numeric" min={counting ? 0 : 1} value={rawQty} aria-label={t('Cantidad', 'Quantity')} aria-invalid={qty === null} aria-describedby={qty === null ? 'inv-qty-error' : undefined} onChange={e => editQty(e.target.value)}/>
+    <button aria-label={t('Más', 'More')} disabled={qty === null || qty === Number.MAX_SAFE_INTEGER} onClick={() => qty !== null && editQty(String(qty + 1))}><Plus size={26} weight="bold"/></button>
    </div>
+   {qty === null && <p id="inv-qty-error" role="status">{counting ? t('Escribe un número entero desde cero.', 'Enter a whole number, zero or more.') : t('Escribe un número entero mayor que cero.', 'Enter a positive whole number.')}</p>}
    {counting
-    ? <div className="inv-two"><button className="inv-big dw-primary" onClick={confirmCount}>{t(`Hay ${qty}`, `${qty} on hand`)}</button><button className="inv-big" onClick={() => { setCounting(false); setQty(1); }}>{t('Cancelar', 'Cancel')}</button></div>
-    : <div className="inv-three"><button className="inv-big in" onClick={() => move('in')}><ArrowDownLeft size={19}/>{t('Entra', 'In')}</button><button className="inv-big out" onClick={() => move('out')}><ArrowUpRight size={19}/>{t('Sale', 'Out')}</button><button className="inv-big" onClick={startCount}><ListChecks size={19}/>{t('Contar', 'Count')}</button></div>}
+    ? <div className="inv-two"><button className="inv-big dw-primary" disabled={qty === null} onClick={confirmCount}>{qty === null ? t('Guardar conteo', 'Save count') : t(`Hay ${qty}`, `${qty} on hand`)}</button><button className="inv-big" onClick={() => { setCounting(false); setQty('1'); }}>{t('Cancelar', 'Cancel')}</button></div>
+    : <div className="inv-three"><button className="inv-big in" disabled={qty === null} onClick={() => move('in')}><ArrowDownLeft size={19}/>{t('Entra', 'In')}</button><button className="inv-big out" disabled={qty === null} onClick={() => move('out')}><ArrowUpRight size={19}/>{t('Sale', 'Out')}</button><button className="inv-big" onClick={startCount}><ListChecks size={19}/>{t('Contar', 'Count')}</button></div>}
    {msg && <p className={`inv-msg${msg.ok ? '' : ' bad'}`} role="status">{msg.text}</p>}
    <details className="inv-more">
     <summary>{t('Más del producto', 'More about this product')}</summary>

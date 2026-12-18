@@ -15,3 +15,7 @@
 .related{padding-block:20px;gap:12px 26px}
 .related a{text-decoration:underline;text-underline-offset:4px}
 @media(max-width:600px){.topbar-tools{gap:1px!important}.topbar-tools .icon-button{width:32px}.monitor table{font-size:13px}}
+.monitor .replay-source{margin:12px 0;overflow-wrap:anywhere;font-weight:600}
+.monitor .replay-tools select{min-width:0;max-width:100%}
+.monitor tfoot{font-weight:700;background:var(--surface-2)}
+.monitor :is(td,th):not(:first-child){text-align:right;font-variant-numeric:tabular-nums}

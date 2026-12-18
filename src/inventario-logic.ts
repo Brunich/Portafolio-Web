@@ -157,12 +157,17 @@ const day0 = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); ret
 let seq = 0;
 const newId = (at: number) => `m${at.toString(36)}${(seq++).toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
+export function parseQuantity(raw: string, counting: boolean): number | null {
+ const qty = Number(raw);
+ return /^\d+$/.test(raw) && Number.isSafeInteger(qty) && qty >= (counting ? 0 : 1) ? qty : null;
+}
+
 // Entrada o salida de `qty` piezas. Una salida nunca deja el saldo en negativo: se registra lo que de verdad había.
 export function recordMove(s: Store, code: string, mode: 'in' | 'out', qty: number, now: number, note?: string) {
- const p = s.products.find(x => x.code === code), n = Math.max(1, Math.floor(qty) || 1);
- if (!p) return { store: s, move: null as Move | null };
- const delta = mode === 'in' ? n : -Math.min(n, p.stock);
- if (delta === 0) return { store: s, move: null as Move | null };
+ const p = s.products.find(x => x.code === code);
+ if (!p || !Number.isSafeInteger(qty) || qty < 1) return { store: s, move: null as Move | null };
+ const delta = mode === 'in' ? qty : -Math.min(qty, p.stock);
+ if (delta === 0 || !Number.isSafeInteger(p.stock + delta)) return { store: s, move: null as Move | null };
  const balance = p.stock + delta;
  const move: Move = { id: newId(now), at: now, code, name: p.name, delta, mode, balance, who: s.who, pending: true, ...(note ? { note } : {}) };
  return { store: { ...s, products: s.products.map(x => x === p ? { ...x, stock: balance } : x), moves: [move, ...s.moves].slice(0, MAX_MOVES) }, move };
@@ -224,7 +229,7 @@ export function applyCatalog(store: Store, products: Product[], now: number) {
 }
 export function kardexCsv(rows: Move[]) {
  const mode = { in: 'entrada', out: 'salida', count: 'ajuste por conteo' } as const;
- return '﻿' + ['fecha,codigo,producto,tipo,cantidad,saldo,quien,nota', ...rows.map(m => [new Date(m.at).toISOString(), qt(m.code), qt(m.name), mode[m.mode], m.delta, m.balance, qt(m.who), qt(m.note ?? '')].join(','))].join('\r\n');
+ return '\uFEFF' + ['fecha,codigo,producto,tipo,cantidad,saldo,quien,nota', ...rows.map(m => [new Date(m.at).toISOString(), qt(m.code), qt(m.name), mode[m.mode], m.delta, m.balance, qt(m.who), qt(m.note ?? '')].join(','))].join('\r\n');
 }
 
 // ── Historial de ejemplo: 30 días de salidas y un surtido, con saldos que cuadran con la existencia actual ──
@@ -271,9 +276,9 @@ export function migrate(raw: unknown, now = Date.now()): Store | null {
 }
 
 // Contar una pieza suelta: la existencia pasa a lo contado y la diferencia queda como ajuste.
-export function recordCount(s: Store, code: string, value: number, now: number, note?: string) {
- const p = s.products.find(x => x.code === code), v = Math.max(0, Math.floor(value) || 0);
- if (!p || v === p.stock) return { store: s, move: null as Move | null };
+export function recordCount(s: Store, code: string, v: number, now: number, note?: string) {
+ const p = s.products.find(x => x.code === code);
+ if (!p || !Number.isSafeInteger(v) || v < 0 || v === p.stock) return { store: s, move: null as Move | null };
  const move: Move = { id: newId(now), at: now, code, name: p.name, delta: v - p.stock, mode: 'count', balance: v, who: s.who, pending: true, ...(note ? { note } : {}) };
  return { store: { ...s, products: s.products.map(x => x === p ? { ...x, stock: v, countedAt: now } : x), moves: [move, ...s.moves].slice(0, MAX_MOVES) }, move };
 }

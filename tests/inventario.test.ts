@@ -222,3 +222,22 @@ test('catálogo propio conserva celdas vacías, rechaza duplicados y ajusta los 
  assert.match(catalogCsv(s.products,true), /"SKU-02","Vaso",5,2,"",8.5/);
  assert.match(catalogCsv([{...r.products[0], name: '=1+2'}],false), /"'=1\+2"/);
 });
+
+test('una cantidad inválida nunca mueve piezas y solo el conteo admite cero', async () => {
+ const { parseQuantity, freshStore, recordMove, recordCount } = await import('../src/inventario-logic.ts');
+ const s = freshStore(NOW), p = s.products.find(x => x.stock > 0)!;
+ for (const raw of ['', ' ', '1.5', '-1', '1e3', '9007199254740992']) {
+  assert.equal(parseQuantity(raw, true), null);
+  assert.equal(parseQuantity(raw, false), null);
+ }
+ for (const n of [NaN, Infinity, -1, 1.5]) {
+  assert.equal(recordCount(s, p.code, n, NOW).store, s);
+  assert.equal(recordMove(s, p.code, 'out', n, NOW).store, s);
+ }
+ assert.equal(recordMove(s, p.code, 'in', Number.MAX_SAFE_INTEGER, NOW).store, s);
+ assert.equal(recordMove(s, p.code, 'in', 0, NOW).store, s);
+ assert.equal(parseQuantity('0', false), null);
+ assert.equal(parseQuantity('0', true), 0);
+ assert.equal(parseQuantity('12', false), 12);
+ assert.equal(recordCount(s, p.code, 0, NOW).move?.balance, 0);
+});
