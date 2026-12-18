@@ -12,10 +12,11 @@ export function glide(y: number): Promise<void> {
  const max = document.documentElement.scrollHeight - innerHeight;
  const to = Math.max(0, Math.min(max, Math.round(y)));
  if (still()) { scrollTo({ top: to, behavior: 'instant' }); return Promise.resolve(); }
- const from = scrollY, dist = to - from, start = performance.now(), ms = Math.min(620, 280 + Math.abs(dist) * .18);
+ const from = scrollY, dist = to - from, start = performance.now(), ms = Math.min(625, 255 + Math.abs(dist) * .24);
+ if(Math.abs(dist)>40) window.dispatchEvent(new CustomEvent('portfolio-step',{detail:dist}));
  gliding = new Promise(done => {
   const step = (now: number) => {
-   const t = Math.min(1, (now - start) / ms), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+   const t = Math.min(1, (now - start) / ms), e = (1 - Math.cos(Math.PI * t)) / 2;
    scrollTo({ top: from + dist * e, behavior: 'instant' });
    if (t < 1) requestAnimationFrame(step); else done();
   };
@@ -52,13 +53,20 @@ async function step(dir: 1 | -1) {
 }
 
 export function usePaging(on: boolean, key: string) {
- const [paged, setPaged] = useState(false);
+ const [desktop,setDesktop] = useState(false);
+ const paged = on && desktop;
+ useEffect(() => {
+  const query = matchMedia('(min-width: 981px) and (min-height: 600px) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+  const update = () => setDesktop(query.matches);
+  update();
+  query.addEventListener('change',update);
+  return () => query.removeEventListener('change',update);
+ }, []);
 
  useEffect(() => {
+  if (!paged) return;
   const root = document.documentElement;
-  const mq = matchMedia('(min-width: 981px) and (min-height: 600px) and (pointer: fine)');
-  if (!on || !mq.matches || matchMedia('(prefers-reduced-motion: reduce)').matches) { setPaged(false); return; }
-  root.classList.add('paged'); setPaged(true);
+  root.classList.add('paged');
   let busy = false, cooldown = false, last = 0;
   const run = async (dir: 1 | -1) => { busy = true; await step(dir); cooldown = true; busy = false; };
   const onWheel = (e: WheelEvent) => {
@@ -67,7 +75,7 @@ export function usePaging(on: boolean, key: string) {
    if ((e.target as Element).closest?.('.dw-tablewrap,textarea,select,dialog,[data-free-wheel]')) return;
    e.preventDefault();
    if (busy) return;
-   if (cooldown && gap < 220) return; // inercia del trackpad: se espera a que el gesto termine
+   if (cooldown && gap < 150) return; // inercia del trackpad: se espera a que el gesto termine
    cooldown = false;
    if (Math.abs(e.deltaY) >= 3) void run(e.deltaY > 0 ? 1 : -1);
   };
@@ -83,7 +91,7 @@ export function usePaging(on: boolean, key: string) {
   };
   addEventListener('wheel', onWheel, { passive: false }); addEventListener('keydown', onKey);
   return () => { root.classList.remove('paged'); removeEventListener('wheel', onWheel); removeEventListener('keydown', onKey); };
- }, [on, key]);
+ }, [paged, key]);
 
  // La zona que ocupa la pantalla queda marcada con `zone-in`; las pruebas la leen para saber dónde va.
  useEffect(() => {

@@ -1,5 +1,8 @@
+import {Inquiry} from './PortfolioTools';
+import {personal} from './personal';
+import {useGallery} from './gallery-context';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, X } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowRight } from '@phosphor-icons/react';
 import type { Lang } from './content';
 import './rogue.css';
 
@@ -80,23 +83,6 @@ export function Caption({ s, lang }: { s: Shot; lang: Lang }) {
  return <figcaption className="rg-cap"><span>{s.place[L]}</span><span>{s.cam[L]}</span><span>{s.hour[L]}</span></figcaption>;
 }
 
-// Cada captura se toca para verla a pantalla completa. Se usa <dialog> modal: el navegador
-// atrapa el foco, Esc lo cierra y devuelve el foco al botón que lo abrió.
-function Lightbox({ shot, lang, onClose }: { shot: Shot | null; lang: Lang; onClose: () => void }) {
- const ref = useRef<HTMLDialogElement>(null);
- useEffect(() => {
-  const d = ref.current;
-  if (!d) return;
-  if (shot && !d.open) d.showModal();
-  if (!shot && d.open) d.close();
- }, [shot]);
- const es = lang === 'es';
- return <dialog ref={ref} className="rg-lightbox" aria-label={shot ? shot.place[es ? 0 : 1] : ''} onClose={onClose} onClick={e => { if (e.target === ref.current) onClose(); }}>
-  {shot && <figure className="rg-fig"><ShotImg s={shot} lang={lang} sizes="(min-width: 761px) min(96vw, 1500px), 100vw" eager/><Caption s={shot} lang={lang}/></figure>}
-  <button type="button" className="rg-close" onClick={onClose} aria-label={es ? 'Cerrar' : 'Close'} autoFocus><X size={22} aria-hidden="true"/></button>
- </dialog>;
-}
-
 export const rogueText = (es: boolean) => ({
  kind: es ? 'Juego · Godot 4' : 'Game · Godot 4',
  pitch: es ? 'Un roguelike 3D donde una IA busca su libertad.' : 'A 3D roguelike where an AI looks for its freedom.',
@@ -104,22 +90,22 @@ export const rogueText = (es: boolean) => ({
  facts: es ? ['Godot 4 · GDScript · Blender', 'Capturas del juego, sin HUD', 'En desarrollo · repositorio privado'] : ['Godot 4 · GDScript · Blender', 'In-game captures, no HUD', 'In development · private repository'],
 });
 
-export function RoguePage({ lang, next }: { lang: Lang; next: { slug: string; title: string; id: string } }) {
+export function RoguePage({ lang }: { lang: Lang }) {
  const es = lang === 'es', t = rogueText(es);
- const [open, setOpen] = useState<Shot | null>(null);
- const fig = (s: Shot, sizes: string) => <figure key={s.file} className="rg-fig"><button type="button" className="rg-open" onClick={() => setOpen(s)} aria-label={`${es ? 'Ver a pantalla completa' : 'View full screen'}: ${s.place[es ? 0 : 1]}, ${s.cam[es ? 0 : 1]}`}><ShotImg s={s} lang={lang} sizes={sizes}/></button><Caption s={s} lang={lang}/></figure>;
+ const open = useGallery();
+ const fig = (s: Shot, sizes: string) => <figure key={s.file} className="rg-fig"><button type="button" className="rg-open" onClick={() => open('rogue',s.file)} aria-label={`${es ? 'Ver a pantalla completa' : 'View full screen'}: ${s.place[es ? 0 : 1]}, ${s.cam[es ? 0 : 1]}`}><ShotImg s={s} lang={lang} sizes={sizes}/></button><Caption s={s} lang={lang}/></figure>;
  useEffect(() => { const d = location.hash && document.getElementById(location.hash.slice(1)); if (d) d.scrollIntoView(); else scrollTo(0, 0); }, []);
  // La rejilla va a dos columnas en escritorio: cada foto pide la mitad del ancho útil.
  const half = '(min-width: 1352px) 611px, (min-width: 1101px) calc((100vw - 128px) / 2), (min-width: 761px) calc((100vw - 80px) / 2), calc((100vw - 50px) / 2)';
  const third = '(min-width: 1352px) 402px, (min-width: 1101px) calc((100vw - 144px) / 3), (min-width: 761px) calc((100vw - 96px) / 3), calc((100vw - 40px) * 0.85)';
- return <main id="main" className="case case-rogue" aria-label="IA Rogue">
+ return <main id="main" className="case case-rogue" aria-label="Null Rogue">
   <div className="wrap">
    <a className="case-back" href="/#graphics" data-title={es ? 'Proyectos' : 'Projects'}><ArrowLeft size={18}/>{es ? 'Todos los proyectos' : 'All projects'}</a>
-   <header className="rg-head" data-zone="IA Rogue">
-    <div><span className="project-kind">{t.kind}<em>{es ? 'En desarrollo' : 'In development'}</em></span><h1>IA Rogue</h1></div>
+   <header className="rg-head" data-zone="Null Rogue">
+    <div><span className="project-kind">{t.kind}<em>{es ? 'En desarrollo' : 'In development'}</em></span><h1>Null Rogue</h1></div>
     <div><p className="pitch">{t.pitch}</p><p>{t.desc}</p><p className="facts">{t.facts.map(f => <span key={f}>{f}</span>)}</p></div>
    </header>
-   <figure className="rg-cover rg-fig"><ShotImg s={COVER} lang={lang} sizes="(min-width: 1352px) 1240px, (min-width: 1101px) calc(100vw - 112px), (min-width: 761px) calc(100vw - 64px), calc(100vw - 40px)" eager/><Caption s={COVER} lang={lang}/></figure>
+   <figure className="rg-cover rg-fig"><button className="rg-open" type="button" onClick={()=>open('rogue',COVER.file)}><ShotImg s={COVER} lang={lang} sizes="(min-width: 1352px) 1240px, (min-width: 1101px) calc(100vw - 112px), (min-width: 761px) calc(100vw - 64px), calc(100vw - 40px)" eager/></button><Caption s={COVER} lang={lang}/></figure>
    <section id="lugares" className="rg-section" aria-labelledby="rg-lugares">
     <div className="rg-section-head"><h2 id="rg-lugares">{es ? 'Lugares' : 'Places'}</h2><p>{es ? 'Pueblo, cementerio, templo, costa y portal: zonas del mismo mundo.' : 'Village, graveyard, temple, coast and portal: areas of the same world.'}</p></div>
     <div className="rg-grid">{PLACES.map(s => fig(s, half))}</div>
@@ -139,7 +125,6 @@ export function RoguePage({ lang, next }: { lang: Lang; next: { slug: string; ti
    </section>
    <p className="rg-more"><a className="inline-link" href="/#graphics" data-title="Game dev">{es ? 'El personaje en tres estilos, en la portada' : 'The character in three styles, on the home page'}<ArrowRight size={18}/></a></p>
   </div>
-  <Lightbox shot={open} lang={lang} onClose={() => setOpen(null)}/>
-  <nav data-c data-zone={es ? 'Siguiente' : 'Next'} className={`case-next wrap project-${next.id}`} aria-label={es ? 'Siguiente proyecto' : 'Next project'}><a href={`/proyectos/${next.slug}`} data-title={next.title}><span>{es ? 'Siguiente proyecto' : 'Next project'}</span><strong>{next.title}</strong><ArrowRight size={26}/></a></nav>
+ <Inquiry es={es} title="Null Rogue" email={personal.email} phone={personal.phone}/>
  </main>;
 }

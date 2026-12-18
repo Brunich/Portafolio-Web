@@ -40,7 +40,7 @@
 .hx-frame{position:absolute;inset:0}
 .hx-frame>*{height:100%}
 .hx-list{list-style:none;margin:0;padding:0;border:1px solid var(--frame);border-top:0;border-radius:0 0 var(--radius) var(--radius)}
-.hx-list li{display:grid;grid-template-columns:minmax(0,1fr) 76px;min-height:64px;border-top:1px solid var(--line)}
+.hx-list li{display:grid;grid-template-columns:minmax(0,1fr);min-height:70px;border-top:1px solid var(--line)}
 .hx-list li:first-child{border-top:0}
 .hx-list li.on{background:var(--surface);box-shadow:inset 3px 0 0 var(--text)}
 .hx-open{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;align-content:center;padding:9px 16px 9px 18px}
@@ -48,11 +48,9 @@
 .hx-line{grid-row:2;font-size:14px;line-height:1.4;color:var(--muted)}
 .hx-go{grid-row:1/span 2;grid-column:2;align-self:center;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--accent)}
 .hx-open:hover .hx-go{text-decoration:underline;text-underline-offset:4px}
-.hx-page{display:flex;align-items:center;justify-content:center;gap:4px;border-left:1px solid var(--line);font-size:13px;color:var(--muted)}
-.hx-page:hover{color:var(--accent)}
-.hx-open:focus-visible,.hx-page:focus-visible{outline-offset:-3px}
+.hx-open:focus-visible{outline-offset:-3px}
 
-/* Índice: título a la izquierda, once filas a la derecha; la fila baja a su parada y la columna final abre la app */
+/* El índice permite bajar al proyecto o abrir su ficha. */
 .projects-intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:clamp(32px,5vw,80px);align-items:center;padding-block:clamp(32px,6vh,56px)}
 .pi-top h2{font-size:40px;line-height:1.08}
 .pi-top p{max-width:30ch;margin-top:16px;font-size:17px;color:var(--muted)}
@@ -67,7 +65,7 @@
 .pi-open:hover{text-decoration:underline;text-underline-offset:4px}
 
 /* Un proyecto por parada: el medio a un lado (55 %) y la lectura al otro, alternando */
-.row{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:clamp(40px,5vw,80px);align-items:center;padding-block:48px}
+.row{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);gap:clamp(40px,5vw,80px);align-items:center;padding-block:60px}
 .row.flip{grid-template-columns:minmax(0,1fr) minmax(0,1.22fr)}
 .row.flip .project-media{order:2}
 .project-media{position:relative;display:block;aspect-ratio:16/11;overflow:hidden;border:1px solid var(--frame);border-radius:var(--radius);background:var(--surface-2)}
@@ -77,7 +75,6 @@
 /* En Casa el celular va abajo a la derecha: la flecha se pasa a la otra esquina para no montarse en él */
 .media-casa .media-open{right:auto;left:0}
 .project-info{min-width:0;max-width:500px}
-.group-line{margin-bottom:28px;padding-bottom:12px;border-bottom:1px solid var(--frame);font-size:14px;color:var(--muted)}
 .row-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;font-size:13px;color:var(--muted)}
 .row-num{font:500 13px var(--mono);color:var(--text)}
 .row-meta em{font-style:normal;color:var(--text)}
@@ -100,37 +97,20 @@
 .facts{display:flex;flex-wrap:wrap;margin-top:18px;padding-top:10px;border-top:1px solid var(--line);font:500 12.5px/1.6 var(--mono);color:var(--muted)}
 .facts span+span::before{content:'/';padding-inline:.6em;color:var(--line)}
 .facts span:last-child{color:var(--text)}
-.vibe-shot{display:block;width:100%;height:auto!important}
-.phones{height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(12px,3vw,28px);padding:clamp(16px,4%,32px)}
-.phones img{height:100%;width:auto!important;max-width:46%;object-fit:cover;object-position:top;border:1px solid var(--frame);border-radius:var(--radius)}
+.phones{height:100%;width:100%;display:flex;align-items:center;justify-content:center;container-type:size;background:#202838}
+.media-inventario .phones{background:#d6d8d5}
+.phones img{width:auto;height:min(88cqb,82cqi);max-width:none;flex:none;display:block;border-radius:clamp(5px,1.8cqi,16px);box-shadow:0 0 0 1px #0e1117a6,0 6px 18px #080e1a38}
+.phones img+img{margin-left:4cqi}
 
-/* Otros trabajos: tres piezas con imagen y una línea con Android y GitHub */
+
+/* Trabajo en progreso y enlaces */
 .others{padding-block:clamp(40px,6vh,64px)}
 .others-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px clamp(32px,5vw,80px);align-items:baseline;padding-bottom:24px}
 .others-top h2,.about-copy h2,.motion-copy h2,.contact-top h2,.gd-side h3{font-size:40px;line-height:1.08}
 .others-top p{max-width:52ch;font-size:17px;color:var(--muted)}
-.others-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:0;padding:0;list-style:none}
-.others-grid>li{display:flex}
-.others-grid .others-card{display:grid;grid-template-rows:auto auto auto 1fr;align-content:start;width:100%;gap:0}
-/* Los tres marcos miden lo mismo (4:3) a cualquier ancho; cada imagen se encuadra a su sujeto */
-.others-media{position:relative;display:block;width:100%;aspect-ratio:4/3;overflow:hidden;border:1px solid var(--frame);border-radius:var(--radius);background:var(--surface-2)}
-.others-media>*{height:100%}
-/* El mapa es apaisado (1210×350): se muestra entero el grupo de la izquierda (x 20-400, y 25-315 del original),
-   escalado para caber en el marco y centrado sobre el mismo fondo de la imagen, así no corta nombres a medias */
-.others-media.media-vibe{container-type:size;background:#111219}
-.others-media.media-vibe .vibe-shot{--s:min(100cqi / 380,100cqb / 290);position:absolute;left:calc(50% - var(--s) * 210);top:calc(50% - var(--s) * 170);width:calc(var(--s) * 1210)!important;max-width:none;height:auto!important;object-fit:fill}
 /* Punto U: dos capturas de celular, a la misma altura y centradas */
-.others-media .phones{padding:6% 0;gap:5%}
-.others-media .phones img{height:100%;width:auto!important;max-width:44%;object-fit:cover;object-position:top center}
 /* El asistente: el chat llena el marco sin escalarse */
-.others-media.media-agente .hold,.others-media.media-agente .hold>*{width:100%;height:100%}
-.others-kind{min-height:3em;margin-top:14px;font-size:13px;line-height:1.5;color:var(--muted)}
 /* El estado va entero: si no cabe, baja completo al segundo renglón */
-.others-kind em{font-style:normal;color:var(--text);white-space:nowrap}
-.others-kind em::before{content:' · ';white-space:normal}
-.others-grid strong{margin-top:4px;font:600 22px/1.2 var(--display)}
-.others-pitch{margin-top:4px;font-size:15.5px;line-height:1.5;color:var(--muted)}
-.others-grid a:hover strong{color:var(--accent)}
 .others-more{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin-top:28px;padding-top:14px;border-top:1px solid var(--line);font-size:15px;color:var(--muted)}
 .others-more strong{margin-right:10px;color:var(--text)}
 
@@ -188,7 +168,7 @@ html.paged{scroll-behavior:auto}
 .paged .hero{height:var(--zone);align-items:stretch}
 .paged .hero-copy{align-self:center}
 .paged .hx-view{min-height:0}
-.paged .projects-intro,.paged .others,.paged .about-grid,.paged .motion-section{height:var(--zone)}
+.paged .projects-intro,.paged .about-grid,.paged .motion-section{height:var(--zone)}
 .paged .about-grid{align-content:center}
 /* CV: experiencia y cursos lado a lado y las herramientas debajo en una fila; así ninguna columna deja un hueco bajo las otras */
 @media(min-width:761px){
@@ -215,11 +195,13 @@ html.paged{scroll-behavior:auto}
 /* En pantallas de 768 el CV no cabe con el aire de las demás paradas: se aprietan las filas, no el margen */
 @media(max-height:820px){.paged .cv-summary{margin-top:20px}.paged .cv-summary li{padding-block:6px}.paged .cv-summary .cv-tools small{margin-top:0}.paged .about-copy>p{margin-top:12px}}
 .paged .row{height:var(--zone);padding-block:clamp(28px,5vh,48px);align-items:stretch}
-.paged .row .project-media{aspect-ratio:auto;height:100%}
+.paged .row .project-media{aspect-ratio:auto;height:100%;align-self:center}
+.paged .row :is(.media-casa,.media-vibe,.media-club){height:auto;max-height:100%;aspect-ratio:4/3}
+.paged .row :is(.media-punto,.media-inventario){height:auto;max-height:100%;aspect-ratio:1}
 .paged .row .project-info{align-self:center}
 .paged .others{display:flex;flex-direction:column;justify-content:center}
-/* Contacto y pie comparten la última parada: no queda un paso de 60 px para ver el pie */
-.paged #contact{min-height:calc(var(--zone) - var(--foot));height:calc(var(--zone) - var(--foot));display:flex;flex-direction:column;justify-content:center}
+
+.paged #contact{min-height:var(--zone);display:flex;flex-direction:column;justify-content:center}
 .paged .contact-top{padding-bottom:40px}
 .paged .contact-links{grid-auto-rows:minmax(clamp(76px,calc((var(--zone) - 360px) / 3),160px),auto)}
 .paged .contact-links>a>span{font-size:21px}
@@ -232,11 +214,9 @@ html.paged{scroll-behavior:auto}
  .project-info{max-width:none}
  .hx-view{aspect-ratio:16/11;min-height:0}
  .about-grid{grid-template-columns:1fr}.portrait{max-width:260px}
- .others-grid{grid-template-columns:minmax(0,1fr);max-width:640px}
- .others-media{aspect-ratio:16/10}
 }
-/* Índice plegable y miniaturas del inicio: sólo existen en móvil */
-@media(min-width:761px){.pi-toggle,.hx-thumb{display:none}}
+/* Índice plegable en móvil */
+@media(min-width:761px){.pi-toggle{display:none}}
 
 /* Móvil (referencia 390; revisado de 360 a 430): plan propio y no el escritorio encogido.
    Texto corrido a 16 px, nada bajo 13, toques de 44 o más y margen de 20. */
@@ -251,23 +231,20 @@ html.paged{scroll-behavior:auto}
  .language-control button+button{box-shadow:inset 1px 0 0 var(--line)}
  .topbar-cta{padding:0 12px;font-size:13px}
 
- /* Primera pantalla: titular, dos botones y las tres apps en filas de 72 px tocables enteras */
- .hero{display:flex;flex-direction:column;gap:0;padding-block:24px 28px}
+ .hero{display:flex;flex-direction:column;align-items:stretch;gap:0;padding-block:24px 28px}
  .hero-copy{display:contents}
- .hero h1{order:1;max-width:none;font-size:34px;line-height:1.08}
+ .hero h1{order:1;max-width:none;font-size:clamp(29px,8.7vw,38px);line-height:1.08;text-wrap:balance}
  .hero-intro{order:2;max-width:none;margin-top:14px;font-size:16px}
  .hero-actions{order:3;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
- .hero-actions .button{min-height:48px;padding:0 10px}
+ .hero-actions .button{min-height:48px;padding:0 6px;gap:6px;font-size:clamp(13px,3.8vw,15px)}
  .hx{order:4;display:block;margin-top:24px}
  .hx-label{display:block;margin:0 0 8px;font:600 13px/1.3 var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
- .hx-view+.hx-label{margin-top:20px}
- .hx-view,.hx-page,.hx-go svg{display:none}
+ .hx-view+.hx-label{margin-top:0}
+ .hx-view,.hx-go svg{display:none}
  .hx-list{border:1px solid var(--frame);border-radius:var(--radius)}
  .hx-list li{grid-template-columns:minmax(0,1fr);min-height:72px}
  .hx-open{grid-template-columns:56px minmax(0,1fr) 20px;column-gap:12px;align-items:center;min-height:72px;padding:8px 14px 8px 12px}
  .hx-open::after{content:'';grid-column:3;grid-row:1/span 2;width:9px;height:9px;justify-self:end;border:solid var(--accent);border-width:2px 2px 0 0;transform:rotate(45deg)}
- .hx-thumb{display:block;grid-row:1/span 2;width:56px;height:56px;overflow:hidden;border:1px solid var(--frame);border-radius:var(--radius);background:var(--surface-2)}
- .hx-thumb>div{width:320px;height:320px;transform:scale(.175);transform-origin:0 0}
  .hx-name,.hx-line{grid-column:2}
  .hx-name{font-size:17px}
  .hx-line{font-size:13px}
@@ -288,10 +265,9 @@ html.paged{scroll-behavior:auto}
  .project-index strong{font-size:17px}
  .pi-kind{display:none}
  .pi-open{justify-content:center;min-height:48px;padding:0;border-left:1px solid var(--line);font-size:0}
- .row,.row.flip{gap:18px;padding-block:28px;border-top:1px solid var(--line)}
+ .row,.row.flip{gap:24px;padding-block:42px;border-top:1px solid var(--line)}
  .project-media{aspect-ratio:4/3;max-height:290px}
  .media-open{display:none}
- .group-line{margin-bottom:16px;padding-bottom:10px;font-size:14px}
  .project-info h3,.gd-copy h3{margin-top:8px;font-size:26px}
  .project-info h3 a,.gd-copy h3 a{display:inline-block;padding-block:8px;margin-block:-8px}
  .project-info .pitch,.gd-copy .pitch{margin-top:8px;font-size:17px}
@@ -312,11 +288,6 @@ html.paged{scroll-behavior:auto}
  .others{padding-block:36px 28px}
  .others-top{padding-bottom:16px}
  .others-top p{font-size:16px}
- .others-grid{gap:28px}
- .others-media{aspect-ratio:16/10}
- .others-kind{min-height:0;margin-top:12px;font-size:13px}
- .others-grid strong{margin-top:2px;font-size:20px}
- .others-pitch{margin-top:4px;font-size:15px;line-height:1.5}
  .others-more{margin-top:24px;font-size:15px}
 
  /* CV: retrato de 96 px junto al nombre */
@@ -351,9 +322,19 @@ html.paged{scroll-behavior:auto}
  .site-footer{flex-direction:column;align-items:flex-start;gap:4px;padding-block:18px 32px}
 }
 
+@media(max-width:410px){
+ .topbar-inner{width:calc(100% - clamp(24px,10vw - 8px,32px));gap:6px}
+ .brand-name b{font-size:16px}
+ .language-control button{min-width:clamp(34px,10vw,40px)}
+ .topbar-cta{padding-inline:clamp(6px,10vw - 26px,12px)}
+}
+@media(max-width:360px){
+ .hero{width:calc(100% - 32px)}
+}
+
 /* Oscuro: las capturas claras bajan un poco para no brillar sobre el cacao, y cada marco lleva un filete interior
    que las asienta sin halo. Lo que ya es oscuro no se toca. */
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.media-casa,.media-sellito) .hold>*,:root:not([data-theme=light]) .motion-main video{filter:brightness(.88) saturate(.94)}
-:root:not([data-theme=light]) :is(.project-media,.hx-view,.others-media,.motion-main,.portrait){box-shadow:inset 0 0 0 1px rgb(0 0 0/.35)}}
+:root:not([data-theme=light]) :is(.project-media,.hx-view,.motion-main,.portrait){box-shadow:inset 0 0 0 1px rgb(0 0 0/.35)}}
 :root[data-theme=dark] :is(.media-casa,.media-sellito) .hold>*,:root[data-theme=dark] .motion-main video{filter:brightness(.88) saturate(.94)}
-:root[data-theme=dark] :is(.project-media,.hx-view,.others-media,.motion-main,.portrait){box-shadow:inset 0 0 0 1px rgb(0 0 0/.35)}
+:root[data-theme=dark] :is(.project-media,.hx-view,.motion-main,.portrait){box-shadow:inset 0 0 0 1px rgb(0 0 0/.35)}

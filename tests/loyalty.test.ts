@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {change} from '../api/loyalty.js';
+const secret='a'.repeat(32);
+const id=createHash('sha256').update('program:'+secret).digest('hex').slice(0,32);
+const owner={id,secret};
+const offer={name:'Sur',goal:3,perVisit:2,prize:'Café',message:'Gracias'};
+const customer={action:'visit',id,secret:'b'.repeat(32)};
+const day=86400000;
+test('tag saves stamps only once per local day and limits the final visit',()=>{
+ const {data}=change(null,{action:'save',...owner,offer},Date.now());
+ const now=Date.UTC(2026,11,15,5,55);
+ const a=change(data,customer,now);
+ assert.equal(a.body.added,2);
+ assert.equal(change(data,customer,now+1200).changed,false);
+ assert.equal(change(data,customer,now+600000).body.added,1);
+ assert.equal(change(data,customer,now+2*day).body.added,0);
+ assert.equal(data.events.length,2);
+ const delivery={...owner,action:'redeem',code:a.body.card.code,rewards:0};
+ change(data,delivery,now+2*day);
+ assert.equal(change(data,{...customer,action:'balance'},now+2*day).body.card.stamps,0);
+ assert.throws(()=>change(data,delivery,now+2*day));
+});
+test('customers cannot read other cards, edit program or redeem',()=>{
+ const {data}=change(null,{...owner,action:'save',offer},Date.now());
+ const receipt=change(data,customer,Date.now()).body;
+ assert.deepEqual(Object.keys(receipt).sort(),['added','card','offer']);
+ for(const action of ['report','save','redeem','initial'])assert.throws(()=>change(data,{...customer,action,offer},Date.now()));
+ const updated=change(data,{...owner,action:'save',offer:{...offer,prize:'Té'}},Date.now());
+ assert.equal(updated.body.cards.length,1);
+ assert.equal(change(data,customer,Date.now()).body.offer.prize,'Té');
+});

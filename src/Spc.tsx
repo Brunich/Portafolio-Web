@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle, WarningOctagon, UploadSimple, Copy, Printer, FloppyDisk, Trash, Info } from '@phosphor-icons/react';
-import { parseCsv } from './csv';
+import { parseCsv, exportCsv } from './csv';
 import { readTable, TABLE_ACCEPT } from './read-file';
 import { buildChart, capability, verdict, sampleCsv, findHeader, readMeasures, readSpec, SAMPLE_SPEC, SPEC_MSG, RULES, RULE_SET, MEANING } from './spc-logic';
 import type { Chart, Rule } from './spc-logic';
@@ -193,6 +193,21 @@ export default function Spc({ lang }: { lang: 'es' | 'en' }) {
  // Con la tolerancia al revés no se dibuja ni se calcula: sólo el aviso.
  const L1 = specOk ? spec.lsl : undefined, U1 = specOk ? spec.usl : undefined;
  const cap = c ? capability(c, all, L1, U1) : null;
+ const exceptions = useMemo(() => (reading?.nums ?? []).flatMap((value,i) => {
+  if (!Number.isFinite(value)) return [];
+  const limit = L1 !== undefined && value < L1 ? L1 : U1 !== undefined && value > U1 ? U1 : undefined;
+  if (limit === undefined) return [];
+  const delta = Number((value-limit).toPrecision(10));
+  return [{record:i+1, group:gi>=0 ? data.grid.rows[i][gi] : '', value, limit, delta}];
+ }).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta)),[reading,L1,U1,gi,data]);
+ function exportOutside(){
+  const csv=exportCsv([t('Registro','Record'),t('Grupo','Group'),feature,t('Límite','Limit'),t('Desviación','Deviation')],
+   exceptions.map(r=>[String(r.record),r.group||'',String(r.value),String(r.limit),String(r.delta)]));
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+  link.download = es?'fuera_de_tolerancia.csv':'out_of_spec.csv';
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+ }
  const v = c ? verdict(c, cap, es) : null;
  const unstable = v?.capable === 'unstable';
  const cpkClass = (k: number) => unstable ? 'cap-na' : `cap-${k >= 1.33 ? 'good' : k >= 1 ? 'mid' : 'low'}`;
@@ -279,6 +294,19 @@ ${features.length > 1 ? `<h2>${t('Características del archivo', 'Features in th
       <div className={cap.outside ? 'cap-low' : ''}><dt>{t('Fuera de tolerancia', 'Out of spec')}</dt><dd>{cap.outside}<small> / {all.length}</small></dd></div></>}
     </dl>
    </section>
+   {exceptions.length>0 && <details className="spc-review">
+    <summary>{t('Revisar mediciones fuera de tolerancia','Review out-of-spec measurements')} ({exceptions.length})</summary>
+    <p>{t('La mayor desviación aparece primero. El registro 1 corresponde al primer dato bajo los encabezados.','Largest deviations first. Record 1 is the first entry below the headers.')}</p>
+    <div className="spc-review-scroll">
+     <table>
+      <thead><tr><th>{t('Registro','Record')}</th>{gi>=0 && <th>{data.grid.headers[gi]}</th>}<th>{feature}</th><th>{t('Límite','Limit')}</th><th>{t('Desviación','Deviation')}</th></tr></thead>
+      <tbody>{exceptions.slice(0,20).map(r=><tr key={r.record}><th scope="row">{r.record}</th>{gi>=0 && <td>{r.group}</td>}
+       <td>{r.value}</td><td>{r.limit}</td><td>{r.delta>0?'+':''}{r.delta}</td></tr>)}</tbody>
+     </table>
+    </div>
+    {exceptions.length>20&&<p>{t('Vista de los primeros 20 registros.','Showing the first 20 records.')}</p>}
+    <button type="button" onClick={exportOutside}>{t('Descargar todas en CSV','Download all as CSV')}</button>
+   </details>}
    <div className="spc-charts" ref={charts}>
     <figure><figcaption>{c.mode === 'I-MR' ? t('Individuales · X', 'Individuals · X') : t('Medias · X̄', 'Means · X̄')}<span>{feature}</span></figcaption><ControlChart c={c} kind="x" lsl={L1} usl={U1} es={es} hover={hover} onHover={setHover}/></figure>
     <figure><figcaption>{c.mode === 'I-MR' ? t('Rango móvil · MR', 'Moving range · MR') : t('Rangos · R', 'Ranges · R')}</figcaption><ControlChart c={c} kind="r" es={es} hover={hover} onHover={setHover}/></figure>

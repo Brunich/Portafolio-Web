@@ -97,7 +97,7 @@ export default function Sellito({ lang }: { lang: Lang }) {
  const tabs: [Tab, string][] = [['caja', t('Cliente y caja', 'Customer and cashier')], ['panel', t('Panel del dueño', 'Owner dashboard')], ['negocio', t('Mi negocio', 'My business')]];
 
  return <div className="sl">
-  <div className="sl-tabs" role="tablist" aria-label={t('Vistas de Sellito', 'Sellito views')}>
+  <div className="sl-tabs" role="tablist" aria-label={t('Vistas de la tarjeta', 'Loyalty card views')}>
    {tabs.map(([k, label]) => <button key={k} role="tab" id={`sl-tab-${k}`} aria-selected={tab === k} aria-controls={`sl-p-${k}`} onClick={() => setTab(k)}>{label}{k === 'caja' && waiting.length > 0 && <b className="sl-dot" aria-label={t(`${waiting.length} canje por confirmar`, `${waiting.length} redemption to confirm`)}>{waiting.length}</b>}</button>)}
   </div>
 
@@ -110,7 +110,7 @@ export default function Sellito({ lang }: { lang: Lang }) {
     </div>
     <Card cfg={cfg} stamps={me.stamps} goal={me.goal} owner={me.name} lang={lang} fresh={fresh} flash={flash}/>
     <div className={`sl-msg ${msg?.tone ?? ''}`} role="status" aria-live="polite">{msg?.text ?? (full ? t('Tarjeta llena.', 'Card full.') : t(`Te faltan ${me.goal - me.stamps} sellos para: ${cfg.prize}.`, `${me.goal - me.stamps} stamps to go for: ${cfg.prize}.`))}</div>
-    {!full && step === 'idle' && <button className="sl-btn" onClick={tap}>{t('Acercar el celular al chip', 'Tap the phone on the chip')}</button>}
+    {!full && step === 'idle' && <button className="sl-btn" onClick={tap}>{t('Simular visita', 'Simulate visit')}</button>}
     {!full && step === 'code' && <form className="sl-code-form" onSubmit={submit}>
      <label>{t('Código del cajero', 'Cashier code')}<input value={input} inputMode="numeric" autoComplete="off" maxLength={4} placeholder="0000" onChange={e => setInput(e.target.value.replace(/\D/g, ''))}/></label>
      <button className="sl-btn" type="submit" disabled={input.length !== 4}>{t('Sumar sello', 'Add stamp')}</button>

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FileXls, FileCsv, CheckCircle, WarningCircle, DownloadSimple, WhatsappLogo, Copy, Printer, ClockCounterClockwise, Trash, ArrowSquareOut } from '@phosphor-icons/react';
 import { parseCsv } from './csv';
 import { readTable, TABLE_ACCEPT } from './read-file';
-import { addDays, consolidate, defectPareto, demoOnly, dropTurn, exId, exShow, exToFolio, fieldsOf, fitGrid, mapColumns, oeeOf, readStore, recallMap, rememberMap, saveTurns, stopPareto, summaryText, toHistory, trend, unsavedDays, vitalFew, NO_CAUSE, OLD_KEY, SAMPLE_PROD, SAMPLE_QUAL, SAMPLE_STOPS, STORE_KEY } from './planta-logic';
+import { addDays, consolidate, defectPareto, demoOnly, dropTurn, exId, exShow, exToFolio, fieldsOf, fitGrid, invalidCell, mapColumns, oeeOf, readStore, recallMap, rememberMap, saveTurns, stopPareto, summaryText, toHistory, trend, unsavedDays, vitalFew, NO_CAUSE, OLD_KEY, SAMPLE_PROD, SAMPLE_QUAL, SAMPLE_STOPS, STORE_KEY } from './planta-logic';
 import type { Act, ColumnMap, Exception, Field, FileKind, Grid, History, LineOee, ParetoRow, Result, Store, TrendPoint } from './planta-logic';
 import { INBOX_KEY, TURNO_KEY, proposeFolio, sample as relevoSample } from './turno-logic';
 import type { InboxItem } from './turno-logic';
@@ -12,7 +12,7 @@ import './planta.css';
 
 // Planta: tres reportes de un turno (producción, calidad y paros) se cruzan solos,
 // salen las excepciones, el OEE de cada línea, su tendencia y el reporte para la junta.
-type Slot = { name: string; grid: Grid; sample: boolean; titleRows?: number; totalRows?: number };
+type Slot = { file?: File; sheets?:string[]; sheet?:string; name: string; grid: Grid; sample: boolean; titleRows?: number; totalRows?: number };
 const RELEVO = '/proyectos/entrega-de-turno/app';
 const RULE_NAMES: Record<string, [string, string]> = { 'sin-inspeccion': ['Sin inspección', 'Not inspected'], 'sin-produccion': ['Lote no existe', 'Unknown batch'], revisadas: ['Revisadas > producidas', 'Inspected > produced'], rechazo: ['Rechazo alto', 'High rejection'], plan: ['Plan', 'Plan'], paro: ['Detención sin causa', 'Stop without cause'], dato: ['Dato inválido', 'Invalid value'], duplicado: ['Lote repetido', 'Duplicate batch'] };
 const SAMPLES: Record<FileKind, [string, string]> = { prod: ['produccion_marzo.csv', SAMPLE_PROD], qual: ['calidad_marzo.csv', SAMPLE_QUAL], stops: ['detenciones_marzo.csv', SAMPLE_STOPS] };
@@ -44,12 +44,12 @@ function LineCard({ l, es, i, goal, onGoal }: { l: LineOee; es: boolean; i: numb
  // Los minutos perdidos van junto a cada factor: la barra aparte repetía lo mismo.
  const lost = { a: l.lossStops, r: l.lossSpeed, q: l.lossQuality };
  return <article className="pl-line" style={{ ['--i' as string]: i }}>
-  <header><strong>{l.linea}</strong><span>{l.prod.toLocaleString('es-MX')} {es ? 'pzas' : 'pcs'} · {l.rej} {es ? 'rech.' : 'rej.'}</span></header>
-  <Ring value={l.oee} label="OEE %" goal={goal}/>
+  <header><strong>{l.linea}</strong><span>{l.prod.toLocaleString('es-MX')} {es ? 'pzas' : 'pcs'} · <span className="pl-key">{l.rej} {es ? 'rechazadas' : 'rejected'}</span></span></header>
+  <Ring size={92} value={l.oee} label="OEE %" goal={goal}/>
   <label className="pl-goal-in">{es ? 'Meta' : 'Goal'}<input type="number" min={30} max={99} value={Math.round(goal * 100)} onChange={e => onGoal(Math.min(99, Math.max(30, +e.target.value || 85)) / 100)}/>%<span className={l.oee >= goal ? 'up' : 'down'}>{l.oee >= goal ? '+' : '−'}{Math.abs((l.oee - goal) * 100).toFixed(1)} pts</span></label>
-  <dl className="pl-arq">
+  <details className="pl-factors"><summary>{es?'Ver factores':'View factors'}</summary><dl className="pl-arq">
    {([[es ? 'Disponibilidad' : 'Availability', l.A, 'a'], [es ? 'Rendimiento' : 'Performance', l.R, 'r'], [es ? 'Calidad' : 'Quality', l.Q, 'q']] as const).map(([k, v, c]) => <div key={c} className={`k-${c}`}><dt>{k}<small>{!Number.isFinite(lost[c]) ? (es ? 'sin paros' : 'no stops') : c === 'r' && !Number.isFinite(l.A) ? `−${Math.round(lost[c])} min ${es ? 'paro y velocidad' : 'stops and speed'}` : `−${Math.round(lost[c])} min`}</small></dt><dd><i style={{ width: `${Number.isFinite(v) ? v * 100 : 0}%` }}/><b>{pct(v)}</b></dd></div>)}
-  </dl>
+  </dl></details>
  </article>;
 }
 
@@ -120,12 +120,14 @@ export default function Planta({ lang }: { lang: 'es' | 'en' }) {
  const goalOf = (linea: string) => goals[linea] ?? .85;
  const [err, setErr] = useState('');
  const [filter, setFilter] = useState('');
+ const [scope,setScope] = useState('all');
+ const [lineFilter,setLineFilter] = useState('');
  const [note, setNote] = useState('');
  const [run, setRun] = useState(0);
  const [over, setOver] = useState<Record<FileKind, ColumnMap>>({ prod: {}, qual: {}, stops: {} });
  const [recalled, setRecalled] = useState<Record<FileKind, 'firma' | 'archivo' | null>>({ prod: null, qual: null, stops: null });
  const [inbox, setInbox] = useState<InboxItem[]>(readInbox);
- // Relevo puede cambiar el folio si ya estaba usado: se vuelve a leer el buzón al regresar a esta pestaña.
+ // Incidencias por turno puede cambiar el folio si ya estaba usado: se vuelve a leer el buzón al regresar a esta pestaña.
  useEffect(() => { const sync = () => setInbox(readInbox()); const on = (e: StorageEvent) => { if (e.key === INBOX_KEY) sync(); }; addEventListener('storage', on); addEventListener('focus', sync); return () => { removeEventListener('storage', on); removeEventListener('focus', sync); }; }, []);
  const [tLine, setTLine] = useState(''), [tBy, setTBy] = useState<'day' | 'week'>('day'), [sel, setSel] = useState(-1);
  const [pLine, setPLine] = useState(''), [pRange, setPRange] = useState<'rep' | '7' | '14' | 'all'>('rep');
@@ -133,7 +135,15 @@ export default function Planta({ lang }: { lang: 'es' | 'en' }) {
  const inputs = useRef<Record<FileKind, HTMLInputElement | null>>({ prod: null, qual: null, stops: null });
 
  const maps = useMemo(() => (['prod', 'qual', 'stops'] as FileKind[]).map(k => slots[k] ? mapColumns(k, slots[k]!.grid.headers, over[k]) : null), [slots, over]);
- const ready = slots.prod && slots.qual && !maps[0]?.missing.length && !maps[1]?.missing.length;
+ const [filesOpen,setFilesOpen]=useState(false);
+ const reads=useRef({prod:0,qual:0,stops:0});
+ const [loading,setLoading]=useState({prod:false,qual:false,stops:false});
+ const kinds:FileKind[]=['prod','qual','stops'];
+ const problems=useMemo(()=>kinds.map((k,i)=>{
+  const m=maps[i], slot=slots[k];
+  return slot&&m&&!m.missing.length?invalidCell(k,slot.grid,m.map):null;
+ }),[slots,maps]);
+ const ready=slots.prod&&slots.qual&&!maps.some(m=>m?.missing.length)&&!problems.some(Boolean)&&!Object.values(loading).some(Boolean);
  const res = useMemo(() => ready ? consolidate(slots.prod!.grid, slots.qual!.grid, slots.stops && !maps[2]?.missing.length ? slots.stops.grid : null, limit / 100, over) : null, [slots, limit, ready, maps, over]);
  const allSample = !!(slots.prod?.sample && slots.qual?.sample && (!slots.stops || slots.stops.sample));
  // Lo que está en pantalla se ve en la tendencia aunque no se haya guardado (punto hueco).
@@ -149,30 +159,40 @@ export default function Planta({ lang }: { lang: 'es' | 'en' }) {
  const pareto = useMemo(() => pSource ? stopPareto(pSource, { linea: pLine || undefined, from: pFrom }) : [], [pSource, pLine, pFrom]);
  const paretoMin = pareto.reduce((s, r) => s + r.min, 0), paretoPcs = pareto.reduce((s, r) => s + r.pcs, 0);
 
+ const rejected=res?.lots.reduce((n,l)=>n+(l.rej??0),0)??0;
  const matched = res ? res.lots.filter(l => l.rev !== undefined).length : 0;
  const rules = res ? [...new Set(res.exceptions.map(e => e.rule))] : [];
  // Si el archivo nuevo ya no trae esa regla, el filtro vuelve a «Todas» en vez de esconder todo.
  const rule = rules.includes(filter) ? filter : '';
- const shown = res ? res.exceptions.filter(e => !rule || e.rule === rule) : [];
+ const affectedLines = [...new Set(res?.exceptions.map(e=>e.linea).filter(Boolean))].sort();
+ const line = affectedLines.includes(lineFilter) ? lineFilter : '';
+ const filtered = Boolean(line || rule || scope !== 'all');
+ const shown = res ? res.exceptions.filter(e => {
+  if ((rule && e.rule !== rule) || (line && e.linea !== line)) return false;
+  const done = acts[exId(e)]?.ok;
+  if (scope === 'resolved') return done;
+  if (scope === 'critical') return !done && e.severity === 'alta';
+  return scope !== 'open' || !done;
+ }) : [];
  const folioOf = (e: Exception) => { const id = exId(e), box = inbox.find(x => x.ref === id); return box ? { folio: box.folio, taken: !!box.taken } : acts[id]?.folio ? { folio: acts[id].folio!, taken: false } : null; };
  const resolved = res ? res.exceptions.filter(e => acts[exId(e)]?.ok).length : 0;
  const pending = res ? res.exceptions.filter(e => !acts[exId(e)]?.ok && !folioOf(e)).length : 0;
  const setAct = (id: string, p: Partial<Act>) => setStore(s => ({ ...s, acts: { ...s.acts, [id]: { ...s.acts[id], ...p, at: Date.now() } } }));
  const toggle = (id: string) => setAct(id, { ok: !acts[id]?.ok });
- // Mandar a Relevo: se propone el folio que sigue en Relevo y se deja en el buzón que Relevo lee al abrirse.
+ // Mandar a Incidencias por turno: se propone el folio que sigue en Incidencias por turno y se deja en el buzón que Incidencias por turno lee al abrirse.
  function send(e: Exception) {
   const id = exId(e), box = readInbox(), saved = parse(TURNO_KEY);
   const ids: string[] = Array.isArray(saved?.items) ? saved.items.map((i: { id: string }) => String(i.id)) : relevoSample().map(i => i.id);
   const f = exToFolio(e, acts[id]?.note), folio = proposeFolio(ids, box);
-  const next = [...box.filter(x => x.ref !== id), { ref: id, folio, ...f, at: Date.now(), from: 'Línea' }];
-  try { localStorage.setItem(INBOX_KEY, JSON.stringify(next)); } catch { return setNote(t('No se pudo enviar a Relevo: almacenamiento del navegador lleno.', 'Could not send to Relevo: browser storage is full.')); }
-  setInbox(next); setAct(id, { folio }); setNote(t(`${folio} enviado a Relevo.`,`${folio} sent to Relevo.`));
+  const next = [...box.filter(x => x.ref !== id), { ref: id, folio, ...f, at: Date.now(), from: 'Reportes de producción' }];
+  try { localStorage.setItem(INBOX_KEY, JSON.stringify(next)); } catch { return setNote(t('No se pudo enviar a Incidencias por turno: almacenamiento del navegador lleno.', 'Could not send to Shift incidents: browser storage is full.')); }
+  setInbox(next); setAct(id, { folio }); setNote(t(`${folio} enviado a Incidencias por turno.`,`${folio} sent to Shift incidents.`));
  }
- function exportExceptions() {
+ function exportExceptions(rows: Exception[]) {
   if (!res) return;
-  const csv = exportCsv([t('severidad', 'severity'), t('excepción', 'exception'), t('dónde', 'where'), t('resuelta', 'resolved'), t('nota', 'note'), t('folio en Relevo', 'Relevo ticket')], res.exceptions.map(e => { const a = acts[exId(e)]; return [e.severity, e.text[L], e.where, a?.ok ? t('sí', 'yes') : 'no', a?.note ?? '', folioOf(e)?.folio ?? '']; }));
-  const url = URL.createObjectURL(new Blob(['﻿', csv], { type: 'text/csv;charset=utf-8' }));
-  const a = document.createElement('a'); a.href = url; a.download = 'excepciones_planta.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const csv = exportCsv([t('severidad', 'severity'), t('excepción', 'exception'), t('dónde', 'where'), t('resuelta', 'resolved'), t('nota', 'note'), t('folio en Incidencias por turno', 'Shift incidents ticket')], rows.map(e => { const a = acts[exId(e)]; return [e.severity === 'alta' ? t('Alta','High') : t('Media','Medium'), exShow(e,es).text, exShow(e,es).where, a?.ok ? t('sí', 'yes') : 'no', a?.note ?? '', folioOf(e)?.folio ?? '']; }));
+  const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = url; a.download = rows === res.exceptions ? 'excepciones_planta.csv' : 'excepciones_filtradas.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
  }
  const stopTotal = res ? res.pareto.reduce((s, p) => s + p[1], 0) : 0;
  const defects = useMemo(() => res ? defectPareto(res) : [], [res]), defMax = defects[0]?.[1] ?? 1, defTotal = defects.reduce((s, d) => s + d[1], 0);
@@ -190,15 +210,26 @@ export default function Planta({ lang }: { lang: 'es' | 'en' }) {
   setOver(o => ({ ...o, [k]: {} })); setRecalled(r => ({ ...r, [k]: null }));
   if (s && !s.sample) setStore(st => ({ ...st, maps: rememberMap(st.maps, k, s.name, s.grid.headers, {}) }));
  }
- async function load(kind: FileKind, file: File | undefined) {
+ async function load(kind: FileKind, file: File | undefined, sheet?:string) {
   if (!file) return;
+  const read=++reads.current[kind];
+  setFilesOpen(true);
+  setLoading(prev=>({...prev,[kind]:true}));
   try {
-   const fit = fitGrid(kind, await readTable(file)), back = recallMap(store.maps, kind, file.name, fit.grid.headers);
+   const table=await readTable(file,sheet);
+   if(reads.current[kind]!==read)return;
+   const fit = fitGrid(kind, table), back = recallMap(store.maps, kind, file.name, fit.grid.headers);
+   if(!fit.grid.rows.length)throw Error('EMPTY');
+   setFilter('');setScope('all');setLineFilter('');setPLine('');setTLine('');setSel(-1);setPRange('rep');
    // Un archivo propio saca a los de ejemplo: cruzar tu producción con calidad o paros inventados da un OEE que no es de nadie.
    const drop = (x: Slot | null) => (x?.sample ? null : x);
-   setSlots(s => ({ prod: drop(s.prod), qual: drop(s.qual), stops: drop(s.stops), [kind]: { name: file.name, grid: fit.grid, sample: false, titleRows: fit.titleRows, totalRows: fit.totalRows } }));
+   setSlots(s => ({ prod: drop(s.prod), qual: drop(s.qual), stops: drop(s.stops), [kind]: { file, sheet:table.sheet, sheets:table.sheets, name: file.name, grid: fit.grid, sample: false, titleRows: fit.titleRows, totalRows: fit.totalRows } }));
    setOver(o => ({ ...o, [kind]: back?.over ?? {} })); setRecalled(r => ({ ...r, [kind]: back?.by ?? null })); setErr(''); setRun(r => r + 1);
-  } catch { setErr(t(`No se pudo leer ${file.name}. Formatos: .xlsx o CSV UTF-8.`, `Could not read ${file.name}. Formats: .xlsx or UTF-8 CSV.`)); }
+  } catch {
+   if(reads.current[kind]===read)setErr(t(`No se cargó ${file.name}. Revisa que la hoja tenga encabezados y datos. Se conservó la selección anterior.`,`Could not load ${file.name}. Check for headers and data rows. The previous selection was kept.`));
+  } finally {
+   if(reads.current[kind]===read)setLoading(prev=>({...prev,[kind]:false}));
+  }
  }
  async function sampleXlsx(kind: FileKind) {
   const XLSX = await import('xlsx'); const g = parseCsv(SAMPLES[kind][1]);
@@ -217,7 +248,7 @@ export default function Planta({ lang }: { lang: 'es' | 'en' }) {
   const XLSX = await import('xlsx'); const wb = XLSX.utils.book_new();
   const r4 = (n: number) => Number.isFinite(n) ? Math.round(n * 1000) / 10 : '';
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([[t('Línea', 'Line'), 'OEE %', t('Disponibilidad %', 'Availability %'), t('Rendimiento %', 'Performance %'), t('Calidad %', 'Quality %'), t('Piezas', 'Parts'), t('Rechazadas', 'Rejected'), t('Min programados', 'Scheduled min'), t('Min de paro', 'Stop min')], ...res.lines.map(l => [l.linea, r4(l.oee), r4(l.A), r4(l.R), r4(l.Q), l.prod, l.rej, l.prog, Number.isFinite(l.stops) ? l.stops : '']), ['Total', r4(res.total.oee), r4(res.total.A), r4(res.total.R), r4(res.total.Q)]]), 'OEE');
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([[t('Severidad', 'Severity'), t('Excepción', 'Exception'), t('Dónde', 'Where'), t('Resuelta', 'Resolved'), t('Nota', 'Note'), t('Folio en Relevo', 'Relevo ticket')], ...res.exceptions.map(e => { const a = acts[exId(e)]; return [e.severity, e.text[L], e.where, a?.ok ? t('sí', 'yes') : 'no', a?.note ?? '', folioOf(e)?.folio ?? '']; })]), t('Excepciones', 'Exceptions'));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([[t('Severidad', 'Severity'), t('Excepción', 'Exception'), t('Dónde', 'Where'), t('Resuelta', 'Resolved'), t('Nota', 'Note'), t('Folio en Incidencias por turno', 'Incidencias por turno ticket')], ...res.exceptions.map(e => { const a = acts[exId(e)]; return [e.severity === 'alta' ? t('Alta','High') : t('Media','Medium'), exShow(e,es).text, exShow(e,es).where, a?.ok ? t('sí', 'yes') : 'no', a?.note ?? '', folioOf(e)?.folio ?? '']; })]), t('Excepciones', 'Exceptions'));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['fecha', 'turno', 'linea', 'lote', 'plan', 'producidas', 'revisadas', 'rechazadas', 'rechazo %', 'defecto'], ...res.lots.map(l => [l.fecha, l.turno, l.linea, l.lote, l.plan, l.prod, l.rev ?? '', l.rej ?? '', l.rev ? r4((l.rej ?? 0) / l.rev) : '', l.defecto ?? ''])]), 'Consolidado');
   const own = cur ? stopPareto(cur) : [];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([[t('Causa', 'Cause'), t('Minutos', 'Minutes'), t('Veces', 'Times'), t('% acumulado', 'Cumulative %'), t('Piezas no producidas', 'Parts not made')], ...own.map(p => [causeName(p.causa), p.min, p.n, r4(p.cum), p.pcs])]), t('Paros', 'Stops'));
@@ -274,13 +305,24 @@ ${done.length ? `<h2>${t('Resueltas', 'Resolved')} (${done.length})</h2><table><
  const histLines = [...new Set(hist.shifts.map(s => s.linea))].sort();
  const sp = pts[selIdx];
 
+ const dates=[...new Set(res?.lots.map(l=>l.fecha))].sort();
+ const period=dates.length>1?day(dates[0])+' – '+day(dates[dates.length-1]):day(dates[0]);
  return <div className="pl">
+  <header className="pl-heading">
+   <h2>{t('Resumen de producción','Production overview')}</h2>
+   {res&&<p>{period} · {res.lines.length} {res.lines.length===1?t('línea','line'):t('líneas','lines')}</p>}
+  </header>
+  <details className="pl-sources" open={filesOpen} onToggle={e=>setFilesOpen(e.currentTarget.open)}>
+   <summary><strong>{t('Cargar reportes','Load reports')}</strong><span>{allSample?t('Ejemplo','Sample'):kinds.filter(k=>slots[k]).length+' / 3'} · CSV / Excel</span></summary>
   <div className="pl-files">
    {(['prod', 'qual', 'stops'] as FileKind[]).map((k, i) => {
     const s = slots[k], m = maps[i];
     return <div key={k} className={`pl-file${m?.missing.length ? ' bad' : s ? ' ok' : ''}`} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); void load(k, e.dataTransfer.files?.[0]); }}>
      <span className="pl-file-kind">{[t('1 · Producción', '1 · Production'), t('2 · Calidad', '2 · Quality'), t('3 · Detenciones (opcional)', '3 · Stops (optional)')][i]}</span>
      <div className="pl-file-name">{s && /\.xlsx?$/i.test(s.name) ? <FileXls size={26} weight="duotone"/> : <FileCsv size={26} weight="duotone"/>}<div><strong>{s?.name ?? t('Sin archivo', 'No file')}</strong><small>{s ? `${s.grid.rows.length} ${t('filas', 'rows')}${s.sample ? t(' · ejemplo', ' · sample') : ''}` : ''}</small></div></div>
+     {loading[k]&&<p role="status">{t('Leyendo archivo…','Reading file…')}</p>}
+     {s?.sheets&&s.sheets.length>1&&<label className="pl-sheet">{t('Hoja','Sheet')}<select value={s.sheet} onChange={e=>void load(k,s.file,e.target.value)}>{s.sheets.map(name=><option key={name}>{name}</option>)}</select></label>}
+     {problems[i]&&<p role="alert" className="pl-cell-error">{t('Dato inválido','Invalid value')} · {FIELD_NAMES[problems[i]!.field][L]} · {t('registro','record')} {problems[i]!.index+1}</p>}
      {s && (s.titleRows || s.totalRows) ? <p className="pl-fit">{[s.titleRows ? t(`Empecé en la fila ${s.titleRows + 1}`, `Started at row ${s.titleRows + 1}`) : '', s.totalRows ? t(`sin ${s.totalRows === 1 ? 'la fila' : `las ${s.totalRows} filas`} de totales`, `without the ${s.totalRows} total row${s.totalRows === 1 ? '' : 's'}`) : ''].filter(Boolean).join(' · ')}</p> : null}
      {m && m.missing.length > 0 && s && <div className="pl-miss"><p><WarningCircle size={15}/>{t(`Faltan ${m.missing.length} columnas. Dime cuál es cuál:`, `${m.missing.length} columns missing. Map them:`)}</p>
       {m.missing.map(f => <label key={f}><span>{FIELD_NAMES[f][L]}</span><select value="" onChange={e => assign(k, f, e.target.value === '' ? null : Number(e.target.value))}><option value="">{t('Elegir columna…', 'Choose column…')}</option>{s.grid.headers.map((h, j) => <option key={j} value={j} disabled={Object.values(m.map).includes(j)}>{h || `${t('columna', 'column')} ${j + 1}`}</option>)}</select></label>)}</div>}
@@ -289,24 +331,26 @@ ${done.length ? `<h2>${t('Resueltas', 'Resolved')} (${done.length})</h2><table><
       {fieldsOf(k).map(f => { const j = m.map[f]; return <label key={f}><span>{FIELD_NAMES[f][L]}</span><select value={j ?? ''} onChange={e => assign(k, f, e.target.value === '' ? null : Number(e.target.value))}><option value="">{t('— ninguna —', '— none —')}</option>{s.grid.headers.map((h, x) => <option key={x} value={x}>{h || `${t('columna', 'column')} ${x + 1}`}</option>)}</select><small>{j !== undefined ? (s.grid.rows[0]?.[j] || '—') : ''}</small></label>; })}
      </details>}
      <input ref={el => { inputs.current[k] = el; }} type="file" accept={TABLE_ACCEPT} hidden onChange={e => { void load(k, e.target.files?.[0]); e.target.value = ''; }}/>
-     <div className="pl-file-actions"><button className="dw-primary" onClick={() => inputs.current[k]?.click()}>{t('Cargar archivo', 'Load file')}</button><button className="pl-link" onClick={() => void sampleXlsx(k)}>{t('Ejemplo .xlsx', 'Sample .xlsx')}</button></div>
+     <div className="pl-file-actions"><button className="dw-primary" onClick={() => inputs.current[k]?.click()}>{t('Cargar archivo', 'Load file')}</button><button className="pl-link" onClick={() => void sampleXlsx(k)}>{t('Ejemplo .xlsx', 'Sample .xlsx')}</button>
+     {k==='stops'&&s&&!s.sample&&<button className="pl-link" disabled={loading[k]} onClick={()=>{setSlots(v=>({...v,stops:null}));setErr('')}}>{t('Quitar','Remove')}</button>}</div>
     </div>;
    })}
   </div>
+  </details>
   {err && <p className="pl-err" role="alert">{err}</p>}
-  {!ready && !err && <p className="pl-err">{t('Carga producción y calidad para consolidar el turno.', 'Load production and quality to consolidate the shift.')}</p>}
-  {!allSample && <p className="pl-own">{t('Tus archivos no se mezclan con los de ejemplo.', 'Your files are not mixed with the sample ones.')} <button className="pl-link" onClick={() => { setSlots(sampleSlots()); setOver({ prod: {}, qual: {}, stops: {} }); setRecalled({ prod: null, qual: null, stops: null }); setErr(''); setRun(r => r + 1); }}>{t('Volver al ejemplo', 'Back to sample')}</button></p>}
+  {(!slots.prod||!slots.qual) && !err && <p className="pl-err">{t('Carga producción y calidad para consolidar el turno.', 'Load production and quality to consolidate the shift.')}</p>}
+  {!allSample && <p className="pl-own">{t('Tus archivos no se mezclan con los de ejemplo.', 'Your files are not mixed with the sample ones.')} <button className="pl-link" onClick={() => { kinds.forEach(k=>{reads.current[k]++});setLoading({prod:false,qual:false,stops:false});setFilter('');setLineFilter('');setScope('all');setSlots(sampleSlots()); setOver({ prod: {}, qual: {}, stops: {} }); setRecalled({ prod: null, qual: null, stops: null }); setErr(''); setRun(r => r + 1); }}>{t('Volver al ejemplo', 'Back to sample')}</button></p>}
 
   {res && <div className="pl-out" key={run}>
    <section className="pl-summary">
-    <div className="pl-total"><Ring value={res.total.oee} size={152} label={t('OEE planta', 'Plant OEE')} goal={planGoal}/><p>{t('Meta', 'Goal')} {Math.round(planGoal * 100)} % · <b className={res.total.oee >= planGoal ? 'up' : 'down'}>{res.total.oee >= planGoal ? '+' : '−'}{Math.abs((res.total.oee - planGoal) * 100).toFixed(1)} pts</b></p></div>
+    <div className="pl-total"><Ring value={res.total.oee} size={126} label={t('OEE planta', 'Plant OEE')} goal={planGoal}/><p>{t('Meta', 'Goal')} {Math.round(planGoal * 100)} % · <b className={res.total.oee >= planGoal ? 'up' : 'down'}>{res.total.oee >= planGoal ? '+' : '−'}{Math.abs((res.total.oee - planGoal) * 100).toFixed(1)} pts</b></p></div>
     <dl className="pl-kpis">
      <div><dt>{t('Lotes cruzados', 'Batches matched')}</dt><dd>{matched}<small>/{res.lots.length}</small></dd></div>
      <div className={res.exceptions.length ? 'warn' : ''}><dt>{t('Excepciones', 'Exceptions')}</dt><dd>{res.exceptions.length}</dd></div>
      <div><dt>{t('Min de paro', 'Stop min')}</dt><dd>{res.hasStops ? stopTotal : '—'}</dd></div>
-     <div><dt>{t('Disp. · Rend. · Cal.', 'Avail. · Perf. · Qual.')}</dt><dd className="pl-arq-total">{num1(res.total.A)}<small> · </small>{num1(res.total.R)}<small> · </small>{num1(res.total.Q)}</dd></div>
+     <div><dt><span className="pl-key">{t('Rechazadas','Rejected')}</span></dt><dd>{matched?rejected.toLocaleString(es?'es-MX':'en-US'):'—'}</dd></div>
     </dl>
-    {!res.hasStops && <p className="pl-nostops" role="note"><WarningCircle size={15} aria-hidden="true"/>{t('Sin reporte de paros: disponibilidad no calculada. El OEE sí vale (piezas buenas × ciclo ideal ÷ tiempo programado), pero no se separa en disponibilidad y rendimiento.', 'No downtime report: availability not computed. OEE still holds (good parts × ideal cycle ÷ scheduled time), but it is not split into availability and performance.')}</p>}
+    {!res.hasStops && <p className="pl-nostops" role="note"><WarningCircle size={15} aria-hidden="true"/>{t('Sin reporte de paros, el OEE combina disponibilidad y rendimiento.', 'Without downtime data, OEE combines availability and performance.')}</p>}
    </section>
 
    <h3 className="pl-h">{t('OEE por línea', 'OEE by line')}</h3>
@@ -315,27 +359,45 @@ ${done.length ? `<h2>${t('Resueltas', 'Resolved')} (${done.length})</h2><table><
    <div className="pl-split">
     <section className="pl-ex">
      <h3 className="pl-h">{t('Excepciones', 'Exceptions')}<em className={`pl-chip ${pending ? 'warn' : 'ok'}`}>{pending ? t(`${pending} abiertas`, `${pending} open`) : t('Sin abiertas', 'None open')}</em></h3>
-     <label className="pl-limit">{t('Rechazo máximo', 'Max rejection')} <input type="range" min={1} max={8} step={0.5} value={limit} onChange={e => setLimit(+e.target.value)}/><b>{limit} %</b></label>
+     <label className="pl-limit"><span className="pl-key">{t('Rechazo máximo', 'Max rejection')}</span> <input type="range" min={1} max={8} step={0.5} value={limit} onChange={e => setLimit(+e.target.value)}/><b>{limit} %</b></label>
+     <div className="pl-scope">
+      <select value={scope} aria-label={t('Estado de las excepciones','Exception status')} onChange={e=>setScope(e.target.value)}>
+       <option value="all">{t('Todos los estados','All statuses')}</option>
+       <option value="open">{t('Pendientes','Open')}</option>
+       <option value="critical">{t('Pendientes de alta prioridad','High priority, open')}</option>
+       <option value="resolved">{t('Resueltas','Resolved')}</option>
+      </select>
+      <select aria-label={t('Línea de la excepción','Exception line')} value={line} onChange={e=>setLineFilter(e.target.value)}>
+       <option value="">{t('Todas las líneas','All lines')}</option>
+       {affectedLines.map(l=><option key={l} value={l}>{l}</option>)}
+      </select>
+     </div>
      <div className="pl-filter">{['', ...rules].map(r => <button key={r || 'all'} aria-pressed={rule === r} onClick={() => setFilter(r)}>{r ? (RULE_NAMES[r]?.[L] ?? r) : t(`Todas (${res.exceptions.length})`, `All (${res.exceptions.length})`)}</button>)}</div>
-     <p className="pl-progress"><span><i style={{ width: `${res.exceptions.length ? resolved / res.exceptions.length * 100 : 100}%` }}/></span>{t(`${resolved} de ${res.exceptions.length} resueltas`, `${resolved} of ${res.exceptions.length} resolved`)}<button className="pl-link" onClick={exportExceptions}>{t('Exportar CSV', 'Export CSV')}</button></p>
+     <p className="pl-progress"><span><i style={{ width: `${res.exceptions.length ? resolved / res.exceptions.length * 100 : 100}%` }}/></span>{t(`${resolved} de ${res.exceptions.length} resueltas`, `${resolved} of ${res.exceptions.length} resolved`)}<button className="pl-link" onClick={()=>exportExceptions(res.exceptions)}>{t('Exportar CSV', 'Export CSV')}</button></p>
+     {filtered && <div className="pl-scope">
+      <span role="status">{shown.length} {t('de','of')} {res.exceptions.length}</span>
+      <button className="pl-link" onClick={()=>{setScope('all');setFilter('');setLineFilter('')}}>{t('Limpiar filtros','Clear filters')}</button>
+      {shown.length>0 && <button className="pl-link" onClick={()=>exportExceptions(shown)}>{t('Exportar selección','Export selection')}</button>}
+     </div>}
      <ol>{shown.map((e, i) => { const id = exId(e), a = acts[id], f = folioOf(e); return <li key={id} className={`sev-${e.severity}${a?.ok ? ' is-done' : ''}`} style={{ ['--i' as string]: i }}>
       <span>{e.severity === 'alta' ? t('Alta', 'High') : t('Media', 'Medium')}</span>
       <div className="pl-ex-body"><strong>{exShow(e, es).text}</strong><small>{exShow(e, es).where}</small>
-       {f && <p className="pl-sent">{t('Folio', 'Ticket')} <b>{f.folio}</b>{f.taken ? t(' registrado en Relevo', ' logged in Relevo') : t(' pendiente en Relevo', ' pending in Relevo')} · <a href={RELEVO}>{t('Abrir Relevo', 'Open Relevo')}<ArrowSquareOut size={13} aria-hidden="true"/></a></p>}
+       {f && <p className="pl-sent">{t('Folio', 'Ticket')} <b>{f.folio}</b>{f.taken ? t(' registrado en Incidencias por turno', ' logged in Shift incidents') : t(' pendiente en Incidencias por turno', ' pending in Shift incidents')} · <a href={RELEVO}>{t('Abrir Incidencias por turno', 'Open Shift incidents')}<ArrowSquareOut size={13} aria-hidden="true"/></a></p>}
        {a?.ok && <label className="pl-exnote"><span>{t('Nota', 'Note')}</span><input value={a.note ?? ''} maxLength={160} placeholder={t('Acción tomada', 'Action taken')} onChange={ev => setAct(id, { note: ev.target.value })}/></label>}
       </div>
       <div className="pl-ex-do">
        <label className="pl-check"><input type="checkbox" checked={!!a?.ok} onChange={() => toggle(id)}/><span>{t('Resuelta', 'Resolved')}</span></label>
-       {!f && <button className="pl-send" onClick={() => send(e)}>{t('Enviar a Relevo', 'Send to Relevo')}</button>}
+       {!f && <button className="pl-send" onClick={() => send(e)}>{t('Enviar a Incidencias por turno', 'Send to Shift incidents')}</button>}
       </div>
      </li>; })}</ol>
-     {!shown.length && <p className="pl-ok"><CheckCircle size={18}/>{t('Sin excepciones.', 'No exceptions.')}</p>}
+     {!shown.length && res.exceptions.length>0 && <p>{t('No hay excepciones con estos filtros.','No exceptions match these filters.')}</p>}
+     {!res.exceptions.length && <p className="pl-ok"><CheckCircle size={18}/>{t('Sin excepciones.', 'No exceptions.')}</p>}
     </section>
     <section className="pl-side">
      {defects.length > 0 && <><h3 className="pl-h">{t('Rechazo por defecto', 'Rejects by defect')}</h3>
      <ol className="pl-defects">{defects.map(([d, n], i) => <li key={d} style={{ ['--i' as string]: i }}><span>{d}</span><i><b style={{ width: `${n / defMax * 100}%` }}/></i><em>{n} {t('pzas', 'pcs')}</em><small>{Math.round(defects.slice(0, i + 1).reduce((s, x) => s + x[1], 0) / defTotal * 100)} %</small></li>)}</ol></>}
      <h3 className="pl-h pl-h-shift">{t('Por turno', 'By shift')}</h3>
-     <table className="pl-shifts"><thead><tr><th scope="col">{t('Turno', 'Shift')}</th><th scope="col">{t('Plan', 'Plan')}</th><th scope="col">{t('Rechazo', 'Reject')}</th><th scope="col">{t('Paro', 'Stops')}</th></tr></thead>
+     <table className="pl-shifts"><thead><tr><th scope="col">{t('Turno', 'Shift')}</th><th scope="col">{t('Plan', 'Plan')}</th><th scope="col"><span className="pl-key">{t('Rechazo', 'Rejected')}</span></th><th scope="col">{t('Paro', 'Stops')}</th></tr></thead>
       <tbody>{res.shifts.map(sh => { const plan = sh.plan ? sh.prod / sh.plan : 0, rej = sh.rev ? sh.rej / sh.rev : 0;
        const worst = (k: 'plan' | 'rej' | 'stops') => res.shifts.length > 1 && (k !== 'stops' || res.hasStops) && res.shifts.every(o => k === 'plan' ? (o.plan ? o.prod / o.plan : 0) >= plan : k === 'rej' ? (o.rev ? o.rej / o.rev : 0) <= rej : o.stops <= sh.stops);
        const mark = (k: 'plan' | 'rej' | 'stops') => worst(k) ? { className: 'worst', title: t('Peor turno', 'Worst shift') } : {};

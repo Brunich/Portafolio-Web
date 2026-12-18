@@ -1,21 +1,9 @@
-/* Portada de La Casa del Ángel: una sola captura de la página real (modo oscuro), sin celular encima.
-   El fondo del marco es el de la propia página, así lo que sobra arriba y abajo no se nota. */
-.cap{position:relative;display:flex;flex-direction:column;width:100%;height:100%;margin:0;overflow:hidden;background:#19251e}
-.cap figcaption{flex:none;padding:7px 12px 0;font:500 10px/1 var(--mono);color:#7f9488;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cap-stage{position:relative;flex:1;min-height:0;container-type:size}
-.cap picture,.cap img{display:block;position:absolute;inset:0;width:100%;height:100%}
-.cap img{object-fit:contain}
-/* En marcos verticales la captura entera dejaba dos franjas vacías: se llena el alto y se recorta desde el titular */
-@container (aspect-ratio < 1.15){.cap img{object-fit:cover;object-position:6% 50%}}
-.cap .cap-b{display:none}
-
-/* En el celular se usa la captura móvil del sitio a tamaño real, recortada arriba.
-   Dos encuadres reales se cruzan despacio: el titular y la terraza. */
-@media(max-width:760px){
- .cap figcaption{display:none}
- .cap img{object-fit:cover;object-position:50% 0}
- .cap .cap-b{display:block;opacity:0;animation:cap-cruce 18s ease-in-out infinite}
+.cap{
+ display:flex;align-items:center;justify-content:center;width:100%;height:100%;margin:0;overflow:hidden;
+ background:linear-gradient(165deg,#132e2440,#10291ff0),url('/media/casa-terraza.webp') center/cover;
 }
-@keyframes cap-cruce{0%,36%{opacity:0}46%,84%{opacity:1}94%,100%{opacity:0}}
-html[data-motion=paused] .cap .cap-b{animation-play-state:paused}
-@media(prefers-reduced-motion:reduce){.cap .cap-b{animation:none;opacity:0}}
+.cap img{
+ display:block;flex:none;width:auto;height:auto;max-width:93%;max-height:90%;object-fit:contain;
+ border-radius:8px;box-shadow:0 8px 28px #07191050;
+}
+@media(max-width:600px){.cap img{max-width:96%;border-radius:5px}}

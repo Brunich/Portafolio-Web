@@ -47,7 +47,9 @@ Descartadas: bosque_camara_3 (planos de luz translúcidos cruzan la toma) y agua
 Videos y fotos personales de Bruno (WhatsApp, 28-09-2026). `bohemian-rhapsody.mp4` une dos grabaciones del mismo número con un fundido de 0,6 s. Fotos reducidas a 1200 px en WebP.
 
 ## La Casa del Ángel
-Capturas de la página pública https://la-casa-del-angel.vercel.app en su modo oscuro (se activa con su botón «Modo oscuro»; solo lectura, sin enviar formularios; 01-12-2026), WebP calidad 88 con Edge. `casa-hero-1280/2048.webp`: ventana de 1024 px a escala 2, recorte 1024×750 (cabecera, titular y terraza, sin la franja verde de abajo). `casa-hero-movil-780/1170.webp`: 390 px a escala 3, recorte 390×293 desde y=156 (titular, texto y botón). `casa-hero-movil-foto-780/1170.webp`: mismo ancho, recorte desde y=630 (la terraza). La barra fija de llamar/WhatsApp se oculta sólo para fotografiar. Sustituyen a las `casa-angel-*-portada`.
+La portada actual muestra `android/casa-residentes.webp` con datos ficticios sobre `casa-terraza.webp`, la fotografía pública `images/terraza-retocada-1024.webp` de La Casa del Ángel.
+
+Capturas anteriores de la página pública https://la-casa-del-angel.vercel.app en su modo oscuro (se activa con su botón «Modo oscuro»; solo lectura, sin enviar formularios; 01-12-2026), WebP calidad 88 con Edge. `casa-hero-1280/2048.webp`: ventana de 1024 px a escala 2, recorte 1024×750 (cabecera, titular y terraza, sin la franja verde de abajo). `casa-hero-movil-780/1170.webp`: 390 px a escala 3, recorte 390×293 desde y=156 (titular, texto y botón). `casa-hero-movil-foto-780/1170.webp`: mismo ancho, recorte desde y=630 (la terraza). La barra fija de llamar/WhatsApp se oculta sólo para fotografiar. Sustituyen a las `casa-angel-*-portada`.
 
 ## IA Rogue, ficha propia (`rogue/`, 13-11-2026)
 Capturas reales del juego en `IA Rogue DEFINITIVE/tmp/portafolio_v3/` (2560×1440 PNG, sin HUD ni retoque). Sólo se escalan a 1600×900 y 800×450 (Lanczos, sin recorte: se conserva el 16:9) y se guardan en WebP (calidad 84 y 80) y AVIF (calidad 62) con Pillow. No se tocó nada dentro de la carpeta del juego.
@@ -77,3 +79,11 @@ Recapturado a escala 2 (2420×700) desde la aplicación real, construida de Vibe
 
 ## Reel (`reel.mp4`, `reel-poster.jpg`, `reel-portada.jpg`, 29-11-2026)
 Renderizado de nuevo desde motion/reel.html con motion/render.mjs. Sin cierre de texto: termina en el plano de proyectos y una pantalla con sólo la dirección del sitio. Se retira la escena «Útiles para el mercado» y la frase «Hago aplicaciones que puedes probar…» de la apertura.
+
+## Galerías y reel del 14 de diciembre de 2026
+
+Las nueve fichas reúnen 41 capturas WebP en `android/`. Hay 36 vistas móviles, dos vistas de escritorio de VibeMap y tres vistas de las guías de enfermería de La Casa del Ángel con residentes ficticios. Se renovaron inventario, Punto U, las seis vistas de VibeMap y las pantallas de configuración, tarjeta y clientes del programa NFC. Las fotos de este programa corresponden a visitas de prueba del negocio ficticio Café Aurora en la versión web. El ejemplo de portada usa la tarjeta de El Cerro. Punto U usa su modalidad de prueba local e incluye ahora perfil, detalle de misión y acceso. La vista de bucles de VibeMap analiza csv-engine.ts. Inventario muestra el modo oscuro y un pedido. Producción incluye el resumen, las excepciones y los paros. La animación NFC combina capturas reales de la tarjeta antes y después del sexto sello con una notificación simulada. Las 21 imágenes de Null Rogue incluyen la vista de los pilares en pixel art.
+
+El reel se genera con `node motion/render.mjs` a partir de `motion/reel.html`. Dura 44,2 segundos y presenta las fichas y sus nombres actualizados. La portada corresponde a La Casa del Ángel.
+
+La interpretación de Bruno en `about/bohemian-rhapsody.mp4` conserva los primeros 120 segundos, con un fundido de audio de 650 ms al final.

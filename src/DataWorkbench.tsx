@@ -208,8 +208,16 @@ export default function DataWorkbench({ lang }: { lang: 'es' | 'en' }) {
   setHead({ ...keep.head, at }); setBook(keep.book);
  };
  const stem = fileName.replace(/\.\w+$/, '');
- const downloadCsv = () => save(`${stem}_limpio.csv`, ['﻿', exportCsv(headers, rows)], 'text/csv;charset=utf-8');
- const logCsv = () => { const lr = logRows(ops, headers, base, es, line0); save(`${stem}_bitacora.csv`, ['﻿', exportCsv(lr[0], lr.slice(1))], 'text/csv;charset=utf-8'); };
+ const filtered = !!(focusIssue || query.trim());
+ const downloadView = () => {
+  const source = t('Fila original', 'Source row');
+  let label = source;
+  for (let n = 2; headers.includes(label); n++) label = source + ' (' + n + ')';
+  const data = listed.map(r => [String(state.ids[r] + line0), ...rows[r]]);
+  save(stem + (es ? '_seleccion.csv' : '_selection.csv'), ['\ufeff', exportCsv([label, ...headers], data)], 'text/csv;charset=utf-8');
+ };
+ const downloadCsv = () => save(`${stem}_limpio.csv`, ['\ufeff', exportCsv(headers, rows)], 'text/csv;charset=utf-8');
+ const logCsv = () => { const lr = logRows(ops, headers, base, es, line0); save(`${stem}_bitacora.csv`, ['\ufeff', exportCsv(lr[0], lr.slice(1))], 'text/csv;charset=utf-8'); };
  const logTxt = () => save(`${stem}_bitacora.txt`, [logText(ops, headers, fileName, es, real.filter(i => !i.plan).map(i => `${i.title[L]} (${fmt(i.rows?.length ?? i.cells.length)})`), line0)], 'text/plain;charset=utf-8');
  const onSave = (name: string, withFixes: boolean) => {
   const keys = withFixes ? [...new Set(ops.filter(o => o.on).map(o => o.key))] : [];
@@ -278,13 +286,17 @@ export default function DataWorkbench({ lang }: { lang: 'es' | 'en' }) {
     onSave={onSave} onForget={() => { dropRecipe(store(), headers); setRecipe(null); setApplied(false); }}/>
    <div className="dw-tabletools" ref={tableTop}>
     <label className="dw-search"><span className="dw-visually-hidden">{t('Buscar en la tabla', 'Search the table')}</span><input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={t('Buscar en la tabla…', 'Search the table…')}/></label>
-    {focusIssue && <button onClick={() => setFocusIssue(null)}>{t('Ver todas las filas', 'Show all rows')} ✕</button>}
+    {filtered && <button onClick={() => { setFocusIssue(null); setQuery(''); }}>{t('Ver todas las filas', 'Show all rows')} ✕</button>}
    </div>
    <CsvGrid lang={lang} headers={headers} rows={rows} ids={state.ids} listed={listed} flagged={flagged} changed={changed} hover={hover} onHover={setHover} resetKey={`${version}:${q}:${focusIssue}`} line0={line0}/>
    <div className="dw-footer">
     <span className="dw-pager">{listed.length ? (listed.length === rows.length ? t(`${fmt(rows.length)} filas · # = línea original`, `${fmt(rows.length)} rows · # = source line`) : t(`${fmt(listed.length)} de ${fmt(rows.length)} filas`, `${fmt(listed.length)} of ${fmt(rows.length)} rows`)) : t('Ninguna fila coincide', 'No rows match')}{changed.size > 0 && <small className="wb-legend"><i aria-hidden="true"/>{t(`${fmt(changed.size)} celdas cambiadas`, `${fmt(changed.size)} changed cells`)}</small>}</span>
-    <button className="dw-primary" onClick={downloadCsv}>{t('Descargar CSV limpio', 'Download clean CSV')} <span aria-hidden="true">↓</span></button>
+    <div className="dw-export-actions">
+     {filtered && <button className="dw-primary" onClick={downloadView} disabled={!listed.length || stale || query !== q}>{t('Descargar selección', 'Download selection')} <span aria-hidden="true">↓</span></button>}
+     <button className={filtered ? '' : 'dw-primary'} onClick={downloadCsv}>{t('Descargar CSV completo', 'Download full CSV')} <span aria-hidden="true">↓</span></button>
+    </div>
    </div>
+   {filtered && <p className="dw-note">{t('La selección incluye las filas filtradas y su número original. El CSV completo conserva todas las filas de la tabla actual.', 'The selection includes matching rows and their original row numbers. The full CSV contains every row in the current table.')}</p>}
    <CsvLog lang={lang} ops={ops} headers={headers} onToggle={toggle} onCsv={logCsv} onText={logTxt} line0={line0}/>
   </div>}
  </div>;

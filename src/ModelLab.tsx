@@ -183,6 +183,6 @@ export default function ModelLab({ lang, paused }: { lang: 'es' | 'en'; paused: 
    <label>{es ? 'División' : 'Divider'}<input type="range" min="0" max="100" value={split} onChange={e => setSplit(Number(e.target.value))} aria-label={es ? 'Comparación de estilos sobre el modelo' : 'Style comparison on the model'}/></label>
    <label>{es ? 'Tamaño del píxel' : 'Pixel size'}<input type="range" min="2" max="6" step="0.25" value={pixelSize} onChange={e => setPixelSize(Number(e.target.value))}/></label>
   </div>
-  <p className="original-caption">{es ? 'Null, protagonista de IA Rogue. Los estilos del juego, recreados en WebGL.' : 'Null, IA Rogue’s protagonist. The game’s styles, recreated in WebGL.'}</p>
+  <p className="original-caption">{es ? 'Null, protagonista de Null Rogue. Los estilos del juego, recreados en WebGL.' : 'Null, Null Rogue’s protagonist. The game’s styles, recreated in WebGL.'}</p>
  </div>;
 }

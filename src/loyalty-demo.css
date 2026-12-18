@@ -1,35 +1,23 @@
-/* Portada de Sellito: barra de concreto pulido de El Cerro, sticker NFC y el celular con la tarjeta kraft. */
-/* Cada pieza se escribe en su estado final y la animación sólo trae el «desde»: en pausa o con movimiento reducido queda 5 de 8. */
-.cp-fit{container-type:size;height:100%;min-height:260px}
-.cp{position:relative;height:100%;overflow:hidden;
- background:radial-gradient(110% 80% at 8% 0%,rgba(255,252,245,.4),transparent 62%),linear-gradient(160deg,transparent 40%,rgba(30,28,24,.24)),
-  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='960' height='960'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.011' numOctaves='4' seed='21' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .29 0 0 0 0 .27 .7 0 0 0 -.22'/%3E%3C/filter%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='1' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .34 0 0 0 0 .31 9 0 0 0 -6.9'/%3E%3C/filter%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='1' seed='77' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .97 0 0 0 0 .96 0 0 0 0 .93 9 0 0 0 -7.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E"),
-  #bdb6ab}
-/* Junta de colado de la barra */
-.cp::before{content:'';position:absolute;left:0;right:0;top:63%;height:1px;background:rgba(60,55,48,.2);box-shadow:0 1px 0 rgba(255,255,255,.22)}
-/* Espresso en su plato, visto desde arriba y cortado por el borde: da escala y dice cafetería sin letrero */
-.cp-cup{position:absolute;right:-9cqi;top:-7cqi;width:42cqi;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 50%,#f4f1eb 0 60%,#e7e2d9 61% 63%,#f2eee7 64%);box-shadow:inset -3px -4px 8px rgba(80,70,55,.18),8px 12px 18px -4px rgba(40,32,22,.35),2px 3px 4px rgba(40,32,22,.2)}
-.cp-cup i{position:absolute;inset:22%;border-radius:50%;background:radial-gradient(circle at 50% 50%,#94562c 0 6%,#a96a3d 20%,#b97c4b 44%,#a66535 60%,#6b3716 69%,#3e1f0c 72%,#f6f3ee 73.5% 88%,#e0dbd2 100%);box-shadow:5px 8px 10px -2px rgba(40,32,22,.35)}
-/* Asa: un aro abierto de loza que sale del borde de la taza, con su sombra cayendo hacia abajo a la derecha; va antes de la taza para quedar debajo de su borde */
-.cp-cup::before{content:'';position:absolute;left:5%;top:40%;width:24%;height:19%;box-sizing:border-box;border:2.6cqi solid #f3efe9;border-right-color:transparent;border-radius:50%;rotate:-8deg;box-shadow:inset 1px 1px 1px rgba(255,255,255,.7),inset -1px -2px 2px rgba(80,70,55,.22);filter:drop-shadow(3px 5px 3px rgba(40,32,22,.32))}
-/* Vertical (escritorio): sticker arriba a la izquierda, celular grande que sale por abajo */
-.cp-tag{position:absolute;left:10cqi;top:12cqb;width:26cqi;aspect-ratio:1;rotate:12deg}
-.cp-hand{--pw:60cqi;--tx:-14cqi;--ty:-20cqb;position:absolute;left:30cqi;top:40cqb;width:var(--pw);rotate:3deg;animation:cp-tap 2.5s .3s backwards}
-@container (orientation:landscape){
- .cp-tag{left:6cqi;top:calc(50cqb - 12cqi);width:22cqi}
- .cp-hand{--pw:54cqi;--tx:-24cqi;--ty:5cqb;left:40cqi;top:6cqb;rotate:-3deg}
- .cp-cup{display:none}
-}
-.cp .ph-screen{min-height:120cqb}
-.cp .ph{animation:ph-touch 2.5s .3s backwards}
-.cp-tag i{position:absolute;inset:16%;border-radius:50%;border:1.5px solid rgba(150,80,25,.8);opacity:0;animation:sg-wave .95s cubic-bezier(.2,.6,.3,1) 1.35s backwards}
-.cp-tag i:nth-child(2){animation-delay:1.5s}.cp-tag i:nth-child(3){animation-delay:1.65s}
-.cp .st-stamps .on .st-ink{animation:none}
-.cp .st-stamps .fresh .st-ink{--drop:1.4s}
-@keyframes cp-tap{
- 0%{transform:translate(10cqi,26cqb) rotate(6deg);animation-timing-function:cubic-bezier(.4,0,.6,1)}
- 14%{transform:translate(11cqi,30cqb) rotate(7deg);animation-timing-function:cubic-bezier(.55,0,.1,1)}
- 42%{transform:translate(var(--tx),var(--ty)) rotate(-5deg);animation-timing-function:linear}
- 64%{transform:translate(var(--tx),var(--ty)) rotate(-5deg);animation-timing-function:cubic-bezier(.3,0,.15,1)}}
-html[data-motion=paused] .cp *{animation:none!important}
-@media(prefers-reduced-motion:reduce){.cp *{animation:none!important}}
+.nt{position:relative;width:100%;height:100%;container-type:size;overflow:hidden;background:#d9c3a8}
+.nt-scene{position:absolute;inset:0;margin:auto;width:min(100cqi,131cqb);aspect-ratio:1.31;container-type:inline-size;--time:5.8s}
+.nt-tag,.nt-wave{position:absolute;left:26%;top:54%;translate:-50% -50%}
+.nt-tag{width:34%;aspect-ratio:1;display:grid;justify-items:center;align-content:center;gap:1.2cqi;background:#fff7e9;color:#492c20;border-radius:5cqi;box-shadow:0 .45cqi 0 #b39c80,0 2cqi 4cqi #4a2b1729;transform:rotate(-6deg)}
+.nt-tag svg{width:12cqi;height:12cqi}
+.nt-tag strong{font:700 4cqi/1 var(--font);letter-spacing:.06em}
+.nt-tag span{font:500 2.3cqi/1.2 var(--font)}
+.nt-wave{width:40%;aspect-ratio:1;border:2px solid #945327;border-radius:50%;opacity:0;animation:nt-wave var(--time) ease-out infinite}
+.nt-wave.second{animation-delay:.24s}
+.nt-phone{position:absolute;left:52%;top:50%;translate:0 -50%;width:34%;border:.95cqi solid #100e0d;border-radius:5cqi;box-shadow:0 0 0 .28cqi #837667,0 2cqi 4cqi #27170d4d;overflow:hidden;background:#1b1210;animation:nt-phone var(--time) cubic-bezier(.52,0,.23,1) infinite}
+.nt-phone img{display:block;width:100%;height:auto}
+.nt-phone .nt-after{position:absolute;inset:0;animation:nt-after var(--time) linear infinite}
+.nt-wa{position:absolute;bottom:10%;left:5%;width:90%;display:flex;align-items:flex-start;gap:1.2cqi;padding:1.6cqi;background:#f1f5ef;color:#13281b;border-radius:2.3cqi;text-align:left;font:500 2cqi/1.2 var(--font);animation:nt-wa var(--time) ease-out infinite}
+.nt-wa svg{flex:none;width:3.8cqi;height:3.8cqi;color:#15804b}
+.nt-wa b{display:block;margin-bottom:.6cqi;font-size:2.15cqi}
+@keyframes nt-phone{0%,3%,53%,100%{transform:none}25%,32%{transform:translateX(-93%) rotate(-5deg) scale(.95)}}
+@keyframes nt-wave{0%,22%{opacity:0;transform:scale(.65)}27%{opacity:.9}47%,100%{opacity:0;transform:scale(1.55)}}
+@keyframes nt-after{0%,32%,99%,100%{opacity:0}35%,94%{opacity:1}}
+@keyframes nt-wa{0%,49%,96%,100%{transform:translateY(180%);opacity:0}57%,89%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.nt-scene *{animation:none!important}}
+html[data-motion=paused] .nt-scene *{animation:none!important}
+
+.nt:not(.in-view) .nt-scene *,.hx-slide:not(.on) .nt-scene *{animation:none}

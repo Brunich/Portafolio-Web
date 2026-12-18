@@ -4,7 +4,7 @@
 /* Papel y tinta con un acento petróleo: sólo en botones, enlaces y cifras, nunca en superficies grandes.
    Las demos leen estos mismos nombres. */
 :root{
- --bg:#ece3cf;--surface:#f4eee0;--surface-2:#e0d6bf;--surface-3:#d6caaf;--line:#c8bb9f;--line-strong:#211d15;--frame:var(--line-strong);
+ --bg:#eae0ca;--surface:#f4eee0;--surface-2:#e0d6bf;--surface-3:#d6caaf;--line:#c8bb9f;--line-strong:#211d15;--frame:var(--line-strong);
  --text:#211d15;--muted:#5b5443;--accent:#1d5a6e;--accent-ink:#ffffff;
  --ok:#2c6339;--warn:#765409;--bad:#a8322a;
  --font:'DM Sans Variable',system-ui,sans-serif;--display:'Bricolage Grotesque Variable','DM Sans Variable',system-ui,sans-serif;

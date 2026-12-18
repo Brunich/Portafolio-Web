@@ -1,5 +1,5 @@
 // Lógica de la tarjeta de sellos, sin interfaz: qué dice el enlace del chip y cómo se suma un sello.
-export type Biz = { name: string; goal: number; prize: string; color: string; review: string; wa: string; pin?: string };
+export type Biz = { name: string; goal: number; prize: string; color: string; review: string; wa: string; message?: string; pin?: string };
 export type Card = { stamps: number; last: string; rewards: number; visits: number };
 export type VisitStatus = 'new' | 'today' | 'full';
 
@@ -15,10 +15,11 @@ export function bizFrom(search: string): Biz {
  const q = new URLSearchParams(search);
  const goal = Math.min(12, Math.max(3, Number(q.get('m')) || 8));
  const c = (q.get('c') ?? '').replace(/[^0-9a-f]/gi, '');
- return { name: q.get('n')?.trim() || 'El Cerro', goal, prize: q.get('p')?.trim() || 'Postre de la casa', color: c.length === 6 ? c : COLORS[0], review: q.get('r') ?? '', pin: (q.get('k') ?? '').replace(/[^0-9a-f]/g, '') || undefined, wa: (q.get('w') ?? '').replace(/\D/g, '') };
+ return { message:q.get('msg')?.slice(0,100)||undefined, name: q.get('n')?.trim() || 'El Cerro', goal, prize: q.get('p')?.trim() || 'Postre de la casa', color: c.length === 6 ? c : COLORS[0], review: /^https?:\/\//i.test(q.get('r')||'')?q.get('r')!:'', pin: (q.get('k') ?? '').replace(/[^0-9a-f]/g, '') || undefined, wa: (q.get('w') ?? '').replace(/\D/g, '') };
 }
 export function bizLink(b: Biz, origin = globalThis.location?.origin ?? '') {
  const q = new URLSearchParams({ n: b.name, m: String(b.goal), p: b.prize, c: b.color });
+ if (b.message) q.set('msg',b.message);
  if (b.review) q.set('r', b.review);
  if (b.wa) q.set('w', b.wa);
  if (b.pin) q.set('k', b.pin);

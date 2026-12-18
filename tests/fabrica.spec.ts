@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
 
+test.beforeEach(async ({page},info)=>{
+ if(info.title.includes('English by default') || info.title.includes('consistent name')) return;
+ await page.addInitScript(()=>{if(!localStorage.getItem('bruno-language-choice')) localStorage.setItem('bruno-language-choice','es')});
+});
+
 // Línea, Cota y Relevo con archivos como los de una planta de verdad.
 test.beforeEach(async ({ page }) => { await page.addInitScript(() => sessionStorage.setItem('bruno-intro', '1')); });
 
@@ -83,13 +88,13 @@ test('Relevo: own lines and people, alphanumeric batches, a repeating defect and
  await expect(board.locator('.sh-filters')).toContainText('Pintura 2');
 });
 
-test('Cota: the app is called Cota in the sheet and the case page, in both languages', async ({ page }) => {
+test('SPC: consistent name in the sheet and the case page, in both languages', async ({ page }) => {
  for (const lang of ['es', 'en']) {
-  await page.addInitScript(l => localStorage.setItem('bruno-language', l), lang);
+  await page.addInitScript(l => localStorage.setItem('bruno-language-choice', l), lang);
   await page.goto('/proyectos/graficas-de-control');
-  await expect(page.getByRole('heading', { level: 1, name: 'Cota' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: lang==='es'?'Gráficas de control':'Control charts' })).toBeVisible();
   await page.goto('/proyectos/graficas-de-control/app');
-  await expect(page.locator('body')).toContainText('Cota');
+  await expect(page.locator('body')).toContainText(lang==='es'?'Gráficas de control':'Control charts');
   await expect(page.locator('body')).not.toContainText(/Tolerancia\b(?! (máxima|mínima|editable))/);
  }
 });

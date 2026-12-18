@@ -35,12 +35,6 @@
 /* La foto es un botón: se toca para verla a pantalla completa */
 .rg-open{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;color:inherit}
 .rg-open:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
-.rg-lightbox{width:min(96vw,1500px,calc((100vh - 200px)*1.7778));max-width:none;max-height:96vh;margin:auto;padding:0;border:0;background:transparent;overflow:visible}
-.rg-lightbox::backdrop{background:#171815ee}
-.rg-lightbox .rg-fig img{max-height:calc(96vh - 48px);object-fit:contain}
-.rg-close{position:absolute;top:-52px;right:0;display:grid;place-items:center;width:48px;height:48px;border:1px solid var(--line-strong);border-radius:var(--radius);background:var(--bg);color:var(--text);cursor:pointer}
-.rg-close:hover{border-color:var(--accent);color:var(--accent)}
-.rg-close:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* Bloque C de la portada: portada a la izquierda, texto y miniaturas a la derecha */
 .gd-feature{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:16px clamp(24px,3.5vw,48px);align-items:start}
@@ -50,15 +44,13 @@
 .gd-copy h3{margin-top:14px;font-size:clamp(30px,3.2vw,46px);line-height:1.04;font-weight:620;font-stretch:115%;letter-spacing:-.02em}
 .gd-copy>p:not(.pitch):not(.facts){margin-top:12px;font-size:15.5px;color:var(--muted)}
 .gd-copy .inline-link{justify-self:start;margin-top:16px}
-.gd-thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
-.gd-thumbs a{display:block}
+.gd-thumbs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
+.gd-thumbs button{display:block}
 .gd-thumbs .rg-cap{padding:5px 8px;font-size:11px}
 .gd-thumbs .rg-cap span:not(:first-child){display:none}
-.gd-thumbs a:hover .rg-cap span{color:var(--accent)}
+.gd-thumbs button:hover .rg-cap span{color:var(--accent)}
 
 /* El templo de noche con y sin pixel art: misma toma, mismo instante */
-.gd-pixel{position:relative}
-.gd-pixel .pano-pixel{top:12px;right:12px}
 
 @media(max-width:980px){.gd-feature{grid-template-columns:1fr}.rg-head,.rg-section-head{grid-template-columns:1fr}}
 /* Móvil: la portada va primero, «Lugares» en dos columnas y el agua en carrusel con imán */
@@ -85,7 +77,4 @@
  .rg-grid.rg-three:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
  .rg-grid.rg-videos{grid-template-columns:1fr;gap:16px}
  .rg-more .inline-link{min-height:48px}
- .rg-lightbox{width:100vw;max-width:100vw;max-height:100vh}
- .rg-lightbox .rg-fig{border-inline:0}
- .rg-close{top:-56px;right:12px}
 }

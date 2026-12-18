@@ -10,7 +10,7 @@ function tocaEn(ruta: string): Tema | null { return FIJAS.test(ruta) ? null : gu
 function pintar(t: Tema | null) {
  const raiz = document.documentElement;
  if (t) raiz.dataset.theme = t; else delete raiz.dataset.theme;
- if (t) document.querySelectorAll('meta[name=theme-color]').forEach(m => m.setAttribute('content', t === 'dark' ? '#1b1713' : '#ece3cf'));
+ if (t) document.querySelectorAll('meta[name=theme-color]').forEach(m => m.setAttribute('content', t === 'dark' ? '#1b1713' : '#eae0ca'));
 }
 const esOscuro = () => document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
 

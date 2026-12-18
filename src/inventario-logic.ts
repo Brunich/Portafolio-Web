@@ -103,20 +103,29 @@ export function codeFromScan(raw: string) {
 // Las existencias sólo cambian si el archivo trae esa columna; si no, se respeta lo contado en el almacén.
 const plain = (h: string) => h.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 const pick = (headers: string[], words: string[]) => headers.findIndex(h => words.some(w => plain(h).includes(w)));
-const num = (v: string | undefined) => { const n = Number((v ?? '').replace(/[$,\s]/g, '')); return Number.isFinite(n) ? n : NaN; };
+function catalogNumber(value: string | undefined, money = false) {
+ if (!value?.trim()) return undefined;
+ const v = money ? value.trim().replace(/^\$\s*/, '') : value.trim();
+ if (!/^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/.test(v)) return NaN;
+ const n = Number(v.replace(/,/g, ''));
+ return n <= Number.MAX_SAFE_INTEGER && (money || Number.isInteger(n)) ? n : NaN;
+}
 export function importCatalog(products: Product[], headers: string[], rows: string[][]) {
- const c = { code: pick(headers, ['codigo', 'code', 'ean', 'sku', 'barras', 'upc']), name: pick(headers, ['producto', 'nombre', 'descripcion', 'name', 'articulo']),
+ const codeIndex = pick(headers, ['codigo', 'code', 'ean', 'sku', 'barras', 'upc']);
+ const c = { code: codeIndex, name: pick(headers.map((h,i) => i === codeIndex ? '' : h), ['producto', 'product', 'nombre', 'descripcion', 'description', 'name', 'articulo']),
   loc: pick(headers, ['ubicacion', 'location', 'anaquel', 'estante']), stock: pick(headers, ['existencia', 'stock', 'inventario', 'cantidad']), min: pick(headers, ['minimo', 'min']), price: pick(headers, ['precio', 'price', 'pvp']) };
  if (c.code < 0 || c.name < 0) return { products, added: 0, updated: 0, skipped: rows.length, missing: [c.code < 0 ? 'código' : '', c.name < 0 ? 'producto' : ''].filter(Boolean) };
  const out = products.map(p => ({ ...p })), at = new Map(out.map((p, i) => [p.code, i]));
+ const seen = new Set<string>();
  let added = 0, updated = 0, skipped = 0;
  for (const r of rows) {
   const code = normalizeCode(r[c.code] ?? ''), name = (r[c.name] ?? '').trim();
-  if (!code || !name) { skipped++; continue; }
-  const loc = c.loc >= 0 ? normalizeLoc(r[c.loc] ?? '') : '', stock = c.stock >= 0 ? num(r[c.stock]) : NaN, min = c.min >= 0 ? num(r[c.min]) : NaN, price = c.price >= 0 ? num(r[c.price]) : NaN;
+  const loc = normalizeLoc(r[c.loc] ?? ''), stock = catalogNumber(r[c.stock]), min = catalogNumber(r[c.min]), price = catalogNumber(r[c.price], true);
+  if (!code || !name || seen.has(code) || [stock, min, price].some(Number.isNaN)) { skipped++; continue; }
+  seen.add(code);
   const i = at.get(code);
-  if (i === undefined) { out.push({ code, name, stock: Number.isFinite(stock) ? stock : 0, min: Number.isFinite(min) ? min : 5, ...(Number.isFinite(price) ? { price } : {}), ...(loc ? { loc } : {}) }); at.set(code, out.length - 1); added++; }
-  else { const p = out[i]; p.name = name; if (Number.isFinite(stock)) p.stock = stock; if (Number.isFinite(min)) p.min = min; if (Number.isFinite(price)) p.price = price; if (loc) p.loc = loc; updated++; }
+  if (i === undefined) { out.push({ code, name, stock: stock ?? 0, min: min ?? 5, ...(price !== undefined ? { price } : {}), ...(loc ? { loc } : {}) }); added++; }
+  else { const p = out[i]; p.name = name; if (stock !== undefined) p.stock = stock; if (min !== undefined) p.min = min; if (price !== undefined) p.price = price; if (loc) p.loc = loc; updated++; }
  }
  return { products: out, added, updated, skipped, missing: [] as string[] };
 }
@@ -199,6 +208,20 @@ export function kardexRows(moves: Move[], f: KFilter, ps: Product[] = [], now = 
 // Texto que una hoja de cálculo no debe interpretar como fórmula.
 const safe = (v: string) => /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
 const qt = (v: string) => `"${safe(v).replace(/"/g, '""')}"`;
+export function catalogCsv(products: Product[], es: boolean) {
+ const header = es ? 'Código,Producto,Existencia,Mínimo,Ubicación,Precio' : 'Code,Product,Stock,Minimum,Location,Price';
+ return '\ufeff' + [header, ...products.map(p => [qt(p.code), qt(p.name), p.stock, p.min, qt(p.loc ?? ''), p.price ?? ''].join(','))].join('\r\n');
+}
+
+export function applyCatalog(store: Store, products: Product[], now: number) {
+ const before = new Map(store.products.map(p => [p.code, p.stock]));
+ const adjustments: Move[] = [];
+ for (const p of products) {
+  const delta = p.stock - (before.get(p.code) ?? 0);
+  if (delta) adjustments.push({ id: newId(now), at: now, code: p.code, name: p.name, delta, mode: 'count', balance: p.stock, who: store.who, pending: true, note: 'CSV / Excel' });
+ }
+ return { ...store, products, moves: [...adjustments, ...store.moves].slice(0, MAX_MOVES) };
+}
 export function kardexCsv(rows: Move[]) {
  const mode = { in: 'entrada', out: 'salida', count: 'ajuste por conteo' } as const;
  return '﻿' + ['fecha,codigo,producto,tipo,cantidad,saldo,quien,nota', ...rows.map(m => [new Date(m.at).toISOString(), qt(m.code), qt(m.name), mode[m.mode], m.delta, m.balance, qt(m.who), qt(m.note ?? '')].join(','))].join('\r\n');
@@ -233,7 +256,7 @@ export function migrate(raw: unknown, now = Date.now()): Store | null {
  void now;
  const r = raw as { v?: number; products?: unknown; moves?: unknown; who?: unknown; lead?: unknown } | null;
  if (!r || !Array.isArray(r.products)) return null;
- const known = new Map(SAMPLE.map(p => [p.code, p]));
+ const known = new Map((r.v === 4 ? [] : SAMPLE).map(p => [p.code, p]));
  const products = (r.products as unknown[]).filter(okProduct).map(p => { const k = known.get(p.code); return { ...p, ...(p.price === undefined && k?.price !== undefined ? { price: k.price } : {}), ...(p.loc === undefined && k?.loc ? { loc: k.loc } : {}) }; });
  const rawMoves = (Array.isArray(r.moves) ? r.moves : []).filter((m): m is RawMove => !!m && typeof (m as RawMove).code === 'string' && Number.isFinite((m as RawMove).at) && Number.isFinite((m as RawMove).delta));
  const lead = typeof r.lead === 'number' && r.lead >= 1 && r.lead <= 60 ? Math.round(r.lead) : 7, who = typeof r.who === 'string' ? r.who.slice(0, 30) : '';

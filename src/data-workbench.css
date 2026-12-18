@@ -173,6 +173,8 @@ html[data-motion=paused] .cf *{animation:none!important}
 @keyframes dw-spin{to{transform:rotate(360deg)}}
 .dw-pager{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .dw-pager small{color:var(--muted,#5d5f58)}
+.dw-export-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+@media(max-width:540px){.dw-export-actions button{width:100%}}
 .dw-pager .dw-link:disabled{opacity:.35;cursor:default}
 .dw-pager .dw-link[aria-label]{width:44px;justify-content:center;padding:0;border:1px solid var(--line,#cdc8bb);border-radius:var(--radius,3px);font-size:20px;text-decoration:none}
 .dw-spark-axis{display:flex;justify-content:space-between;gap:8px;margin-top:4px;font:500 11px var(--mono,'JetBrains Mono Variable',monospace);color:var(--muted,#5d5f58)}

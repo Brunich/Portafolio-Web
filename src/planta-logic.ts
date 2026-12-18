@@ -31,7 +31,8 @@ export function mapColumns(kind: FileKind, headers: string[], over: ColumnMap = 
  for (const [f, i] of Object.entries(over) as [Field, number][]) if (i >= 0 && i < headers.length && !used.has(i)) { map[f] = i; used.add(i); }
  for (const f of [...NEEDS[kind], ...(OPTIONAL[kind] ?? [])]) {
   if (map[f] !== undefined) continue;
-  const i = h.findIndex((x, j) => !used.has(j) && SYN[f].some(s => x === s || x.includes(s)));
+  const exact = h.findIndex((x,j) => !used.has(j) && SYN[f].includes(x));
+  const i = exact >= 0 ? exact : h.findIndex((x, j) => !used.has(j) && SYN[f].some(s => x.includes(s)));
   if (i >= 0) { map[f] = i; used.add(i); }
  }
  return { map, missing: NEEDS[kind].filter(f => map[f] === undefined) };
@@ -49,7 +50,33 @@ export function fitGrid(kind: FileKind, g: Grid): Fit {
  return { grid: { headers, rows }, titleRows: best, totalRows: body.length - rows.length };
 }
 
-const num = (v: string | undefined) => { const n = Number(String(v ?? '').trim().replace(/,(?=\d{3}\b)/g, '')); return Number.isFinite(n) ? n : NaN; };
+// Mixed-language reports contain either decimal commas or grouped thousands.
+const num = (v: string | undefined) => {
+ let value = (v ?? '').trim();
+ if (!value) return NaN;
+ if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(value)) value = value.replaceAll(',','');
+ else if (/^\d{1,3}(\.\d{3})+,\d+$/.test(value)) value = value.replaceAll('.','').replace(',','.');
+ else value = value.replace(',','.');
+ return /^(?:\d+\.?\d*|\.\d+)$/.test(value) && Number.isFinite(Number(value)) ? Number(value) : NaN;
+};
+
+export function invalidCell(kind:FileKind,grid:Grid,map:ColumnMap) {
+ for (let i=0;i<grid.rows.length;i++) {
+  const row=grid.rows[i];
+  if(!row.some(v=>v.trim()))continue;
+  for(const field of NEEDS[kind]){
+   if(field==='causa')continue; // Missing reason is handled as an exception.
+   const value=row[map[field]!]??'';
+   if(!value.trim())return {index:i,field};
+   if(field==='fecha'&&!parseDate(value))return {index:i,field};
+   if(['fecha','turno','linea','lote'].includes(field))continue;
+   const n=num(value);
+   if(!Number.isFinite(n)||(['ciclo','prog'].includes(field)&&n===0)||(['plan','prod','rev','rej'].includes(field)&&!Number.isSafeInteger(n)))return {index:i,field};
+   if(field==='rej'&&n>num(row[map.rev!]))return {index:i,field};
+  }
+ }
+ return null;
+}
 const iso = (v: string) => parseDate(v)?.iso ?? v.trim().slice(0, 10);
 // El turno nocturno cruza la medianoche: calidad puede anotar el lote con el día siguiente.
 const dayBefore = (d: string) => { const t = Date.parse(`${d}T12:00:00Z`); return Number.isNaN(t) ? d : new Date(t - 864e5).toISOString().slice(0, 10); };
@@ -117,8 +144,8 @@ export function consolidate(prod: Grid, qual: Grid, stops: Grid | null, rejectLi
  // Además del texto, cada excepción lleva línea y lote sueltos: así se puede mandar a Relevo como folio.
  const at = (l: { fecha: string; turno: string; linea: string; lote?: string }) => ({ where: `${l.linea} · ${l.fecha} · ${l.turno}${l.lote !== undefined ? ` · lote ${l.lote}` : ''}`, linea: l.linea, lote: l.lote ?? '', fecha: l.fecha, turno: l.turno });
  // Un lote capturado dos veces infla la producción; se avisa una vez por lote.
- const twice = new Set<string>();
- lots.forEach((l, i) => { if (!twice.has(l.key) && lots.findIndex(o => o.key === l.key) !== i) { twice.add(l.key); ex.push({ rule: 'duplicado', severity: 'media', text: ['El mismo lote aparece dos veces en producción', 'The same batch appears twice in production'], ...at(l) }); } });
+ const twice = new Set<string>(), seen = new Set<string>();
+ lots.forEach(l => { if (!seen.has(l.key)) { seen.add(l.key); return; } if (!twice.has(l.key)) { twice.add(l.key); ex.push({ rule: 'duplicado', severity: 'media', text: ['El mismo lote aparece dos veces en producción', 'The same batch appears twice in production'], ...at(l) }); } });
  lots.forEach(l => {
   if (l.rev === undefined) ex.push({ rule: 'sin-inspeccion', severity: 'alta', text: ['Lote producido sin inspección de calidad', 'Batch produced without quality inspection'], ...at(l) });
   else {

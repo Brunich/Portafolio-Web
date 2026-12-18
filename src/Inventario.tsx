@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Camera, CameraSlash, ImageSquare, Plus, Minus, X, MagnifyingGlass, DownloadSimple, Printer, WhatsappLogo, UploadSimple, ArrowCounterClockwise, Trash } from '@phosphor-icons/react';
-import { OLD_KEY, STORE_KEY, applyCycle, codeFromScan, codeKind, cycleRows, freshStore, importCatalog, inLoc, isLocationCode, kardexCsv, kardexRows, labelSvg, locationsOf, migrate, normalizeCode, pname, printable, recordCount, recordMove, scanUrl, shopping, suggestedMin } from './inventario-logic';
+import { Moon, Sun } from '@phosphor-icons/react';
+import { Barcode, Package, ListChecks, SquaresFour, CaretRight, ArrowDownLeft, ArrowUpRight, FileCsv, ShoppingCart, ClockCounterClockwise, QrCode, HardDrives, CameraSlash, ImageSquare, Plus, Minus, X, MagnifyingGlass, DownloadSimple, Printer, WhatsappLogo, UploadSimple, ArrowCounterClockwise, Trash } from '@phosphor-icons/react';
+import { SAMPLE, catalogCsv, applyCatalog, OLD_KEY, STORE_KEY, applyCycle, codeFromScan, codeKind, cycleRows, freshStore, importCatalog, inLoc, isLocationCode, kardexCsv, kardexRows, labelSvg, locationsOf, migrate, normalizeCode, pname, printable, recordCount, recordMove, scanUrl, shopping, suggestedMin } from './inventario-logic';
 import { labelSheetHtml, locationLabels, productLabels, qrSvg } from './inventario-qr';
 import { printDoc } from './print-doc';
 import { readTable, TABLE_ACCEPT } from './read-file';
+import { exportCsv } from './csv';
 import type { KFilter, Mode, Product, Store } from './inventario-logic';
 import type { Paper } from './inventario-qr';
 import './inventario.css';
@@ -20,9 +22,23 @@ const plain = (s: string) => s.toLocaleLowerCase('es').normalize('NFD').replace(
 type Tab = 'scan' | 'stock' | 'count' | 'more';
 type More = 'order' | 'kardex' | 'labels' | 'backup' | null;
 
+const themeKey = 'inventory-appearance';
+function inventoryNight() {
+ try {
+  const stored = localStorage.getItem(themeKey);
+  if (stored === 'light' || stored === 'dark') return stored === 'dark';
+ } catch { /* El ajuste se puede usar sin almacenamiento. */ }
+ return matchMedia('(prefers-color-scheme: dark)').matches;
+}
+
 export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
  const es = lang === 'es', t = (a: string, b: string) => es ? a : b, loc = es ? 'es-MX' : 'en-US';
  const [store, setStore] = useState<Store>(load);
+ const [night, setNight] = useState(inventoryNight);
+ function toggleNight() {
+  setNight(!night);
+  try { localStorage.setItem(themeKey, night ? 'light' : 'dark'); } catch { /* Solo durante esta sesión. */ }
+ }
  const storeRef = useRef(store); storeRef.current = store;
  const [tab, setTab] = useState<Tab>('scan');
  const [more, setMore] = useState<More>(null);
@@ -39,6 +55,7 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
  const [saved, setSaved] = useState(true);
  const [find, setFind] = useState('');
  const [onlyLow, setOnlyLow] = useState(false);
+ const [doubleMin, setDoubleMin] = useState(true);
  const [cycleLoc, setCycleLoc] = useState('UB-A1');
  const [cycleNote, setCycleNote] = useState('');
  const [cycleDone, setCycleDone] = useState('');
@@ -46,6 +63,12 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
  const [labelKind, setLabelKind] = useState<'products' | 'locations'>('products');
  const [paper, setPaper] = useState<Paper>(() => /^en-US|^es-US/.test(navigator.language) ? 'letter' : 'a4');
  const [importNote, setImportNote] = useState('');
+ const [importError, setImportError] = useState('');
+ const [reading, setReading] = useState(false);
+ const [fileData, setFileData] = useState<{ name: string; headers: string[]; rows: string[][] } | null>(null);
+ const untouched = useMemo(() => store.moves.every(m => m.demo) && JSON.stringify(store.products) === JSON.stringify(SAMPLE), [store]);
+ const preview = useMemo(() => fileData && importCatalog(untouched ? [] : store.products, fileData.headers, fileData.rows), [fileData, untouched, store.products]);
+ const importSummary = preview ? t(`Nuevos · ${preview.added} / Actualizados · ${preview.updated} / Omitidos · ${preview.skipped}`, `New · ${preview.added} / Updated · ${preview.updated} / Skipped · ${preview.skipped}`) : '';
  const [removed, setRemoved] = useState<Product | null>(null);
  const video = useRef<HTMLVideoElement>(null);
  const stopCam = useRef<(() => void) | null>(null);
@@ -89,7 +112,6 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
  const product = sel ? products.find(p => p.code === sel) : undefined;
  const low = useMemo(() => shopping(products), [products]);
  const pending = store.moves.filter(m => m.pending).length;
- const sugs = useMemo(() => new Map(products.map(p => [p.code, suggestedMin(store.moves, p.code, store.lead, Date.now())])), [products, store.moves, store.lead]);
  const when = (at: number) => new Date(at).toLocaleString(loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
  const sign = (n: number) => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0';
  const kindName = (m: Mode) => m === 'in' ? t('Entrada', 'In') : m === 'out' ? t('Salida', 'Out') : t('Conteo', 'Count');
@@ -165,12 +187,24 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
  }
  async function loadCatalog(file: File | undefined) {
   if (!file) return;
+  setReading(true); setFileData(null); setImportNote(''); setImportError('');
   try {
-   const g = await readTable(file), r = importCatalog(products, g.headers, g.rows);
-   if (r.missing.length) { setImportNote(t(`Falta la columna de ${r.missing.join(' y ')}.`, `Missing column: ${r.missing.join(' and ')}.`)); return; }
-   setStore(s => ({ ...s, products: r.products }));
-   setImportNote(t(`${r.added} nuevos, ${r.updated} actualizados.`, `${r.added} new, ${r.updated} updated.`));
-  } catch { setImportNote(t('No pude leer el archivo. Usa Excel o CSV.', 'Could not read the file. Use Excel or CSV.')); }
+   const { headers, rows, sheet } = await readTable(file);
+   const result = importCatalog([], headers, rows);
+   if (result.missing.length) setImportError(t('Incluye columnas de código y producto.', 'Include code and product columns.'));
+   else if (!result.added) setImportError(t('Sin filas válidas. Revisa códigos, nombres y cantidades.', 'No valid rows. Check codes, names and quantities.'));
+   else setFileData({ name: sheet ? `${file.name} · ${sheet}` : file.name, headers, rows });
+  } catch { setImportError(t('No pude leer el archivo. Usa Excel o CSV.', 'Could not read the file. Use Excel or CSV.')); }
+  finally { setReading(false); }
+ }
+ function confirmImport() {
+  if (!preview) return;
+  const base = untouched ? { ...store, products: [], moves: [] } : store;
+  commit(applyCatalog(base, preview.products, Date.now()));
+  setCycleLoc(preview.products[0]?.loc ?? ''); setCycleDone(''); setRemoved(null);
+  setKf({ mode: 'all', days: 30 }); setFind(''); setOnlyLow(false);
+  setFileData(null);
+  setImportNote(importSummary);
  }
 
  // Conteo por estante
@@ -182,41 +216,67 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
   setCycleDone(t(`${r.checked} contados, ${r.adjusted} ajustes en el kardex.`, `${r.checked} counted, ${r.adjusted} adjustments in the kardex.`));
  }
  const krows = useMemo(() => kardexRows(store.moves, kf, products, Date.now()), [store.moves, kf, products]);
- const mq = plain(manual.trim()), hits = mq.length >= 2 && !/^https?:/.test(mq) ? products.filter(p => plain(p.name).includes(mq) || p.code.toLowerCase().includes(mq)).slice(0, 5) : [];
- const shown = products.filter(p => (!onlyLow || p.stock < p.min) && (!find.trim() || plain(p.name).includes(plain(find.trim())) || p.code.toLowerCase().includes(find.trim().toLowerCase())));
+ const mq = plain(manual.trim()), hits = mq.length >= 2 && !/^https?:/.test(mq) ? products.filter(p => plain(pname(p, es)).includes(mq) || p.code.toLowerCase().includes(mq)).slice(0, 5) : [];
+ const shown = products.filter(p => (!onlyLow || p.stock < p.min) && (!find.trim() || plain(pname(p, es)).includes(plain(find.trim())) || p.code.toLowerCase().includes(find.trim().toLowerCase())));
  const labelItems = labelKind === 'products' ? productLabels(products, es) : locationLabels(locs.map(l => l.code), products, es);
  const printLabels = () => { const s = labelSheetHtml(labelItems, location.origin, paper); printDoc(t('Etiquetas del almacén', 'Stockroom labels'), s.html, lang, s.css); };
- const orderText = t('Pedido', 'Order') + '\n' + low.map(p => `• ${pname(p, es)}: ${p.order}`).join('\n');
+ const order = useMemo(() => low.map(p => ({ ...p, qty: doubleMin ? p.order : p.min - p.stock })), [low, doubleMin]);
+ const units = order.reduce((n, p) => n + p.qty, 0);
+ const orderText = t('Pedido', 'Order') + '\n' + order.map(p => `• ${p.qty} × ${pname(p, es)} (${p.code})`).join('\n');
+ function downloadOrder() {
+  const labels = es ? ['Código', 'Producto', 'Ubicación', 'Existencia', 'Mínimo', 'Objetivo', 'Pedir'] : ['Code', 'Product', 'Location', 'Stock', 'Minimum', 'Target', 'Order'];
+  const data = order.map(p => [p.code, pname(p, es), p.loc ?? '', String(p.stock), String(p.min), String(p.stock + p.qty), String(p.qty)]);
+  download((es ? 'pedido-' : 'order-') + stamp + '.csv', '\ufeff' + exportCsv(labels, data));
+ }
  const stamp = new Date().toISOString().slice(0, 10);
- const sg = product ? sugs.get(product.code) : null;
+ const sg = product ? suggestedMin(store.moves, product.code, store.lead, Date.now()) : null;
 
- const goTab = (k: Tab) => { setTab(k); setMore(null); if (k !== 'scan') stop(); };
+ const goTab = (k: Tab, section: More = null) => {
+  setTab(k); setMore(section); setSel(null); setUnknown(null); setManual('');
+  if (k !== 'scan') stop();
+ };
+ useLayoutEffect(() => { window.scrollTo(0, 0); }, [tab, more]);
+ useEffect(() => {
+  if (!product && !unknown) return;
+  const close = (e: KeyboardEvent) => { if (e.key === 'Escape') { setSel(null); setUnknown(null); } };
+  window.addEventListener('keydown', close);
+  return () => window.removeEventListener('keydown', close);
+ }, [product, unknown]);
 
- return <div className="inv">
+ return <div className="inv" data-appearance={night ? 'dark' : 'light'}>
+  <div className="inv-status-row">
   <p className={`inv-state${!online || !saved ? ' off' : ''}`} role="status">
-   <i aria-hidden="true"/>{!saved ? t('No se pudo guardar. Respalda ya el kardex.', 'Could not save. Back up the kardex now.') : online ? t('Guardado en este teléfono', 'Saved on this phone') : t('Sin señal · guardado en este teléfono', 'Offline · saved on this phone')}
+   <i aria-hidden="true"/>{!saved ? t('No se pudo guardar. Respalda el kardex.', 'Could not save. Back up the stock ledger.') : online ? t('Guardado en este dispositivo', 'Saved on this device') : t('Sin conexión · guardado local', 'Offline · saved locally')}
    {pending > 0 && <span> · {t(`${pending} sin respaldar`, `${pending} not backed up`)}</span>}
   </p>
+  <button type="button" className="inv-theme" aria-label={t('Modo oscuro', 'Dark mode')} aria-pressed={night} title={night ? t('Usar modo claro','Use light mode') : t('Usar modo oscuro','Use dark mode')} onClick={toggleNight}>
+   {night ? <Sun size={21} aria-hidden="true"/> : <Moon size={20} aria-hidden="true"/>}
+  </button>
+  </div>
 
   <div className="inv-body">
+  {tab === 'scan' && <header className="inv-overview">
+   <div><h2>{t('Almacén', 'Stockroom')}</h2><span>{t(`${products.length} productos`, `${products.length} products`)} · {t(`${low.length} bajo mínimo`, `${low.length} below minimum`)}</span></div>
+   <button onClick={() => goTab('more','backup')}><UploadSimple size={18}/>{t('Importar', 'Import')}</button>
+  </header>}
   {tab === 'scan' && <section className="inv-home">
    <div className="inv-home-a">
    <div className={`inv-video${camera ? ' on' : ''}`}><video ref={video} muted playsInline/>{camera && <i className="inv-laser" aria-hidden="true"/>}</div>
    {camera
     ? <button className="inv-big" onClick={stop}><CameraSlash size={26}/>{t('Apagar cámara', 'Stop camera')}</button>
-    : <button className="inv-big dw-primary" onClick={() => void startCam()}><Camera size={26}/>{t('Escanear', 'Scan')}</button>}
+    : <button className="inv-big dw-primary" onClick={() => void startCam()}><Barcode size={34}/><span>{t('Escanear', 'Scan')}<small>{t('Código de barras o QR', 'Barcode or QR')}</small></span><CaretRight size={20}/></button>}
    {camErr && <p className="inv-err" role="alert">{camErr}</p>}
-   <label className="inv-photo"><ImageSquare size={20}/>{t('Escanear desde una foto', 'Scan from a photo')}<input type="file" accept="image/*" hidden onChange={e => { void fromPhoto(e.target.files?.[0]); e.target.value = ''; }}/></label>
-   </div>
-   <div className="inv-home-b">
+   <label className="inv-photo"><ImageSquare size={20}/>{t('Escanear desde una foto', 'Scan from a photo')}<input type="file" accept="image/*" onChange={e => { void fromPhoto(e.target.files?.[0]); e.target.value = ''; }}/></label>
    <div className="inv-search">
-    <label className="inv-field">{t('O busca a mano', 'Or search by hand')}<span className="inv-find"><MagnifyingGlass size={20} aria-hidden="true"/><input ref={manualRef} value={manual} aria-label={t('Nombre o código', 'Name or code')} placeholder={t('Nombre o código', 'Name or code')} autoComplete="off" onChange={e => setManual(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { last.current = { code: '', at: 0 }; if (hits.length === 1) open(hits[0].code); else resolve(manual); setManual(''); } }}/></span></label>
+    <label className="inv-field">{t('Buscar producto', 'Find product')}<span className="inv-find"><MagnifyingGlass size={20} aria-hidden="true"/><input ref={manualRef} value={manual} aria-label={t('Nombre o código', 'Name or code')} placeholder={t('Nombre o código', 'Name or code')} autoComplete="off" onChange={e => setManual(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { last.current = { code: '', at: 0 }; if (hits.length === 1) open(hits[0].code); else if (hits.length > 1 && !hits.some(p => p.code === normalizeCode(manual))) { setFind(manual); setOnlyLow(false); goTab('stock'); } else resolve(manual); setManual(''); } }}/></span></label>
     {hits.length > 0 && <ul className="inv-hits">{hits.map(p => <li key={p.code}><button onClick={() => { open(p.code); setManual(''); }}><strong>{pname(p, es)}</strong><span>{t('quedan', 'left')} {p.stock}</span></button></li>)}</ul>}
    </div>
    {removed && <p className="inv-undo" role="status">{t(`Borraste «${pname(removed, es)}».`, `Deleted “${pname(removed, es)}”.`)} <button onClick={undo}>{t('Deshacer', 'Undo')}</button></p>}
+   </div>
+   <div className="inv-home-b">
    {low.length > 0 && <div className="inv-peek">
-    <header><h3>{t('Bajo mínimo', 'Below minimum')}</h3><button onClick={() => { setOnlyLow(true); goTab('stock'); }}>{t(`Ver todo (${low.length})`, `See all (${low.length})`)}</button></header>
-    <ul className="inv-products">{low.slice(0, 4).map(p => <li key={p.code} className="low"><button onClick={() => open(p.code)}><span><strong>{pname(p, es)}</strong><small>{p.loc ?? '—'} · {t('mín', 'min')} {p.min}</small></span><b>{p.stock}</b></button></li>)}</ul>
+    <header><h3>{t('Bajo mínimo', 'Below minimum')}</h3><button onClick={() => { setFind(''); setOnlyLow(true); goTab('stock'); }}>{t(`Ver todo (${low.length})`, `See all (${low.length})`)}</button></header>
+    <ul className="inv-products">{low.slice(0, 3).map(p => <li key={p.code} className="low"><button onClick={() => open(p.code)}><span><strong>{pname(p, es)}</strong><small>{p.loc ?? '—'} · {t('mín', 'min')} {p.min}</small></span><b>{p.stock}</b></button></li>)}</ul>
    </div>}
    {store.moves.length > 0 && <div className="inv-peek">
     <header><h3>{t('Últimos movimientos', 'Latest moves')}</h3><button onClick={() => { setTab('more'); setMore('kardex'); stop(); }}>{t('Ver todo', 'See all')}</button></header>
@@ -230,6 +290,7 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
   </section>}
 
   {tab === 'stock' && <section className="inv-stockview">
+   <h2>{t('Existencias', 'Stock')}</h2>
    <label className="inv-find"><MagnifyingGlass size={20} aria-hidden="true"/><input type="search" aria-label={t('Buscar producto', 'Find product')} value={find} placeholder={t('Buscar producto', 'Find product')} onChange={e => setFind(e.target.value)}/></label>
    <div className="inv-seg"><button aria-pressed={!onlyLow} onClick={() => setOnlyLow(false)}>{t(`Todo (${products.length})`, `All (${products.length})`)}</button><button aria-pressed={onlyLow} onClick={() => setOnlyLow(true)}>{t(`Bajo mínimo (${low.length})`, `Below min (${low.length})`)}</button></div>
    <ul className="inv-products">{shown.map(p => <li key={p.code} className={p.stock < p.min ? 'low' : ''}><button onClick={() => open(p.code)}><span><strong>{pname(p, es)}</strong><small>{p.loc ?? '—'} · {t('mín', 'min')} {p.min}</small></span><b>{p.stock}</b></button></li>)}</ul>
@@ -237,6 +298,7 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
   </section>}
 
   {tab === 'count' && <section className="inv-count">
+   <h2>{t('Conteo por estante', 'Shelf count')}</h2>
    <label className="inv-field">{t('Qué estante cuentas', 'Which shelf you count')}
     <select value={cycleLoc} onChange={e => { setCycleLoc(e.target.value); setCycleDone(''); }}>
      {locs.map(l => <option key={l.code} value={l.code}>{l.code} · {es ? l.es : l.en} ({inLoc(products, l.code).length})</option>)}
@@ -258,10 +320,10 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
   </section>}
 
   {tab === 'more' && !more && <ul className="inv-menu">
-   <li><button onClick={() => setMore('order')}><strong>{t('Pedido', 'Order')}</strong><span>{t(`${low.length} productos bajo mínimo`, `${low.length} products below min`)}</span></button></li>
-   <li><button onClick={() => setMore('kardex')}><strong>Kardex</strong><span>{t(`${store.moves.length} movimientos`, `${store.moves.length} moves`)}</span></button></li>
-   <li><button onClick={() => setMore('labels')}><strong>{t('Etiquetas QR', 'QR labels')}</strong><span>{t('Productos y estantes', 'Products and shelves')}</span></button></li>
-   <li><button onClick={() => setMore('backup')}><strong>{t('Respaldo y catálogo', 'Backup and catalog')}</strong><span>{pending ? t(`${pending} sin respaldar`, `${pending} not backed up`) : t('Al día', 'Up to date')}</span></button></li>
+   <li><button onClick={() => setMore('order')}><ShoppingCart size={24}/><strong>{t('Pedido', 'Order')}</strong><span>{t(`${low.length} productos bajo mínimo`, `${low.length} products below min`)}</span></button></li>
+   <li><button onClick={() => setMore('kardex')}><ClockCounterClockwise size={24}/><strong>Kardex</strong><span>{t(`${store.moves.length} movimientos`, `${store.moves.length} moves`)}</span></button></li>
+   <li><button onClick={() => setMore('labels')}><QrCode size={24}/><strong>{t('Etiquetas QR', 'QR labels')}</strong><span>{t('Productos y estantes', 'Products and shelves')}</span></button></li>
+   <li><button onClick={() => setMore('backup')}><HardDrives size={24}/><strong>{t('Respaldo y catálogo', 'Backup and catalog')}</strong><span>{pending ? t(`${pending} sin respaldar`, `${pending} not backed up`) : t('Al día', 'Up to date')}</span></button></li>
   </ul>}
 
   {tab === 'more' && more && <section className="inv-sub">
@@ -269,7 +331,16 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
    {more === 'order' && <>
     <h3>{t('Pedido al proveedor', 'Supplier order')}</h3>
     <label className="inv-field">{t('Días que tarda en llegar', 'Days to arrive')}<input type="number" inputMode="numeric" min={1} max={60} value={store.lead} onChange={e => setStore(s => ({ ...s, lead: Math.max(1, Math.min(60, Math.floor(+e.target.value) || 1)) }))}/></label>
-    <ul className="inv-products">{low.map(p => <li key={p.code} className="low"><div><span><strong>{pname(p, es)}</strong><small>{t('quedan', 'left')} {p.stock} · {t('mín', 'min')} {p.min}</small></span><b>{p.order}</b></div></li>)}</ul>
+    <p className="inv-note">{t('El plazo sirve para sugerir mínimos según las salidas. Este pedido usa el mínimo fijado en cada producto.', 'Lead time helps suggest minimums from usage. This order uses the minimum set on each product.')}</p>
+    {!!order.length && <>
+     <div role="group" aria-label={t('Objetivo de reposición', 'Restock target')} className="inv-seg">
+      <button aria-pressed={!doubleMin} onClick={() => setDoubleMin(false)}>{t('Hasta el mínimo', 'To minimum')}</button>
+      <button aria-pressed={doubleMin} onClick={() => setDoubleMin(true)}>{t('Doble del mínimo', 'Twice minimum')}</button>
+     </div>
+     <p className="inv-order-total" role="status">{t('Unidades a pedir', 'Units to order')} <strong>{units}</strong></p>
+     <ul className="inv-products">{order.map(p => <li key={p.code}><div><span><strong>{pname(p, es)}</strong><small>{p.code}</small><small>{t('Existencia', 'On hand')} {p.stock} · {t('Objetivo', 'Target')} {p.stock + p.qty}</small></span><b>{p.qty}</b></div></li>)}</ul>
+     <button className="inv-big" onClick={downloadOrder}><DownloadSimple size={22}/>{t('Descargar pedido CSV', 'Download order CSV')}</button>
+    </>}
     {!low.length && <p className="inv-empty">{t('Nada bajo el mínimo.', 'Nothing below minimum.')}</p>}
     {low.length > 0 && <a className="inv-big dw-primary" href={`https://wa.me/?text=${encodeURIComponent(orderText)}`} target="_blank" rel="noreferrer"><WhatsappLogo size={24}/>{t('Mandar por WhatsApp', 'Send on WhatsApp')}</a>}
    </>}
@@ -303,16 +374,29 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
    </>}
    {more === 'backup' && <>
     <h3>{t('Respaldo y catálogo', 'Backup and catalog')}</h3>
-    <p className="inv-note">{t('No hay servidor: nada se sincroniza solo. Para pasar los datos a otro equipo, descarga el kardex en CSV.', 'There is no server: nothing syncs on its own. To move data to another device, download the kardex as CSV.')}</p>
+    <p className="inv-note">{t('El archivo se procesa en este dispositivo. Incluye código y producto. Puedes agregar existencia, mínimo, ubicación y precio.', 'Files stay on this device. Include code and product. You can add stock, minimum, location and price.')}</p>
+    <input ref={catalog} type="file" accept={TABLE_ACCEPT} hidden onChange={e => { void loadCatalog(e.target.files?.[0]); e.target.value = ''; }}/>
+    <button className="inv-big dw-primary" disabled={reading} onClick={() => catalog.current?.click()}><UploadSimple size={22}/>{reading ? t('Leyendo…', 'Reading…') : t('Importar catálogo (Excel o CSV)', 'Import catalog (Excel or CSV)')}</button>
+    {importError && <p className="inv-err" role="alert">{importError}</p>}
+    {fileData && preview && <div className="inv-review">
+     <strong>{fileData.name}</strong>
+     <p>{importSummary}</p>
+     {!!preview.skipped && <p className="inv-note">{t('Se omiten duplicados, filas incompletas y cantidades inválidas.', 'Duplicates, incomplete rows and invalid quantities are skipped.')}</p>}
+     <p className="inv-note">{untouched ? t('El archivo sustituirá los productos y movimientos de ejemplo.', 'This file will replace the sample products and movements.') : t('Se combinarán por código. Las celdas opcionales vacías conservan el valor actual.', 'Products merge by code. Blank optional cells keep their current values.')}</p>
+     <div className="inv-two"><button className="dw-primary" onClick={confirmImport}>{t('Confirmar', 'Confirm')}</button><button onClick={() => setFileData(null)}>{t('Cancelar', 'Cancel')}</button></div>
+    </div>}
+    {importNote && <><p className="inv-ok" role="status">{importNote}</p><button onClick={() => goTab('stock')}>{t('Ver existencias', 'View stock')}<CaretRight size={18}/></button></>}
+    <button className="inv-big" onClick={() => download('plantilla.csv', catalogCsv([], es))}><FileCsv size={22}/>{t('Descargar plantilla CSV', 'Download CSV template')}</button>
+    <h3>{t('Datos locales', 'Local data')}</h3>
+    <button className="inv-big" onClick={() => download(`catalogo-${stamp}.csv`, catalogCsv(products, es))}><DownloadSimple size={22}/>{t('Descargar catálogo CSV', 'Download catalog CSV')}</button>
     <label className="inv-field">{t('Quién registra', 'Logged by')}<input value={store.who} maxLength={30} placeholder={t('Tu nombre', 'Your name')} onChange={e => setStore(s => ({ ...s, who: e.target.value }))}/></label>
     <button className="inv-big dw-primary" disabled={!store.moves.length} onClick={() => exportMoves(store.moves, `kardex-${stamp}.csv`)}><DownloadSimple size={22}/>{t('Respaldar kardex (CSV)', 'Back up kardex (CSV)')}</button>
-    <input ref={catalog} type="file" accept={TABLE_ACCEPT} hidden onChange={e => { void loadCatalog(e.target.files?.[0]); e.target.value = ''; }}/>
-    <button className="inv-big" onClick={() => catalog.current?.click()}><UploadSimple size={22}/>{t('Importar catálogo (Excel o CSV)', 'Import catalog (Excel or CSV)')}</button>
-    {importNote && <p className="inv-ok" role="status">{importNote}</p>}
-    <button className="inv-big" onClick={() => { commit(freshStore()); setCycleDone(''); setImportNote(''); }}><ArrowCounterClockwise size={22}/>{t('Volver a los datos de ejemplo', 'Reset to sample data')}</button>
+    <button className="inv-big" onClick={() => { if (!window.confirm(t('Se sustituirán los productos y movimientos locales por los de ejemplo. ¿Continuar?', 'Replace local products and movements with sample data?'))) return; commit(freshStore()); setCycleLoc('UB-A1'); setCycleDone(''); setImportNote(''); setImportError(''); setFileData(null); setRemoved(null); }}><ArrowCounterClockwise size={22}/>{t('Volver a los datos de ejemplo', 'Reset to sample data')}</button>
    </>}
   </section>}
   </div>
+
+  {(product || unknown) && <button className="inv-shade" aria-label={t('Volver al inventario', 'Return to inventory')} onClick={() => { setSel(null); setUnknown(null); }}/>}
 
   {unknown && <div className="inv-sheetpanel" role="dialog" aria-label={t('Código nuevo', 'New code')}>
    <form className="inv-new" onSubmit={addProduct}>
@@ -324,6 +408,7 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
 
   {product && <div className="inv-sheetpanel" role="dialog" aria-label={pname(product, es)}>
    <button className="inv-close" aria-label={t('Cerrar', 'Close')} onClick={() => setSel(null)}><X size={22}/></button>
+   <code>{product.code}</code>
    <h3>{pname(product, es)}</h3>
    <p className="inv-onhand"><b>{product.stock}</b><span>{t('en existencia', 'on hand')}{product.loc ? ` · ${product.loc}` : ''} · {t('mín', 'min')} {product.min}</span></p>
    <div className="inv-qty" role="group" aria-label={t('Cantidad', 'Quantity')}>
@@ -333,7 +418,7 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
    </div>
    {counting
     ? <div className="inv-two"><button className="inv-big dw-primary" onClick={confirmCount}>{t(`Hay ${qty}`, `${qty} on hand`)}</button><button className="inv-big" onClick={() => { setCounting(false); setQty(1); }}>{t('Cancelar', 'Cancel')}</button></div>
-    : <div className="inv-three"><button className="inv-big in" onClick={() => move('in')}>{t('Entra', 'In')}</button><button className="inv-big out" onClick={() => move('out')}>{t('Sale', 'Out')}</button><button className="inv-big" onClick={startCount}>{t('Contar', 'Count')}</button></div>}
+    : <div className="inv-three"><button className="inv-big in" onClick={() => move('in')}><ArrowDownLeft size={19}/>{t('Entra', 'In')}</button><button className="inv-big out" onClick={() => move('out')}><ArrowUpRight size={19}/>{t('Sale', 'Out')}</button><button className="inv-big" onClick={startCount}><ListChecks size={19}/>{t('Contar', 'Count')}</button></div>}
    {msg && <p className={`inv-msg${msg.ok ? '' : ' bad'}`} role="status">{msg.text}</p>}
    <details className="inv-more">
     <summary>{t('Más del producto', 'More about this product')}</summary>
@@ -351,7 +436,7 @@ export default function Inventario({ lang }: { lang: 'es' | 'en' }) {
   </div>}
 
   <nav className="inv-bar" aria-label={t('Secciones', 'Sections')}>
-   {([['scan', t('Escanear', 'Scan')], ['stock', t('Existencias', 'Stock')], ['count', t('Contar', 'Count')], ['more', t('Más', 'More')]] as const).map(([k, label]) => <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => goTab(k)}>{label}{k === 'stock' && low.length > 0 && <em>{low.length}</em>}</button>)}
+   {([['scan', Barcode, t('Escanear', 'Scan')], ['stock', Package, t('Existencias', 'Stock')], ['count', ListChecks, t('Contar', 'Count')], ['more', SquaresFour, t('Más', 'More')]] as const).map(([k, Icon, label]) => <button key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => goTab(k)}><Icon size={23} weight={tab === k ? 'fill' : 'regular'}/>{label}{k === 'stock' && low.length > 0 && <em>{low.length}</em>}</button>)}
   </nav>
  </div>;
 }

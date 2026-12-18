@@ -23,28 +23,22 @@
 .gd-block .ml-stage:has(.ml-status){background:#262724 url(/media/models/null-poster.jpg) center/cover no-repeat}
 .gd-block .ml-status{place-items:end center;padding-bottom:18px}
 
-.pano-pixel{position:absolute;top:12px;right:12px;z-index:2;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px 6px 10px;border:1px solid #ece9df;border-radius:var(--radius);background:#1c1d1a;color:#ece9df;font:500 12px var(--mono)}
-.pano-switch{width:14px;height:14px;border:1px solid #ece9df;border-radius:2px}
-.pano-pixel[aria-pressed=true] .pano-switch{background:#7dbccb;border-color:#7dbccb}
 
 /* Escritorio por zonas: cada parada del juego mide la pantalla; la pieza se ajusta al alto que queda */
-.paged .gd-stop{height:var(--zone);display:flex;align-items:stretch}
+.paged .gd-stop{min-height:var(--zone);display:flex;align-items:center}
 /* La portada del juego ocupa todo el alto: la foto se recorta un poco a los lados en vez de dejar franjas vacías */
 .paged .gd-stop>.gd-feature{width:100%;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);align-items:stretch}
-.paged .gd-cover,.paged .gd-cover .rg-fig{height:100%}
+.paged .gd-cover{height:auto;align-self:center}
 .paged .gd-cover .rg-fig{display:flex;flex-direction:column}
 .paged .gd-cover picture{flex:1;min-height:0}
-.paged .gd-cover img{height:100%;aspect-ratio:auto;object-fit:cover}
+.paged .gd-cover img{height:auto;object-fit:contain}
 .paged .gd-copy{align-content:center;padding-top:0;border-top:0}
 .paged .gd-copy .row-meta{padding-top:12px;border-top:1px solid var(--line-strong)}
 /* Con alto de sobra (900 o más) la primera miniatura va grande y las otras dos debajo */
-@media(min-height:860px){.paged .gd-thumbs{grid-template-columns:repeat(2,minmax(0,1fr))}.paged .gd-thumbs a:first-child{grid-column:1/-1}}
+@media(min-height:860px){.paged .gd-thumbs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .paged .gd-block{height:var(--zone)}
 .paged .gd-block .ml-stage{height:calc(var(--zone) - 2 * clamp(40px,6vh,64px) - 176px)}
 /* Pixel art: la toma entera, sin recortar los lados, para que las dos versiones se comparen cuadro por cuadro */
-.paged .gd-block-pixel{grid-template-columns:minmax(240px,300px) minmax(0,1fr);align-items:center}
-.paged .gd-pixel{justify-self:center;width:min(100%,calc((var(--zone) - 2 * clamp(40px,6vh,64px) - 56px) * 16 / 9))}
-.paged .gd-pixel img{width:100%;height:auto;aspect-ratio:16/9}
 
 @media(max-width:980px){.gd-block{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.original-toolbar{align-items:flex-start;flex-direction:column;padding:14px;gap:10px}.original-toolbar>div{justify-content:flex-start}.original-caption{padding:12px 14px}.original-side-labels{inset:8px 8px auto}.original-side-labels span{font-size:11px;padding:4px 6px}}
@@ -62,5 +56,4 @@
  .ml-controls input{width:100%;height:44px}
  .original-caption{font-size:13px}
  .original-side-labels span{font-size:12px}
- .gd-pixel .pano-pixel{top:8px;right:8px}
 }

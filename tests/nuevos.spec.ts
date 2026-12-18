@@ -1,6 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 
+test.beforeEach(async ({page},info)=>{
+ if(info.title.includes('English by default') || info.title.includes('consistent name')) return;
+ await page.addInitScript(()=>{if(!localStorage.getItem('bruno-language-choice')) localStorage.setItem('bruno-language-choice','es')});
+});
+
 // Proyectos nuevos: gráficas y SQL del analizador, planta, inventario, menú y PIN de canje.
 test.beforeEach(async ({ page }) => { await page.addInitScript(() => sessionStorage.setItem('bruno-intro', '1')); });
 
@@ -217,6 +222,7 @@ test('shift handover on a touch phone: a card goes from open to closed with taps
  const page = await ctx.newPage();
  await page.addInitScript(() => sessionStorage.setItem('bruno-intro', '1'));
  await page.goto('/proyectos/entrega-de-turno/app');
+ await page.getByRole('button',{name:'Cambiar a español'}).tap();
  const board = page.locator('.sh');
  // En celular se ve una columna a la vez.
  await expect(board.locator('.sh-col.c-doing')).toBeHidden();
@@ -253,7 +259,7 @@ test('shift handover with 60 incidents: filters by line and severity, and long c
 });
 
 test('projects with their own site open it directly, and the rest open their app in a new tab, with a way back to the project page', async ({ page }) => {
- for (const [slug, url] of [['punto-u', 'https://punto-u-app.vercel.app'], ['vibemap', 'https://vibemap-brunich.vercel.app'], ['la-casa-del-angel', 'https://la-casa-del-angel.vercel.app']]) {
+ for (const [slug, url] of [['punto-u', 'https://punto-u-app.vercel.app'], ['vibemap', '/vibemap/index.html'], ['la-casa-del-angel', 'https://la-casa-del-angel.vercel.app']]) {
   await page.goto(`/proyectos/${slug}`);
   await expect(page.locator('.case-head .case-action')).toHaveAttribute('href', url);
  }
@@ -265,7 +271,7 @@ test('projects with their own site open it directly, and the rest open their app
  const [app] = await Promise.all([page.waitForEvent('popup'), launch.click()]);
  await expect(app).toHaveURL(/\/proyectos\/planta\/app$/);
  await expect(app.locator('#demo')).toBeVisible();
- await expect(app).toHaveTitle(/^Línea/);
+ await expect(app).toHaveTitle(/^Reportes de producción/);
  await expect(app.locator('html')).toHaveClass(/is-app/);
  // Sin nada del portafolio (ni su barra ni el inicio); sólo el crédito del pie, que lleva a la ficha en esa pestaña
  await expect(app.locator('.topbar, a[href="/"], a[href="/#projects"]')).toHaveCount(0);
@@ -308,9 +314,10 @@ test('control charts: the sample flags the tool wear, and a plain column of read
  await expect(page.locator('.spc-kpis')).toContainText('Fuera de tolerancia');
 });
 
-test('local AI assistant (in development): shows its card but has no way in', async ({ page }) => {
+test('local AI assistant (in development): only a progress note without a demo', async ({ page }) => {
  await page.goto('/');
- const card = page.locator('.others-grid li', { hasText: 'IA personalizada' });
+ const card = page.locator('#otros header', { hasText: 'Asistente de IA' });
  await expect(card).toBeVisible();
  await expect(card.locator('a')).toHaveCount(0);
+ await expect(page.locator('a[href*=asistente-ia-local]')).toHaveCount(0);
 });

@@ -204,3 +204,21 @@ test('contar una pieza suelta deja un ajuste con el saldo contado', async () => 
  assert.equal(r.store.products[0].stock, p.stock - 3);
  assert.equal(recordCount(s, p.code, p.stock, NOW).move, null);
 });
+
+test('catálogo propio conserva celdas vacías, rechaza duplicados y ajusta los saldos', async () => {
+ const { importCatalog, applyCatalog, freshStore, catalogCsv, migrate } = await import('../src/inventario-logic.ts');
+ const base = { ...freshStore(), products: [{ code: 'SKU-01', name: 'Taza', stock: 12, min: 3, price: 9 }], moves: [] };
+ const r = importCatalog(base.products, ['Código de producto', 'Producto', 'Existencia', 'Mínimo', 'Precio'], [
+  ['SKU-01', 'Taza blanca', '', '', ''],
+  ['SKU-02', 'Vaso', '5', '2', '$8.50'],
+  ['sku-02', 'Otro', '8'], ['SKU-03', 'Error', '-1'], ['SKU-04', 'Error', '5,2'],
+ ]);
+ assert.deepEqual([r.added, r.updated, r.skipped], [1, 1, 3]);
+ assert.deepEqual(r.products[0], { ...base.products[0], name: 'Taza blanca' });
+ const s = applyCatalog(base, r.products, 10);
+ assert.deepEqual(s.moves.map(m => [m.code, m.delta, m.balance]), [['SKU-02', 5, 5]]);
+ assert.equal(base.products[0].name, 'Taza');
+ assert.equal(migrate(s)?.products[1].price, 8.5);
+ assert.match(catalogCsv(s.products,true), /"SKU-02","Vaso",5,2,"",8.5/);
+ assert.match(catalogCsv([{...r.products[0], name: '=1+2'}],false), /"'=1\+2"/);
+});

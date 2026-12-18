@@ -1,8 +1,9 @@
+import {readTable,TABLE_ACCEPT} from './read-file';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Camera, WarningOctagon, Warning, Info, Clock, DotsSixVertical, ArrowRight, TerminalWindow, Plus, Play, Pause, X, GearSix, Repeat, ClockCounterClockwise } from '@phosphor-icons/react';
+import { Camera, WarningOctagon, Warning, Info, Clock, DotsSixVertical, ArrowRight, ListChecks, Plus, Play, Pause, X, GearSix, Repeat, ClockCounterClockwise } from '@phosphor-icons/react';
 import './shift-handover.css';
 
-// Entrega de turno: tablero de incidencias de calidad (abierta → en curso → cerrada) con bitácora tipo consola.
+// Entrega de turno: tablero de incidencias de calidad (abierta → en curso → cerrada) con historial de actividad.
 // Sólo se cierra con responsable y foto de evidencia; cada severidad tiene su tiempo máximo (SLA)
 // y al final sale el resumen para el siguiente turno. Se guarda en este navegador.
 import { closeStats, exportRows, fmtHours, SEV_EN, RANK, SLA, H, sample, sampleLog, logShow, shiftNow, canMove, pendingOf, nextId, validLot, summaryText, isLate, repeats, DEFAULT_CONFIG, TURNO_KEY as KEY, INBOX_KEY, takeInbox } from './turno-logic';
@@ -68,6 +69,9 @@ export default function ShiftHandover({ lang }: { lang: 'es' | 'en' }) {
  const [tab, setTab] = useState<Status>('open');
  const [fLine, setFLine] = useState('');
  const [fSev, setFSev] = useState<Sev | ''>('');
+ const [query, setQuery] = useState('');
+ const [focus, setFocus] = useState<'all'|'unassigned'|'overdue'>('all');
+ function resetFilters() { setQuery(''); setFLine(''); setFSev(''); setFocus('all'); }
  const [more, setMore] = useState<Status[]>([]);
  const PER_COL = 6;
  const file = useRef<HTMLInputElement>(null), target = useRef<string>(''), consoleEnd = useRef<HTMLOListElement>(null);
@@ -75,7 +79,7 @@ export default function ShiftHandover({ lang }: { lang: 'es' | 'en' }) {
  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* sin espacio: sigue en memoria */ } }, [state]);
  useEffect(() => { const id = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(id); }, []);
  useEffect(() => { consoleEnd.current?.scrollTo({ top: 0, behavior: 'smooth' }); }, [log.length]);
- // Lo que mandó Línea entra como folio abierto al abrir Relevo, o al momento si las dos están abiertas.
+ // Lo que mandó Reportes de producción entra como folio abierto al abrir Relevo, o al momento si las dos están abiertas.
  const itemsNow = useRef(items); itemsNow.current = items;
  const [arrived, setArrived] = useState<Incident[]>([]);
  useEffect(() => {
@@ -86,7 +90,7 @@ export default function ShiftHandover({ lang }: { lang: 'es' | 'en' }) {
    const r = takeInbox(itemsNow.current, box);
    try { localStorage.setItem(INBOX_KEY, JSON.stringify(r.inbox)); } catch { /* sin espacio: se reintenta al volver */ }
    itemsNow.current = r.items;
-   setState(s => ({ ...s, items: [...r.added.filter(a => !s.items.some(i => i.id === a.id)), ...s.items], log: [...r.added.map(a => ({ at: Date.now(), id: a.id, tone: 'new' as const, text: `${t('recibida de Línea', 'received from Line')} · ${a.line} · ${t('lote', 'batch')} ${a.lot} · ${(es ? a.sev : SEV_EN[a.sev]).toUpperCase()}` })), ...s.log].slice(0, 40) }));
+   setState(s => ({ ...s, items: [...r.added.filter(a => !s.items.some(i => i.id === a.id)), ...s.items], log: [...r.added.map(a => ({ at: Date.now(), id: a.id, tone: 'new' as const, text: `${t('recibida de Reportes de producción', 'received from Production reports')} · ${a.line} · ${t('lote', 'batch')} ${a.lot} · ${(es ? a.sev : SEV_EN[a.sev]).toUpperCase()}` })), ...s.log].slice(0, 40) }));
    setArrived(a => [...r.added, ...a]); setTab('open');
   };
   pull();
@@ -104,15 +108,26 @@ export default function ShiftHandover({ lang }: { lang: 'es' | 'en' }) {
  const pending = pendingOf(items);
  const orphan = pending.filter(i => !i.owner).length;
  const late = pending.filter(i => isLate(i)).length;
+ const normalize = (text:string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+ const terms = normalize(query).trim().split(/\s+/).filter(Boolean);
+ const filtering = Boolean(terms.length || fLine || fSev || focus !== 'all');
+ const visible = items.filter(i => {
+  if ((fLine && i.line !== fLine) || (fSev && i.sev !== fSev)) return false;
+  if (focus === 'unassigned' && (i.owner || i.status === 'closed')) return false;
+  if (focus === 'overdue' && !isLate(i, now.getTime())) return false;
+  if (!terms.length) return true;
+  const text = normalize([i.id, i.line, i.lot, i.defect, i.owner, i.action].join(' '));
+  return terms.every(term => text.includes(term));
+ });
  const shift = shiftNow(now);
  // Se redondea en minutos y luego se parte en horas; si no, salía «4 h 60 min».
  const leftMin = Math.round(shift.left * 60);
  const closedNow = items.filter(i => i.status === 'closed');
  const stats = closeStats(items);
  const rep = repeats(items);
- async function exportExcel() {
+ async function exportExcel(rows = items) {
   const XLSX = await import('xlsx'); const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(exportRows(items, es)), t('Incidencias', 'Incidents'));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(exportRows(rows, es)), t('Incidencias', 'Incidents'));
   XLSX.writeFile(wb, `incidencias_${new Date().toISOString().slice(0, 7)}.xlsx`);
  }
 
@@ -137,7 +152,7 @@ export default function ShiftHandover({ lang }: { lang: 'es' | 'en' }) {
   const id = nextId(items);
   const line = lines.includes(draft.line) ? draft.line : lines[0];
   setState(s => ({ ...s, items: [{ id, line, lot: draft.lot, defect: draft.defect.trim(), sev: draft.sev, status: 'open', owner: '', action: '', photo: '', at: Date.now() }, ...s.items], log: [{ at: Date.now(), id, tone: 'new' as const, text: `${t('registrada', 'logged')} · ${line} · ${t('lote', 'batch')} ${draft.lot} · ${(es ? draft.sev : SEV_EN[draft.sev]).toUpperCase()}` }, ...s.log].slice(0, 40) }));
-  setDraft({ ...draft, lot: '', defect: '' }); setErr(''); setHanded(null);
+  resetFilters(); setTab('open'); setDraft({ ...draft, lot: '', defect: '' }); setErr(''); setHanded(null);
  }
  async function attach(f: File | undefined) { if (!f) return; try { patch(target.current, { photo: await shrink(f) }); note(target.current, t('evidencia adjunta', 'evidence attached'), 'info'); } catch { setErr(t('No se pudo leer la foto.', 'Could not read the photo.')); } }
  const summary = () => summaryText(items, es);
@@ -156,7 +171,44 @@ export default function ShiftHandover({ lang }: { lang: 'es' | 'en' }) {
  }
  useEffect(() => { if (!auto) return; const id = setTimeout(() => { if (!step()) setAuto(false); }, 1400); return () => clearTimeout(id); }, [auto, items]); // eslint-disable-line react-hooks/exhaustive-deps
 
+ const [newCases,setPending]=useState<Incident[]>([]);
+ const [report,setReport]=useState('');
+ async function importSheet(f?:File){
+  if(!f)return;
+  setPending([]);setReport('');
+  try{
+   if(f.size>5000000)throw Error();
+   const {headers,rows}=await readTable(f);
+   const cols=[/^(línea|linea|line)$/i,/^(lot|lote|batch)$/i,/^(defect|defecto)$/i,/^(severity|severidad)$/i].map(re=>headers.findIndex(h=>re.test(h.trim())));
+   if(cols.includes(-1)||!rows.length||rows.length>500)throw Error();
+   const batch=rows.map((r,i)=>{
+    const [line,lot,defect,level]=cols.map(j=>r[j]?.trim()||'');
+    const sev:Sev|undefined=/^(critical|cr[ií]tica)$/i.test(level)?'Crítica':/^(mayor|major)$/i.test(level)?'Mayor':/^(minor|menor)$/i.test(level)?'Menor':undefined;
+    if(!line||line.length>40||!validLot(lot)||!defect||defect.length>240||!sev)throw Error(String(i+2));
+    return {line,lot,defect,sev,status:'open' as const,at:Date.now(),id:'',owner:'',action:'',photo:''};
+   });
+   const key=(item:Incident)=>JSON.stringify([item.line,item.lot,item.defect]).toLowerCase();
+   const seen=new Set(items.map(key));
+   const unique=batch.filter(item=>{const k=key(item);if(seen.has(k))return false;seen.add(k);return true});
+   setPending(unique);setReport(t('Nuevas','New')+' '+unique.length+' · '+t('Repetidas','Duplicates')+' '+(batch.length-unique.length));
+  }catch(e){setReport(t('Revisa el archivo y las columnas.','Check file and columns.')+(e instanceof Error&&/^\d+$/.test(e.message)?t(' Fila ',' Row ')+e.message:''))}
+ }
+ function acceptSheet(){
+  setState(s=>{
+   const first=Number(nextId(s.items).slice(4));
+   const added=newCases.map((it,i)=>({...it,id:'INC-'+(first+i)}));
+   return {...s,items:[...added,...s.items],log:[...added.map(it=>({at:it.at,id:it.id,tone:'new' as const,text:t('Importada','Imported')+' · '+it.line+' · '+it.lot})),...s.log].slice(0,40)};
+  });
+  setReport(t('Importadas','Imported')+' '+newCases.length);setPending([]);setTab('open');resetFilters();
+ }
  return <div className="sh">
+  <details className="shift-import"><summary>{t('Importar incidencias abiertas','Import open incidents')}</summary>
+   <p>{t('Agrega hasta 500 folios nuevos. Se conservan los anteriores. Columnas','Add up to 500 new cases. Existing cases stay on the board. Columns')} · {t('Línea, Lote, Defecto, Severidad (Crítica, Mayor o Menor)','Line, Batch, Defect, Severity (Critical, Major or Minor)')}</p>
+   <input type="file" aria-label="CSV / Excel" accept={TABLE_ACCEPT} onChange={e=>{void importSheet(e.target.files?.[0]);e.target.value=''}}/>
+   <a download="incidencias.csv" href="data:text/csv,Line%2CBatch%2CDefect%2CSeverity%0AL1%2CAB-101%2CScratch%2CMinor">{t('Plantilla','Template')}</a>
+   <p role="status">{report}</p>
+   {newCases.length>0&&<><p>{newCases.slice(0,3).map(i=>i.line+' · '+i.lot+' · '+i.defect).join(' / ')}</p><button onClick={acceptSheet}>{t('Confirmar importación','Confirm import')}</button></>}
+  </details>
   <header className="sh-top">
    <div><span className="sh-kicker">{t('Planta de ensamble · Calidad', 'Assembly plant · Quality')}</span><strong>{t('Incidencias del turno', 'Shift incidents')}</strong></div>
    <div className="sh-clock" aria-label={t('Reloj del turno', 'Shift clock')}>
@@ -180,7 +232,7 @@ export default function ShiftHandover({ lang }: { lang: 'es' | 'en' }) {
    <p>{t('Los cambios no modifican incidencias ya registradas.', 'Changes do not modify incidents already logged.')}</p>
   </div>}
   {arrived.length > 0 && <section className="sh-repeat sh-inbox" role="status" aria-labelledby="sh-inbox-h">
-   <h3 id="sh-inbox-h"><ArrowRight size={17} weight="bold" aria-hidden="true"/>{t(`${arrived.length} recibidas de Línea`, `${arrived.length} received from Line`)}</h3>
+   <h3 id="sh-inbox-h"><ArrowRight size={17} weight="bold" aria-hidden="true"/>{t(`${arrived.length} recibidas de Reportes de producción`, `${arrived.length} received from Production reports`)}</h3>
    <ul>{arrived.slice(0, 4).map(a => <li key={a.id}><b>{a.defect}</b><span>{a.id} · {a.line} · {t('lote', 'batch')} {a.lot}</span></li>)}</ul>
    <p>{t('En Abiertas, sin responsable.', 'In Open, no owner.')} <button type="button" className="sh-reset" onClick={() => setArrived([])}>{t('Entendido', 'Got it')}</button></p>
   </section>}
@@ -191,7 +243,7 @@ export default function ShiftHandover({ lang }: { lang: 'es' | 'en' }) {
   </section>}
   {adding && <form className="sh-new" onSubmit={add}>
    <label>{t('Línea', 'Line')}<select value={lines.includes(draft.line) ? draft.line : lines[0]} onChange={e => setDraft({ ...draft, line: e.target.value })}>{lines.map(l => <option key={l}>{l}</option>)}</select></label>
-   <label>{t('Lote', 'Batch')}<input value={draft.lot} inputMode="numeric" placeholder="4480 · A-2311" onChange={e => setDraft({ ...draft, lot: e.target.value })}/></label>
+   <label>{t('Lote', 'Batch')}<input value={draft.lot} autoCapitalize="characters" placeholder="A-2311" onChange={e => setDraft({ ...draft, lot: e.target.value })}/></label>
    <label className="grow">{t('Defecto', 'Defect')}<input value={draft.defect} placeholder={t('Ej. soldadura incompleta', 'e.g. incomplete weld')} onChange={e => setDraft({ ...draft, defect: e.target.value })}/></label>
    <fieldset className="sh-sevpick"><legend>{t('Severidad', 'Severity')}</legend>{(['Crítica', 'Mayor', 'Menor'] as Sev[]).map(s => <button type="button" key={s} className={`sev-${RANK[s]}`} aria-pressed={draft.sev === s} onClick={() => setDraft({ ...draft, sev: s })}><SevIcon s={s}/>{es ? s : SEV_EN[s]}</button>)}</fieldset>
    <button type="submit" className="sh-log-it">{t('Registrar', 'Log it')}</button>
@@ -200,15 +252,26 @@ export default function ShiftHandover({ lang }: { lang: 'es' | 'en' }) {
   <input ref={file} type="file" accept="image/*" capture="environment" hidden onChange={e => { void attach(e.target.files?.[0]); e.target.value = ''; }}/>
 
   <div className="sh-work">
+   <div className="sh-search">
+    <input type="search" aria-label={t('Buscar incidencias','Search incidents')} placeholder={t('Folio, lote, defecto o responsable','ID, batch, defect or owner')} value={query} onChange={e=>setQuery(e.target.value)}/>
+    <select aria-label={t('Prioridad de revisión','Review queue')} value={focus} onChange={e=>{const value=e.target.value as typeof focus; setFocus(value); if(value==='unassigned')setTab('open');if(value==='overdue')setTab(pending.some(i=>i.status==='open'&&isLate(i))?'open':'doing')}}>
+     <option value="all">{t('Todas las incidencias','All incidents')}</option>
+     <option value="unassigned">{t('Sin responsable','Unassigned')} ({orphan})</option>
+     <option value="overdue">{t('Fuera de tiempo','Overdue')} ({late})</option>
+    </select>
+    {filtering && <><span role="status">{visible.length} {t('de','of')} {items.length}</span>
+     <button type="button" onClick={resetFilters}>{t('Limpiar filtros','Clear filters')}</button>
+     {visible.length>0 && <button type="button" onClick={()=>void exportExcel(visible)}>{t('Exportar selección','Export selection')}</button>}</>}
+   </div>
    <div className="sh-filters" role="group" aria-label={t('Filtrar incidencias', 'Filter incidents')}>
     {['', ...lines].map(l => <button type="button" key={l || 'all'} aria-pressed={fLine === l} onClick={() => setFLine(l)}>{l || t('Todas las líneas', 'All lines')}</button>)}
     <span aria-hidden="true"/>
     {(['', 'Crítica', 'Mayor', 'Menor'] as (Sev | '')[]).map(v => <button type="button" key={v || 'any'} aria-pressed={fSev === v} className={v ? `sev-${RANK[v]}` : ''} onClick={() => setFSev(v)}>{v ? (es ? v : SEV_EN[v]) : t('Toda severidad', 'Any severity')}</button>)}
    </div>
-   <div className="sh-coltabs" role="tablist" aria-label={t('Columna', 'Column')}>{(['open', 'doing', 'closed'] as Status[]).map(c => <button type="button" role="tab" key={c} aria-selected={tab === c} className={`tab-${c}`} onClick={() => setTab(c)}>{label[c]}<b>{items.filter(i => i.status === c && (!fLine || i.line === fLine) && (!fSev || i.sev === fSev)).length}</b></button>)}</div>
+   <div className="sh-coltabs" role="tablist" aria-label={t('Columna', 'Column')}>{(['open', 'doing', 'closed'] as Status[]).map(c => <button type="button" role="tab" key={c} aria-selected={tab === c} className={`tab-${c}`} onClick={() => setTab(c)}>{label[c]}<b>{visible.filter(i => i.status === c).length}</b></button>)}</div>
    <div className="sh-board" data-tab={tab}>
     {(['open', 'doing', 'closed'] as Status[]).map(col => {
-     const all = items.filter(i => i.status === col && (!fLine || i.line === fLine) && (!fSev || i.sev === fSev)).sort((a, b) => col === 'closed' ? b.at - a.at : RANK[a.sev] - RANK[b.sev] || a.at - b.at); // cerradas: lo más reciente arriba
+     const all = visible.filter(i => i.status === col).sort((a, b) => col === 'closed' ? b.at - a.at : RANK[a.sev] - RANK[b.sev] || a.at - b.at); // cerradas: lo más reciente arriba
      const list = more.includes(col) ? all : all.slice(0, PER_COL);
      return <section key={col} className={`sh-col c-${col}${over === col ? ' is-over' : ''}`} aria-label={label[col]}
       onDragOver={e => { if (drag) { e.preventDefault(); setOver(col); } }} onDragLeave={() => setOver(o => o === col ? null : o)}
@@ -246,9 +309,8 @@ export default function ShiftHandover({ lang }: { lang: 'es' | 'en' }) {
    </div>
 
    <aside className="sh-console" aria-label={t('Bitácora del turno', 'Shift log')}>
-    <header><TerminalWindow size={16}/><span>{t('bitácora', 'log')} · {shift.name.toLowerCase()}</span><i/><i/><i/></header>
+    <header><ListChecks size={16}/><span>{t('Actividad del turno', 'Shift activity')} · {shift.name.toLowerCase()}</span></header>
     <ol ref={consoleEnd} aria-live="polite">
-     <li className="sh-prompt"><time>{clock(now)}</time><span>$</span><b className="sh-cursor"/></li>
      {log.map((l, n) => <li key={l.at + l.id + n} className={`t-${l.tone}`}><time>{clock(l.at)}</time><span>{l.id}</span><p>{logShow(l.text, es)}</p></li>)}
     </ol>
    </aside>
@@ -259,7 +321,7 @@ export default function ShiftHandover({ lang }: { lang: 'es' | 'en' }) {
     const at = Date.now(), h: Handover = { at, shift: shift.name, pending: pending.length, late, orphan, closed: items.filter(i => i.closedAt && at - i.closedAt <= 8 * H).length, text: summary() };
     setState(s => ({ ...s, handovers: [h, ...(s.handovers ?? [])].slice(0, 30) })); }}>{t('Entregar turno', 'Hand over shift')}<ArrowRight size={18}/></button>
    <button type="button" className="sh-reset" onClick={() => void exportExcel()}>{t('Exportar Excel', 'Export Excel')}</button>
-   <button type="button" className="sh-reset" onClick={() => { const items = sample(); setState(s => ({ ...s, items, log: sampleLog(items) })); setHanded(null); setOpenId(null); }}>{t('Restaurar ejemplo', 'Reset sample')}</button>
+   <button type="button" className="sh-reset" onClick={() => { const items = sample(); setState(s => ({ ...s, items, log: sampleLog(items) })); setHanded(null); setOpenId(null); resetFilters(); }}>{t('Restaurar ejemplo', 'Reset sample')}</button>
    
    {handed && <div className="sh-summary" role="status">
     <header><strong>{t(`Para el turno ${shift.next} · ${handed}`, `For the next shift · ${handed}`)}</strong><span>{t(`${pending.length} pendientes`, `${pending.length} open`)}{orphan ? t(` · ${orphan} sin responsable`, ` · ${orphan} without owner`) : ''}{late ? t(` · ${late} fuera de tiempo`, ` · ${late} overdue`) : ''}</span></header>

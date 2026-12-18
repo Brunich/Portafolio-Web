@@ -1,22 +1,24 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
+test.beforeEach(async ({page},info)=>{
+ if(info.title.includes('English by default') || info.title.includes('consistent name')) return;
+ await page.addInitScript(()=>{if(!localStorage.getItem('bruno-language-choice')) localStorage.setItem('bruno-language-choice','es')});
+});
+
 test('portfolio has working bilingual navigation, project pages and CV', async ({ page, request }) => {
- // El servidor de Punto U se simula arriba: esta prueba revisa la página, no el estado de Supabase.
- await page.route('**/*supabase.co/**', r => r.fulfill({ status: 200, body: '' }));
   await page.goto('/');
   await expect(page.getByRole('heading', {level:1})).toContainText('Desarrollo web');
   await page.getByRole('button', { name:'Switch to English' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang','en');
   await expect(page.getByRole('link', {name:'View projects',exact:true})).toBeVisible();
   await page.getByRole('button', { name:'Cambiar a español' }).click();
-  await page.locator('.others-grid a[href="/proyectos/punto-u"]').click(); // Punto U va en «Otros trabajos»
+  await page.locator('#p-punto .project-links a').click();
   await expect(page).toHaveURL(/\/proyectos\/punto-u$/);
   await expect(page.getByRole('heading',{level:1})).toHaveText('Punto U');
   await expect(page.getByRole('heading',{name:'Cómo funciona'})).toBeVisible();
   await expect(page.locator('.how li')).toHaveCount(3);
-  await page.locator('.case-next a').click();
-  await expect(page).toHaveURL(/\/proyectos\/entrega-de-turno$/); // el asistente no tiene ficha: se salta
+  await expect(page.locator('.case-next')).toHaveCount(0);
   expect((await request.get('/cv/Bruno-Salas-ES.pdf')).status()).toBe(200);
   expect((await request.get('/og.png')).status()).toBe(200);
 });
@@ -42,15 +44,15 @@ test('landing stays a summary: heavy demos live on their own pages', async ({pag
  await expect(page.locator('.dw-workbench')).toHaveCount(0);
  await expect(page.locator('.ld-stage')).toHaveCount(0);
  await expect(page.locator('.sh')).toHaveCount(0);
- // Índice de once, un proyecto por parada en este orden y tres tarjetas de «Otros trabajos».
- await expect(page.locator('.project-index li')).toHaveCount(11);
+
+ await expect(page.locator('.project-index li')).toHaveCount(10);
  const order = await page.locator('#projects .row').evaluateAll(rows=>rows.map(r=>r.id));
- expect(order).toEqual(['p-turno','p-planta','p-spc','p-inventario','p-csv','p-casa','p-club']);
- await expect(page.locator('#p-turno .group-line')).toContainText('planta ficticia');
- await expect(page.locator('#p-turno .row-num')).toHaveText('01 / 07');
- await expect(page.locator('.others-grid li')).toHaveCount(3);
+ expect(order).toEqual(['p-casa','p-club','p-vibe','p-punto','p-inventario','p-csv','p-turno','p-planta','p-spc']);
+ await expect(page.locator('#p-casa .row-num')).toHaveText('01 / 09');
+ await expect(page.locator('#otros')).toContainText('Trabajo en progreso');
+ await expect(page.locator('main a[href$="/app"], .hx a[href^="http"], #projects a[href^="http"]')).toHaveCount(0);
  // Sin lemas viejos de folleto.
- for (const old of ['Todas se pueden probar.','Hobby profesional','Hablemos de tu proyecto','Tráiler de IA Rogue']) await expect(page.locator('main')).not.toContainText(old);
+ for (const old of ['Todas se pueden probar.','Hobby profesional','Hablemos de tu proyecto','Tráiler de Null Rogue']) await expect(page.locator('main')).not.toContainText(old);
  // «En desarrollo» sólo donde es cierto: otros trabajos, el juego, la línea de Android y los datos de cada fila.
  const withDev = await page.evaluate(()=>[...document.querySelectorAll('main *')]
   .filter(el=>el.children.length===0 && /en desarrollo|in development/i.test(el.textContent ?? ''))
@@ -59,20 +61,18 @@ test('landing stays a summary: heavy demos live on their own pages', async ({pag
  for (const c of withDev) expect(c).toBe('ok');
  // El límite cuida que no vuelvan los apartados largos.
  expect(await page.evaluate(()=>document.documentElement.scrollHeight)).toBeLessThan(15000);
- // Tres accesos en el inicio: pasar encima cambia la vista grande, la fila abre la app y la flecha lleva a la ficha.
+
  const access = page.locator('.hx-list > li');
  await expect(access).toHaveCount(3);
  await access.nth(1).hover();
  await expect(access.nth(1)).toHaveClass(/\bon\b/);
- await expect(access.nth(1).locator('.hx-page')).toHaveAttribute('href','/proyectos/entrega-de-turno');
- await expect(access.nth(2).locator('.hx-open')).toHaveAttribute('href',/la-casa-del-angel\.vercel\.app/);
- // La app abre en otra pestaña; su crédito del pie lleva a la ficha dentro de esa pestaña.
- const [app] = await Promise.all([page.waitForEvent('popup'), access.nth(0).locator('.hx-open').click()]);
- await expect(app).toHaveURL(/\/proyectos\/planta\/app$/);
- await app.locator('.ax-credit').click();
- await expect(app).toHaveURL(/\/proyectos\/planta$/);
- await expect(app.locator('html')).not.toHaveClass(/is-app/);
- await app.close();
+ await expect(access.nth(1).locator('.hx-open')).toHaveAttribute('href','/proyectos/club-nfc');
+ await expect(access.nth(2).locator('.hx-open')).toHaveAttribute('href','/proyectos/vibemap');
+ await access.first().locator('.hx-open').click();
+ await expect(page).toHaveURL(/\/proyectos\/la-casa-del-angel$/);
+ await expect(page.locator('.case-action')).toHaveAttribute('href','https://la-casa-del-angel.vercel.app');
+ await expect(page.locator('.screens img')).toHaveCount(7);
+ await expect(page.locator('.screens img').first()).toHaveAttribute('src',/casa-residentes/);
 });
 
 test('pages stay in the tab; apps and external sites open a new one and say so', async ({page})=>{
@@ -126,19 +126,17 @@ test('shift handover: an incident cannot be closed without evidence, and the han
  expect((await request.get('/cv/Bruno-Salas-EN.pdf')).status()).toBe(200);
 });
 
-test('game block: cover, three thumbnails, pixel toggle and the IA Rogue page', async ({page})=>{
+test('game block: cover, four thumbnails, static pillars and the Null Rogue page', async ({page})=>{
  await page.goto('/');
  const block=page.locator('#graphics');
- await expect(block.locator('.gd-stop h3')).toHaveText('IA Rogue');
- await expect(block.locator('.gd-thumbs a')).toHaveCount(3);
- const pixel=block.locator('.gd-pixel img');
- await pixel.scrollIntoViewIfNeeded();
- await expect(pixel).toHaveAttribute('src',/\/media\/escenas\/pilares-pixel(-1280)?\.webp$/);
- await block.getByRole('button',{name:'Pixel art',exact:true}).click();
- await expect(pixel).toHaveAttribute('src',/\/media\/escenas\/pilares-suave(-1280)?\.webp$/);
- await block.getByRole('link',{name:'Ver la ficha de IA Rogue'}).click();
- await expect(page).toHaveURL(/\/proyectos\/ia-rogue$/);
- await expect(page.getByRole('heading',{level:1})).toHaveText('IA Rogue');
+ await expect(block.locator('.gd-stop h3')).toHaveText('Null Rogue');
+ await expect(block.locator('.gd-thumbs button')).toHaveCount(4);
+ await expect(block.locator('.gd-thumbs img[src*="pilares-pixel"]')).toHaveCount(1);
+ await expect(block.locator('.pano-pixel')).toHaveCount(0);
+ await expect(page.locator('#contact + #otros')).toHaveCount(1);
+ await block.getByRole('link',{name:'Ver fotos',exact:true}).click();
+ await expect(page).toHaveURL(/\/proyectos\/null-rogue$/);
+ await expect(page.getByRole('heading',{level:1})).toHaveText('Null Rogue');
  await expect(page.locator('#lugares figure')).toHaveCount(6);
  await expect(page.locator('#agua figure')).toHaveCount(3);
  // Fotos 16:9 con tamaño, alt real y carga diferida; el pie dice lugar / cámara / hora.
@@ -185,39 +183,14 @@ test('csv analyzer page: mind map, automatic fixes and second sample',async({pag
  await expect(page.locator('.dw-tablewrap')).toContainText('FCU190711K21');
 });
 
-test('Sellito: stamp needs the cashier code, a repeat is refused, the reward is redeemed and the dashboard shows it',async({page})=>{
+test('the customer receives a stamp without checkout controls',async({page})=>{
  await page.goto('/proyectos/club-nfc/app');
- const club=page.locator('main');
- const tap=club.getByRole('button',{name:'Acercar el celular al chip'});
- const count=club.locator('.sl-count').first();
- await expect(count).toHaveText('6/8');
- await tap.click();
- await club.getByLabel('Código del cajero').fill('0000'); // el código bueno cambia cada 30 s: uno malo se rechaza
- await club.getByRole('button',{name:'Sumar sello'}).click();
- await expect(club.locator('.sl-msg')).toContainText(/no es|Demasiados/);
- const code=(await club.locator('.sl-code').innerText()).trim();
- await club.getByLabel('Código del cajero').fill(code);
- await club.getByRole('button',{name:'Sumar sello'}).click();
- await expect(count).toHaveText('7/8');
- await tap.click(); // otro sello a los pocos minutos: la ventana lo rechaza
- await expect(club.locator('.sl-msg')).toContainText('El siguiente puede ser en');
- await expect(count).toHaveText('7/8');
- await club.getByRole('button',{name:'+1 día'}).click();
- await tap.click();
- await club.getByLabel('Código del cajero').fill((await club.locator('.sl-code').innerText()).trim());
- await club.getByRole('button',{name:'Sumar sello'}).click();
- await expect(count).toHaveText('8/8');
- await club.getByRole('button',{name:'Canjear premio'}).click();
- await club.getByRole('button',{name:'Ya se lo di'}).click();
- await expect(count).toHaveText('0/8');
- await club.getByRole('tab',{name:'Panel del dueño'}).click();
- await expect(club.locator('.sl-kpis')).toContainText('Tarjetas llenas');
- await expect(club.locator('.sl-log').first()).toContainText('recibió');
- await club.getByRole('tab',{name:'Mi negocio'}).click();
- await club.getByLabel('Nombre del negocio').fill('Café Luz');
- await club.getByRole('button',{name:'Guardar cambios'}).click();
- await club.getByRole('tab',{name:'Cliente y caja'}).click();
- await expect(club.locator('.sl-card-top strong').first()).toHaveText('Café Luz');
+ await expect(page.locator('.sample-card .st-count')).toHaveText('1/8');
+ await expect(page.locator('.sample-card :is(button,select,input)')).toHaveCount(0);
+ await page.reload();
+ await expect(page.locator('.sample-card .st-count')).toHaveText('1/8');
+ await page.locator('.owner-entry').click();
+ await expect(page.getByLabel('Sellos por visita')).toBeVisible();
 });
 test('stamp card from the NFC chip: one stamp a day, and the reward resets it',async({page})=>{
  await page.goto('/sello?n=Cafe%20Prueba&m=5&p=Un%20cafe&c=5fcfa9');
@@ -236,13 +209,15 @@ test('stamp card from the NFC chip: one stamp a day, and the reward resets it',a
  await expect(page.locator('.st-count')).toHaveText('0/5');
  await page.goto('/nfc');
  await page.getByLabel('Nombre del negocio').fill('Café Prueba');
- await expect(page.getByLabel('Enlace del chip')).toHaveValue(/\/sello\?n=Caf%C3%A9\+Prueba&m=8/);
+ await expect(page.locator('.merchant .st-card')).toContainText('Café Prueba');
 });
 
-test('the first visit opens straight on the start, with no intro in between',async({page})=>{
+test('English by default, with no intro in between',async({page})=>{
  await page.goto('/');
  await expect(page.locator('#intro')).toHaveCount(0);
- await expect(page.getByRole('heading',{level:1})).toContainText('Desarrollo web');
+ await expect(page.locator('html')).toHaveAttribute('lang','en');
+ await expect(page.getByRole('heading',{level:1})).toContainText('Web development');
+ await expect(page.locator('.hx-name').first()).toHaveText('La Casa del Ángel');
 });
 
 test('on desktop each wheel step moves one zone, and the index jumps to a project',async({page})=>{
@@ -254,10 +229,10 @@ test('on desktop each wheel step moves one zone, and the index jumps to a projec
  await expect(page.locator('main [data-zone].zone-in')).toHaveAttribute('data-zone','Proyectos');
  await page.waitForTimeout(400);
  await page.mouse.wheel(0,120);
- await expect(page.locator('main [data-zone].zone-in')).toHaveAttribute('data-zone','Relevo');
+ await expect(page.locator('main [data-zone].zone-in')).toHaveAttribute('data-zone','La Casa del Ángel');
  await page.locator('.topnav').getByRole('link',{name:'Proyectos',exact:true}).click();
- await page.locator('.project-index button',{hasText:'Anaquel'}).click();
- await expect(page.locator('main [data-zone].zone-in')).toHaveAttribute('data-zone','Anaquel');
+ await page.locator('.project-index button',{hasText:'Inventario móvil'}).click();
+ await expect(page.locator('main [data-zone].zone-in')).toHaveAttribute('data-zone','Inventario móvil');
  // Los enlaces de la barra siguen llevando a secciones que existen tras el reordenamiento.
  for (const id of ['projects','about','graphics','motion','contact']) await expect(page.locator(`#${id}`)).toHaveCount(1);
 });
@@ -289,4 +264,79 @@ test('about me lives on its own page, reached from the contact section', async (
  await expect(page).toHaveURL(/\/sobre-mi$/);
  await expect(page.locator('.hob-video video')).toHaveCount(4);
  await expect(page.locator('.hob-photos img')).toHaveCount(9);
+});
+
+test.describe('mobile gallery',()=>{
+ test.use({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
+ test('pinch zoom, pan, return to fit and change photo',async({page,browserName})=>{
+  test.skip(browserName!=='chromium','Touch input via CDP');
+  await page.goto('/');
+  await page.locator('.hx-view').tap();
+  const photo=page.locator('.gallery-stage img'), zoomed=page.locator('.gallery-stage.is-zoomed');
+  await photo.evaluate((img:HTMLImageElement)=>img.decode());
+  const bounds=()=>photo.evaluate(img=>img.getBoundingClientRect().toJSON());
+  const initial=await bounds(), x=initial.x+initial.width/2, y=initial.y+initial.height/2;
+  const cdp=await page.context().newCDPSession(page);
+  const touch=(type:'touchStart'|'touchMove'|'touchEnd',...offsets:number[])=>
+   cdp.send('Input.dispatchTouchEvent',{type,touchPoints:offsets.map((dx,id)=>({id,x:x+dx,y}))});
+  const pinch=async(from:number,to:number)=>{
+   await touch('touchStart',-from,from);
+   for(const d of [(from+to)/2,to]) await touch('touchMove',-d,d);
+   await touch('touchEnd');
+  };
+  await pinch(40,115);
+  await expect(zoomed).toBeVisible();
+  await expect.poll(async()=>(await bounds()).width).toBeGreaterThan(initial.width*1.5);
+  const before=await bounds();
+  await touch('touchStart',0);
+  await touch('touchMove',-35);
+  await touch('touchMove',-90);
+  await touch('touchEnd');
+  await expect.poll(async()=>(await bounds()).x).toBeLessThan(before.x-20);
+  await expect(photo).toHaveAttribute('src',/casa-residentes/);
+  await pinch(130,15);
+  await expect(zoomed).toHaveCount(0);
+  await expect.poll(async()=>(await bounds()).width).toBeCloseTo(initial.width,0);
+  await touch('touchStart',80);
+  await touch('touchMove',-60);
+  await touch('touchEnd');
+  await expect(photo).toHaveAttribute('src',/casa-cuidados/);
+ });
+});
+
+test('gallery enlarges the selected photo first and keeps navigation inside each project',async({page})=>{
+ await page.goto('/');
+ const dialog=page.locator('dialog.gallery');
+ const albums=dialog.locator('.album');
+ await page.locator('.hx-view').click();
+ await expect(dialog.locator('.gallery-stage img')).toHaveAttribute('src',/casa-residentes/);
+ await dialog.locator('.gallery-back').click();
+ await expect(albums).toHaveCount(10);
+ await expect(dialog.locator('.album-casa img')).toHaveCount(4);
+ await expect(dialog.locator('.album-casa')).toBeFocused();
+ await dialog.locator('.album-casa').click();
+ await expect(dialog.getByRole('heading')).toHaveText('La Casa del Ángel');
+ await expect(dialog.locator('.gallery-rail button')).toHaveCount(7);
+ await page.keyboard.press('ArrowLeft');
+ await expect(dialog.locator('.gallery-stage img')).toHaveAttribute('src',/casa-servicios/);
+ await page.keyboard.press('ArrowRight');
+ await expect(dialog.locator('.gallery-stage img')).toHaveAttribute('src',/casa-residentes/);
+ await dialog.locator('.gallery-back').click();
+ await dialog.locator('.album-club').click();
+ await expect(dialog.getByRole('heading')).toHaveText('Tarjeta de sellos');
+ await expect(dialog.locator('.gallery-rail button')).toHaveCount(4);
+ await page.keyboard.press('Escape');
+ await expect(dialog).not.toBeVisible();
+ await page.locator('#p-punto .project-media').click();
+ await dialog.locator('.gallery-back').click();
+ await expect(dialog.locator('.album-punto')).toBeFocused();
+ await dialog.locator('.gallery-close').click();
+ await page.goto('/proyectos/la-casa-del-angel');
+ await page.locator('.screens button').nth(1).click();
+ await expect(dialog.locator('.gallery-stage img')).toHaveAttribute('src',/casa-cuidados/);
+ await page.keyboard.press('Escape');
+ await page.goto('/proyectos/null-rogue');
+ await page.locator('#agua .rg-open').first().click();
+ await expect(dialog.locator('.gallery-stage img')).toHaveAttribute('src',/agua-tarde-cascada-horizonte/);
+ await expect(page.locator('.case-next')).toHaveCount(0);
 });

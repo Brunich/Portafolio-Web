@@ -3,7 +3,7 @@
 //   node motion/render.mjs sheet 1 2.5 …   → hoja de contactos con esos instantes (motion/out/sheet.jpg)
 //   node motion/render.mjs 1.2 5.9 …       → sólo esos instantes, como PNG, para revisar
 import { chromium } from 'playwright';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -14,6 +14,7 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge' });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 page.on('pageerror', e => { console.error('Error en la página:', e.message); process.exit(1); });
+await page.addInitScript(src => { window.casaSource = src; }, 'data:image/webp;base64,' + readFileSync(join(here, '../public/media/casa-hero-1280.webp')).toString('base64'));
 await page.goto(pathToFileURL(join(here, 'reel.html')).href + '?export');
 await page.evaluate(() => window.ready);
 const save = (data, file) => writeFileSync(file, Buffer.from(data.split(',')[1], 'base64'));
