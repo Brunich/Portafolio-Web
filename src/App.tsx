@@ -354,7 +354,7 @@ function PuntoDemo({ lang, link, live }: { lang: Lang; link: string; live: boole
   <LiveOrShots live={live} lang={lang} shots={[['/media/android/punto-mapa.webp', 780, 1560, es ? 'Mapa del campus con misiones' : 'Campus map with missions'], ['/media/android/punto-mision.webp', 780, 1560, es ? 'Nueva misión' : 'New mission']]}><div className="case-phone"><iframe src={link} title={es ? 'Punto U en vivo' : 'Punto U live'}/></div></LiveOrShots>
   <div className="demo-punto-copy">{live === false
    ? <><h2>{es ? 'Así se ve la app.' : 'This is the app.'}</h2><p>{es ? 'Puedes ver el mapa y las misiones en las capturas.' : 'See the campus map and missions in the screenshots.'}</p></>
-   : <><h2>{es ? 'Pruébala aquí mismo.' : 'Try it right here.'}</h2><p>{es ? 'Explora el campus y publica una misión de prueba. Tus cambios se guardan en este navegador y no se comparten con otros usuarios.' : 'Explore campus and post a test mission. Changes stay in this browser and are not shared with other users.'}</p><a className="inline-link" href={link} {...EXT}>{es ? 'Abrir en otra pestaña' : 'Open in a new tab'}<Out es={es}/></a></>}</div>
+   : <><h2>{es ? 'Pruébala aquí mismo.' : 'Try it right here.'}</h2><p>{es ? 'Prueba los dos perfiles sin registrarte. Las misiones y los mensajes se guardan solo en este navegador.' : 'Try both profiles without signing up. Missions and messages stay in this browser.'}</p><a className="inline-link" href={link} {...EXT}>{es ? 'Abrir en otra pestaña' : 'Open in a new tab'}<Out es={es}/></a></>}</div>
  </div>;
 }
 

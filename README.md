@@ -40,7 +40,7 @@ Reportes de producción, Incidencias por turno, Gráficas de control, Inventario
 | Proyecto | Qué es | Enlace |
 |---|---|---|
 | **VibeMap** | Hackathon, equipo de 3: un proyecto de código como mapa de qué archivo usa a cuál. | [En vivo](https://vibemap-brunich.vercel.app) · [Código](https://github.com/Brunich/VibeMap) |
-| **Punto U** | Favores entre estudiantes de la UANL en un mapa del campus. Prueba web local con un perfil de ejemplo y sin sincronización. | [Abrir prueba](https://punto-u-app.vercel.app) · [Código](https://github.com/Brunich/Punto-U-App) |
+| **Punto U** | Favores entre estudiantes de la UANL en un mapa del campus. La demo permite publicar con Ana, aceptar con Luis y probar el chat, los puntos y las reseñas en el mismo navegador. | [Abrir prueba](https://punto-u-app.vercel.app) · [Código](https://github.com/Brunich/Punto-U-App) |
 | **Null Rogue** | Roguelike 3D en Godot; en el portafolio, el comparador de estilos y la galería. | [Game dev](https://bruno-portfolio-azure.vercel.app/#graphics) |
 | **Asistente de IA local** | Atendería clientes y consultaría la base interna con un modelo abierto instalado en el negocio. En diseño, sin prueba pública. | — |
 

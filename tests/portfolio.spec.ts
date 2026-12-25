@@ -283,6 +283,18 @@ test('about me lives on its own page, reached from the contact section', async (
 
 test.describe('mobile gallery',()=>{
  test.use({viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
+ test('Punto U shows the two-profile demo and eight full mobile captures',async({page})=>{
+  await page.goto('/proyectos/punto-u');
+  await expect(page.locator('.how')).toContainText('Acepta con Luis');
+  const photos=page.locator('.screens-punto figure img');
+  await expect(photos).toHaveCount(8);
+  for(const photo of await photos.all()){
+   await photo.scrollIntoViewIfNeeded();
+   await expect.poll(()=>photo.evaluate((img:HTMLImageElement)=>[img.naturalWidth,img.naturalHeight])).toEqual([780,1560]);
+  }
+  await page.locator('.screens-punto img[src$="punto-chat.webp"]').tap();
+  await expect(page.locator('.gallery-stage img')).toHaveAttribute('src','/media/android/punto-chat.webp');
+ });
  test('portrait captures stay correctly selected on rotation and 3D starts automatically',async({page})=>{
   const requests:string[]=[];
   page.on('request',r=>requests.push(r.url()));
