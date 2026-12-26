@@ -26,8 +26,8 @@ export default function ClubPreview({lang}: {lang:'es'|'en'}) {
    <i className="nt-wave"/><i className="nt-wave second"/>
    <div className="nt-phone">
     {near && <>
-     <img src={`/media/nfc-${lang}-5.webp`} width="780" height="1560" alt=""/>
-     <img className="nt-after" src={es?'/media/android/club-tarjeta.webp':'/media/nfc-en-6.webp'} width="780" height="1560" alt=""/>
+     <img src={`/media/nfc-${lang}-5.webp`} srcSet={`/media/nfc-${lang}-5-540.webp 540w, /media/nfc-${lang}-5.webp 780w`} sizes="(max-width:760px) 45vw, 300px" width="780" height="1560" alt=""/>
+     <img className="nt-after" src={es?'/media/android/club-tarjeta.webp':'/media/nfc-en-6.webp'} srcSet={es?'/media/android/club-tarjeta-540.webp 540w, /media/android/club-tarjeta.webp 780w':'/media/nfc-en-6-540.webp 540w, /media/nfc-en-6.webp 780w'} sizes="(max-width:760px) 45vw, 300px" width="780" height="1560" alt=""/>
     </>}
     <div className="nt-wa">
      <WhatsappLogo weight="fill"/>

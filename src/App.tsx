@@ -251,7 +251,7 @@ function Media({ lang, project }: { lang: Lang; project: Project }) {
   case 'spc': return <SpcPreview lang={lang}/>;
   case 'casa': return <CasaPreview lang={lang}/>;
   case 'vibemap': return <VibePreview lang={lang}/>;
-  default: return <div className="phones"><img src="/media/android/punto-mapa.webp" width="780" height="1560" alt={es ? 'Punto U: mapa del campus con misiones' : 'Punto U: campus map with missions'} loading="lazy"/><img src="/media/android/punto-mision.webp" width="780" height="1560" alt={es ? 'Punto U: nueva misión' : 'Punto U: new mission'} loading="lazy"/></div>;
+  default: return <div className="phones"><img src="/media/android/punto-mapa.webp" srcSet="/media/android/punto-mapa-540.webp 540w, /media/android/punto-mapa.webp 780w" sizes="(max-width:760px) 45vw, 300px" width="780" height="1560" alt={es ? 'Punto U: mapa del campus con misiones' : 'Punto U: campus map with missions'} loading="lazy"/><img src="/media/android/punto-mision.webp" srcSet="/media/android/punto-mision-540.webp 540w, /media/android/punto-mision.webp 780w" sizes="(max-width:760px) 45vw, 300px" width="780" height="1560" alt={es ? 'Punto U: nueva misión' : 'Punto U: new mission'} loading="lazy"/></div>;
  }
 }
 
