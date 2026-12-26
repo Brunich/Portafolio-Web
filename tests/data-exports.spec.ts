@@ -1,6 +1,11 @@
 import {test, expect, type Page} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
 
+// Estas pruebas se escribieron con la interfaz en inglés; el sitio ahora abre en español.
+test.beforeEach(async ({page})=>{
+ await page.addInitScript(()=>{if(!sessionStorage.getItem('idioma-fijado')){sessionStorage.setItem('idioma-fijado','1');localStorage.setItem('bruno-idioma','en')}});
+});
+
 const file = (csv: string) => ({name: 'report.csv', mimeType: 'text/csv', buffer: Buffer.from(csv)});
 async function exported(page: Page, name: string) {
  const wait = page.waitForEvent('download');

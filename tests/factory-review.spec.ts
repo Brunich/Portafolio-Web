@@ -1,6 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
+// Estas pruebas se escribieron con la interfaz en inglés; el sitio ahora abre en español.
+test.beforeEach(async ({page})=>{
+ await page.addInitScript(()=>{if(!sessionStorage.getItem('idioma-fijado')){sessionStorage.setItem('idioma-fijado','1');localStorage.setItem('bruno-idioma','en')}});
+});
+
 test('production filters and exports high-priority open exceptions',async({page})=>{
  await page.goto('/proyectos/planta/app');
  const status=page.getByLabel('Exception status');

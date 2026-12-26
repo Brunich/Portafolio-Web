@@ -2,6 +2,11 @@ import {test} from '@playwright/test';
 import assert from 'node:assert/strict';
 import * as XLSX from 'xlsx';
 
+// Estas pruebas se escribieron con la interfaz en inglés; el sitio ahora abre en español.
+test.beforeEach(async ({page})=>{
+ await page.addInitScript(()=>{if(!sessionStorage.getItem('idioma-fijado')){sessionStorage.setItem('idioma-fijado','1');localStorage.setItem('bruno-idioma','en')}});
+});
+
 test('production reads a second sheet, regional CSV and TSV and distinguishes missing rejects from zero', async ({page:p})=>{
  await p.setViewportSize({width:360,height:800});
  await p.goto('/proyectos/planta/app');

@@ -92,8 +92,19 @@ function useNavigation() {
  }, []);
 }
 
+// Español por defecto. El idioma viaja en el enlace (?lang=en) para que quien lo recibe lo abra igual;
+// la clave es nueva porque la anterior guardaba inglés a todos sin que lo eligieran.
+const LANG_KEY = 'bruno-idioma';
+function idiomaInicial(): Lang {
+ const q = new URLSearchParams(location.search).get('lang');
+ if (q === 'en' || q === 'es') { try { localStorage.setItem(LANG_KEY, q); } catch { /* Preferencia opcional. */ } return q; }
+ try { const v = localStorage.getItem(LANG_KEY); if (v === 'en' || v === 'es') return v; } catch { /* Sin almacenamiento, español. */ }
+ return 'es';
+}
+
 export default function App() {
- const [lang, setLang] = useState<Lang>(() => { try { return localStorage.getItem('bruno-language-choice') === 'es' ? 'es' : 'en'; } catch { return 'en'; } });
+ const [lang, setLangState] = useState<Lang>(idiomaInicial);
+ const setLang = (l: Lang) => { try { localStorage.setItem(LANG_KEY, l); } catch { /* Preferencia opcional. */ } setLangState(l); };
  const [paused, setPaused] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
  useNavigation();
  usePaging(location.pathname === '/' || location.pathname === '', `${location.pathname}:${lang}`);
@@ -115,7 +126,14 @@ export default function App() {
   root.classList.remove('is-app'); root.style.background = '';
   metas.forEach(m => m.setAttribute('content', m.getAttribute('media')?.includes('dark') ? '#1b1713' : '#fbf9f2'));
  }, [location.pathname]);
- useEffect(() => { document.documentElement.lang = lang; try { localStorage.setItem('bruno-language-choice', lang); } catch { /* Preferencia opcional. */ } }, [lang]);
+ // Los enlaces internos no llevan ?lang: tras cada cambio de página se vuelve a escribir en la barra para que copiarla sirva.
+ useEffect(() => {
+  document.documentElement.lang = lang;
+  const u = new URL(location.href);
+  if (lang === 'en') u.searchParams.set('lang', 'en'); else u.searchParams.delete('lang');
+  const nueva = u.pathname + u.search + u.hash;
+  if (nueva !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', nueva);
+ }, [lang, location.pathname, location.search]);
  useEffect(() => { document.documentElement.dataset.motion = paused ? 'paused' : 'active'; }, [paused]);
  useEffect(() => { const pref = matchMedia('(prefers-reduced-motion: reduce)'); const change = () => setPaused(pref.matches); pref.addEventListener('change', change); return () => pref.removeEventListener('change', change); }, []);
  useEffect(() => { if (r.page === 'sello' || r.page === 'menu' || (r.page === 'project' && r.app)) return; document.title = r.page === 'about' ? (es ? 'Sobre mí — Bruno Salas' : 'About me — Bruno Salas') : r.page === 'nfc' ? (es ? 'Arma tu tarjeta NFC — Bruno Salas' : 'Build your NFC card — Bruno Salas') : rogue ? 'Null Rogue — Bruno Salas' : project ? `${project.title} — Bruno Salas` : (es ? 'Bruno Salas · Ingeniería en Software' : 'Bruno Salas · Software Engineering'); }, [project, rogue, es, r.page]);
@@ -132,11 +150,11 @@ export default function App() {
   <a className="skip-link" href="#main">{c.skip}</a>
   <header className="topbar" aria-label={es ? 'Navegación del portafolio' : 'Portfolio navigation'}><div className="topbar-inner wrap">
    <a className="brand" href="/" data-title="Bruno Salas" aria-label="Bruno Salas — inicio"><span className="brand-name"><b>Bruno Salas</b><small>{es ? 'Ingeniería en Software · UANL' : 'Software Engineering · UANL'}</small></span></a>
+   <button type="button" className="lang-switch" lang={es ? 'en' : 'es'} aria-label={es ? 'Switch to English' : 'Cambiar a español'} onClick={() => setLang(es ? 'en' : 'es')}><span className="lang-switch-code" aria-hidden="true">{es ? 'EN' : 'ES'}</span><span className="lang-switch-name">{es ? 'English' : 'Español'}</span></button>
    <nav className="topnav" aria-label={es ? 'Secciones' : 'Sections'}>{[['projects', es ? 'Proyectos' : 'Projects'], ['about', 'CV'], ['graphics', 'Game dev'], ['motion', 'Motion']].map(([id, label]) => <a key={id} href={at(id)}>{label}</a>)}</nav>
    <div className="topbar-tools">
     <button className="icon-button" aria-label={paused ? c.play : c.pause} onClick={() => setPaused(!paused)}>{paused ? <Play size={16} weight="fill"/> : <Pause size={16} weight="fill"/>}</button>
     <Sound es={es}/><ThemeToggle es={es}/>
-    <div className="language-control" aria-label={es ? 'Idioma' : 'Language'}>{(['en', 'es'] as const).map(l => <button key={l} aria-label={l === 'es' ? 'Cambiar a español' : 'Switch to English'} aria-pressed={lang === l} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</div>
     <a className="topbar-cta" href={at('contact')}>{es ? 'Contacto' : 'Contact'}</a>
    </div>
   </div></header>

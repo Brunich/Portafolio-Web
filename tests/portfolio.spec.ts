@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 test.beforeEach(async ({page},info)=>{
- if(info.title.includes('English by default') || info.title.includes('consistent name')) return;
- await page.addInitScript(()=>{if(!localStorage.getItem('bruno-language-choice')) localStorage.setItem('bruno-language-choice','es')});
+ if(info.title.includes('Spanish by default') || info.title.includes('consistent name')) return;
+ await page.addInitScript(()=>{if(!localStorage.getItem('bruno-idioma')) localStorage.setItem('bruno-idioma','es')});
 });
 
 test('portfolio has working bilingual navigation, project pages and CV', async ({ page, request }) => {
@@ -227,12 +227,24 @@ test('stamp card from the NFC chip: one stamp a day, and the reward resets it',a
  await expect(page.locator('.merchant .st-card')).toContainText('Café Prueba');
 });
 
-test('English by default, with no intro in between',async({page})=>{
+test('Spanish by default; a link with the English choice opens in English',async({page,browser})=>{
  await page.goto('/');
  await expect(page.locator('#intro')).toHaveCount(0);
- await expect(page.locator('html')).toHaveAttribute('lang','en');
- await expect(page.getByRole('heading',{level:1})).toContainText('Web development');
+ await expect(page.locator('html')).toHaveAttribute('lang','es');
+ await expect(page.getByRole('heading',{level:1})).toContainText('Desarrollo web');
  await expect(page.locator('.hx-name').first()).toHaveText('La Casa del Ángel');
+ await page.getByRole('button',{name:'Switch to English'}).click();
+ await expect(page).toHaveURL(/\?lang=en$/);
+ await page.locator('#p-punto .project-links a').click();
+ await expect(page).toHaveURL(/\/proyectos\/[^?]+\?lang=en/);
+ const enlace=page.url();
+ // Otra persona, sin nada guardado, abre el enlace copiado
+ const otro=await browser.newContext(); const visita=await otro.newPage();
+ await visita.goto(enlace);
+ await expect(visita.locator('html')).toHaveAttribute('lang','en');
+ await otro.close();
+ await page.getByRole('button',{name:'Cambiar a español'}).click();
+ await expect(page).not.toHaveURL(/lang=/);
 });
 
 test('on desktop each wheel step moves one zone, and the index jumps to a project',async({page})=>{

@@ -1,6 +1,11 @@
 import * as XLSX from 'xlsx';
 import {test,expect} from '@playwright/test';
 
+// Estas pruebas se escribieron con la interfaz en inglés; el sitio ahora abre en español.
+test.beforeEach(async ({page})=>{
+ await page.addInitScript(()=>{if(!sessionStorage.getItem('idioma-fijado')){sessionStorage.setItem('idioma-fijado','1');localStorage.setItem('bruno-idioma','en')}});
+});
+
 test('business configures the card independently from customer view',async({page})=>{
  await page.goto('/nfc');
  await page.getByLabel('Customer message').fill('Show your card at the counter');

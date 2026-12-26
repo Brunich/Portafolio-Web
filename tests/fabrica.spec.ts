@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({page},info)=>{
- if(info.title.includes('English by default') || info.title.includes('consistent name')) return;
- await page.addInitScript(()=>{if(!localStorage.getItem('bruno-language-choice')) localStorage.setItem('bruno-language-choice','es')});
+ if(info.title.includes('Spanish by default') || info.title.includes('consistent name')) return;
+ await page.addInitScript(()=>{if(!localStorage.getItem('bruno-idioma')) localStorage.setItem('bruno-idioma','es')});
 });
 
 // Línea, Cota y Relevo con archivos como los de una planta de verdad.
@@ -90,7 +90,7 @@ test('Relevo: own lines and people, alphanumeric batches, a repeating defect and
 
 test('SPC: consistent name in the sheet and the case page, in both languages', async ({ page }) => {
  for (const lang of ['es', 'en']) {
-  await page.addInitScript(l => localStorage.setItem('bruno-language-choice', l), lang);
+  await page.addInitScript(l => localStorage.setItem('bruno-idioma', l), lang);
   await page.goto('/proyectos/graficas-de-control');
   await expect(page.getByRole('heading', { level: 1, name: lang==='es'?'Gráficas de control':'Control charts' })).toBeVisible();
   await page.goto('/proyectos/graficas-de-control/app');

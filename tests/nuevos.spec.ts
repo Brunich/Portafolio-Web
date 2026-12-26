@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 
 test.beforeEach(async ({page},info)=>{
- if(info.title.includes('English by default') || info.title.includes('consistent name')) return;
- await page.addInitScript(()=>{if(!localStorage.getItem('bruno-language-choice')) localStorage.setItem('bruno-language-choice','es')});
+ if(info.title.includes('Spanish by default') || info.title.includes('consistent name')) return;
+ await page.addInitScript(()=>{if(!localStorage.getItem('bruno-idioma')) localStorage.setItem('bruno-idioma','es')});
 });
 
 // Proyectos nuevos: gráficas y SQL del analizador, planta, inventario, menú y PIN de canje.

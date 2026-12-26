@@ -1,6 +1,11 @@
 import {test, expect, type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
+// Estas pruebas se escribieron con la interfaz en inglés; el sitio ahora abre en español.
+test.beforeEach(async ({page})=>{
+ await page.addInitScript(()=>{if(!sessionStorage.getItem('idioma-fijado')){sessionStorage.setItem('idioma-fijado','1');localStorage.setItem('bruno-idioma','en')}});
+});
+
 async function readable(page:Page) {
  const scan = await new AxeBuilder({page}).withRules(['color-contrast']).analyze();
  expect(scan.violations.flatMap(v=>v.nodes.map(n=>[n.target,n.failureSummary]))).toEqual([]);
