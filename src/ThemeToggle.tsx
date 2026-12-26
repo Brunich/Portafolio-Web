@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 
-// Claro u oscuro. La elección del visitante manda; sin elección sale el claro (crema) salvo que el sistema pida oscuro. Las apps (/app) y la tarjeta de sellos tienen su propia identidad y no pasan por aquí.
+// Claro u oscuro. La elección del visitante manda; sin elección sale el oscuro, que es la cara principal del sitio. Las apps (/app) y la tarjeta de sellos tienen su propia identidad y no pasan por aquí.
 const KEY = 'bruno-theme';
 const FIJAS = /^\/(sello|menu)$|^\/proyectos\/[^/]+\/app$/;
 type Tema = 'light' | 'dark';
 
 function guardado(): Tema | null { try { const v = localStorage.getItem(KEY); return v === 'light' || v === 'dark' ? v : null; } catch { return null; } }
-function tocaEn(ruta: string): Tema | null { return FIJAS.test(ruta) ? null : guardado(); }
+function tocaEn(ruta: string): Tema | null { return FIJAS.test(ruta) ? null : guardado() ?? 'dark'; }
 function pintar(t: Tema | null) {
  const raiz = document.documentElement;
  if (t) raiz.dataset.theme = t; else delete raiz.dataset.theme;
