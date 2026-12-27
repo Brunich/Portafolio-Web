@@ -87,6 +87,10 @@ function useNavigation() {
    void curtain(a.dataset.title ?? 'Bruno Salas', () => { history.pushState(null, '', url.pathname + url.search + url.hash); render(); land(url.hash); });
   };
   const onPop = () => { render(); land(location.hash); };
+  // Al abrir un enlace externo, la sección aún no existe hasta que React monta la portada.
+  if (location.hash && location.pathname === '/') {
+   document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
+  }
   document.addEventListener('click', onClick); addEventListener('popstate', onPop);
   return () => { document.removeEventListener('click', onClick); removeEventListener('popstate', onPop); };
  }, []);
@@ -106,8 +110,8 @@ export default function App() {
  const [lang, setLangState] = useState<Lang>(idiomaInicial);
  const setLang = (l: Lang) => { try { localStorage.setItem(LANG_KEY, l); } catch { /* Preferencia opcional. */ } setLangState(l); };
  const [paused, setPaused] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
- useNavigation();
  usePaging(location.pathname === '/' || location.pathname === '', `${location.pathname}:${lang}`);
+ useNavigation();
  const es = lang === 'es', p = professional(lang), c = copy[lang], r = route();
  const projects = [...p.projects].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
  const main = projects.filter(x=>!IN_PROGRESS.includes(x.id));

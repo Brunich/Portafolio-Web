@@ -76,15 +76,15 @@ function step(dir: 1 | -1) {
 }
 
 export function usePaging(on: boolean, key: string) {
- const [desktop,setDesktop] = useState(false);
+ const [query] = useState(() => matchMedia('(min-width: 981px) and (min-height: 600px) and (pointer: fine) and (prefers-reduced-motion: no-preference)'));
+ const [desktop,setDesktop] = useState(query.matches);
  const paged = on && desktop;
  useEffect(() => {
-  const query = matchMedia('(min-width: 981px) and (min-height: 600px) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
   const update = () => setDesktop(query.matches);
   update();
   query.addEventListener('change',update);
   return () => query.removeEventListener('change',update);
- }, []);
+ }, [query]);
 
  useEffect(() => {
   if (!paged) return;

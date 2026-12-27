@@ -428,3 +428,14 @@ test('gallery enlarges the selected photo first and keeps navigation inside each
  await expect(dialog.locator('.gallery-stage img')).toHaveAttribute('src',/agua-tarde-cascada-horizonte/);
  await expect(page.locator('.case-next')).toHaveCount(0);
 });
+
+test('direct contact links open the contact options on phones and desktops', async ({ page }) => {
+ for (const width of [390, 1280]) {
+  await page.setViewportSize({width, height:844});
+  await page.goto('/#contact');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator('#contact a[href^="mailto:"]')).toBeInViewport();
+  await expect(page.locator('#contact a[href^="https://wa.me/"]')).toBeInViewport();
+  await page.goto('about:blank');
+ }
+});
